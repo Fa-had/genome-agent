@@ -1,0 +1,68 @@
+# T-05: four containers: postgres, api, worker, frontend.
+# Usage: cp .env.example .env && make up
+
+x-backend: &backend
+  build:
+    context: .
+    dockerfile: docker/backend.Dockerfile
+  env_file: .env
+  environment:
+    DATABASE_URL: postgresql://${POSTGRES_USER:-genome}:${POSTGRES_PASSWORD:-genome}@postgres:5432/${POSTGRES_DB:-genome}
+    UPLOAD_DIR: /data/uploads
+  volumes:
+    - uploads:/data/uploads
+  depends_on:
+    postgres:
+      condition: service_healthy
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16   # plain Postgres 16 plus the pgvector extension (optional, see T-18)
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-genome}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-genome}
+      POSTGRES_DB: ${POSTGRES_DB:-genome}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    <<: *backend
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+
+  worker:
+    <<: *backend
+    command: ["python", "-m", "worker.main"]
+    healthcheck:
+      test: ["CMD-SHELL", "test $$(( $$(date +%s) - $$(stat -c %Y /tmp/worker_heartbeat) )) -lt 30"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+
+  frontend:
+    # T-09: when the Next.js app exists, change this to: build: ./frontend
+    build: ./docker/frontend-placeholder
+    ports:
+      - "3000:3000"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/ > /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 5s
+
+volumes:
+  pgdata:
+  uploads:

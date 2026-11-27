@@ -1,0 +1,3 @@
+# docs/
+
+see PROJECT_DOCUMENTATION.md

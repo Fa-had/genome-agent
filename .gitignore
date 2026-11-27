@@ -1,0 +1,39 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# node
+node_modules/
+.next/
+out/
+
+# runtime data
+uploads/*
+!uploads/.gitkeep
+!uploads/README.md
+data/clinvar/*
+!data/clinvar/.gitkeep
+*.vcf
+*.vcf.gz
+!data/sample/*.vcf
+!data/sample/*.vcf.gz
+!data/benchmark/*.vcf
+!data/benchmark/*.vcf.gz
+!tests/fixtures/*.vcf
+!tests/fixtures/*.vcf.gz
+
+# os / editor
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
