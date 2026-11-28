@@ -1,13 +1,21 @@
 import os
 from pathlib import Path
+from typing import Literal
 
 import psycopg
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel
 
 from app.core.config import settings
 
 router = APIRouter()
+
+
+class Health(BaseModel):
+    status: Literal["ok", "degraded"]
+    database: bool
+    uploads: bool
 
 
 def check_db() -> bool:
@@ -28,7 +36,7 @@ def check_uploads() -> bool:
         return False
 
 
-@router.get("/health")
+@router.get("/health", response_model=Health, responses={503: {"model": Health}})
 def health() -> JSONResponse:
     db, uploads = check_db(), check_uploads()
     ok = db and uploads

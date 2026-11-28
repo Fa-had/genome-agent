@@ -21,6 +21,7 @@ Goal: finish one ClickUp task with the fewest tokens, without lowering quality. 
 
 `uv.lock`, `package-lock.json`, `node_modules/`, `.next/`, `.venv/`, `data/clinvar/`, `*.vcf`, `*.vcf.gz`, `tests/cassettes/`, generated `frontend/types.ts`, build output, binaries, whole log files.
 Need a fact about one of them? Use `grep`, `head -20` or a line range, not the file.
+Exception: Next.js 16 is newer than most models know. For an API you are unsure about, read the ONE matching file in `frontend/node_modules/next/dist/docs/`.
 
 ## 3. Explore cheaply
 
