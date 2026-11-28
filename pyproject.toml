@@ -17,6 +17,7 @@ dev = ["pytest", "pytest-cov", "ruff", "httpx"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 
 [tool.ruff]
 line-length = 100

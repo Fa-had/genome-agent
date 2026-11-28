@@ -1,4 +1,4 @@
-.PHONY: up down ps logs migrate seed test lint
+.PHONY: up down ps logs migrate seed test lint clinvar demo-vcf
 
 up:
 	sudo docker compose up -d --build
@@ -23,3 +23,9 @@ test:
 
 lint:
 	uv run ruff check .
+
+clinvar:
+	uv run python scripts/load_clinvar.py
+
+demo-vcf:
+	uv run python scripts/make_demo_vcf.py

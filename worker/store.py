@@ -1,4 +1,5 @@
 """Job queue on Postgres (T-06). One short connection per call: simple and thread-safe."""
+
 import os
 import socket
 from typing import Any
@@ -41,8 +42,13 @@ RETURNING id
 class JobStore:
     """What the pipeline (agents/pipeline.py) uses: save_progress, add_event, count_usage."""
 
-    def __init__(self, url: str | None = None, worker_id: str = WORKER_ID,
-                 stale_seconds: int | None = None, max_attempts: int | None = None):
+    def __init__(
+        self,
+        url: str | None = None,
+        worker_id: str = WORKER_ID,
+        stale_seconds: int | None = None,
+        max_attempts: int | None = None,
+    ):
         self.url = url or settings.database_url
         self.worker_id = worker_id
         self.stale = stale_seconds if stale_seconds is not None else settings.job_stale_seconds

@@ -3,6 +3,7 @@
 Revision ID: 0001
 Revises:
 """
+
 import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects import postgresql as pg
@@ -120,7 +121,9 @@ def upgrade() -> None:
         sa.Column(
             "variant_id", UUID, sa.ForeignKey("variants.id", ondelete="CASCADE"), primary_key=True
         ),
-        sa.Column("paper_id", UUID, sa.ForeignKey("papers.id", ondelete="CASCADE"), primary_key=True),
+        sa.Column(
+            "paper_id", UUID, sa.ForeignKey("papers.id", ondelete="CASCADE"), primary_key=True
+        ),
         sa.Column("score", sa.Float),
         sa.Column("summary", sa.Text),
     )
