@@ -1,19 +1,103 @@
-"""Worker placeholder for T-05: proves the container starts and stays healthy.
+"""Worker loop (T-06): claim a job from Postgres, run the pipeline, keep a heartbeat.
 
-T-06 replaces this with the real queue loop (claim jobs with
-SELECT ... FOR UPDATE SKIP LOCKED, run agents/pipeline.py, heartbeat, resume).
+The pipeline is plugged in from agents/pipeline.py (T-07, Rimon). Contract:
+    def run_job(job: dict, store: JobStore) -> None   # may also be `async def`
+`job` has: id, user_id, file_path, params, step, state_json, attempts.
+A resumed job arrives with step/state_json from the last save_progress call.
+Until agents/pipeline.py exists, a stub marks the job done.
 """
+
+import asyncio
+import inspect
+import logging
+import signal
+import threading
 import time
 from pathlib import Path
+from typing import Callable
 
-HEARTBEAT = Path("/tmp/worker_heartbeat")
+import psycopg
+
+from app.core.config import settings
+from worker.store import JobStore
+
+log = logging.getLogger("worker")
+HEARTBEAT_FILE = Path("/tmp/worker_heartbeat")  # read by the container healthcheck
+_stop = threading.Event()
+
+
+def stub_run_job(job: dict, store: JobStore) -> None:
+    store.add_event(job["id"], "stub", "picked up by the worker (no pipeline installed yet)")
+
+
+def load_pipeline() -> Callable:
+    try:
+        from agents.pipeline import run_job
+
+        return run_job
+    except ImportError as exc:
+        log.warning("agents.pipeline.run_job not available (%s); using stub", exc)
+        return stub_run_job
+
+
+def _beat(store: JobStore, job_id, stop: threading.Event) -> None:
+    while not stop.wait(settings.worker_heartbeat_seconds):
+        try:
+            if not store.heartbeat(job_id):
+                log.error("lost job %s (re-claimed by another worker)", job_id)
+            HEARTBEAT_FILE.touch()
+        except psycopg.Error as exc:
+            log.warning("heartbeat failed: %s", exc)
+
+
+def execute(job: dict, store: JobStore, run_job: Callable) -> None:
+    """Run one claimed job. Any exception marks the job failed; a hard crash is re-claimed."""
+    stop = threading.Event()
+    beat = threading.Thread(target=_beat, args=(store, job["id"], stop), daemon=True)
+    beat.start()
+    try:
+        store.add_event(job["id"], None, f"job started (attempt {job['attempts']})")
+        if inspect.iscoroutinefunction(run_job):
+            asyncio.run(run_job(job, store))
+        else:
+            run_job(job, store)
+        store.complete(job["id"])
+        store.add_event(job["id"], None, "job done")
+    except Exception as exc:  # noqa: BLE001
+        log.exception("job %s failed", job["id"])
+        store.fail(job["id"], repr(exc))
+        store.add_event(job["id"], None, f"job failed: {exc}", level="error")
+    finally:
+        stop.set()
+
+
+def process_one(store: JobStore, run_job: Callable) -> bool:
+    """Claim and run one job. Returns False when the queue is empty."""
+    store.fail_exhausted()
+    job = store.claim_next()
+    if job is None:
+        return False
+    log.info("claimed job %s (attempt %s)", job["id"], job["attempts"])
+    execute(job, store, run_job)
+    return True
 
 
 def main() -> None:
-    print("worker started", flush=True)
-    while True:
-        HEARTBEAT.touch()
-        time.sleep(5)
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    signal.signal(signal.SIGTERM, lambda *_: _stop.set())
+    signal.signal(signal.SIGINT, lambda *_: _stop.set())
+    store, run_job = JobStore(), load_pipeline()
+    log.info("worker started as %s", store.worker_id)
+    while not _stop.is_set():
+        HEARTBEAT_FILE.touch()
+        try:
+            busy = process_one(store, run_job)
+        except psycopg.Error as exc:  # DB not ready or tables not migrated yet
+            log.warning("database not ready: %s", exc)
+            busy = False
+        if not busy:
+            _stop.wait(settings.worker_poll_seconds)
+    log.info("worker stopped")
 
 
 if __name__ == "__main__":
