@@ -1,6 +1,7 @@
 """T-06 tests. Need Postgres: set TEST_DATABASE_URL, e.g.
 TEST_DATABASE_URL=postgresql://genome:genome@localhost:5432/genome_test uv run pytest tests/integration -q
 """
+
 import os
 
 import psycopg
@@ -15,8 +16,18 @@ URL = os.environ.get("TEST_DATABASE_URL")
 pytestmark = pytest.mark.skipif(not URL, reason="TEST_DATABASE_URL not set")
 
 TABLES = {
-    "users", "jobs", "variants", "annotations", "papers", "variant_papers", "claims",
-    "job_events", "chat_messages", "reports", "api_cache", "clinvar_local",
+    "users",
+    "jobs",
+    "variants",
+    "annotations",
+    "papers",
+    "variant_papers",
+    "claims",
+    "job_events",
+    "chat_messages",
+    "reports",
+    "api_cache",
+    "clinvar_local",
 }
 
 
@@ -81,7 +92,9 @@ def test_stale_running_job_is_reclaimed_with_saved_progress(db, user_id):
     store = JobStore(URL, stale_seconds=1)
     store.claim_next()
     store.save_progress(job_id, "qc", {"passed": 80})
-    db.execute("UPDATE jobs SET heartbeat_at = now() - interval '5 seconds' WHERE id = %s", (job_id,))
+    db.execute(
+        "UPDATE jobs SET heartbeat_at = now() - interval '5 seconds' WHERE id = %s", (job_id,)
+    )
     again = JobStore(URL, worker_id="w2", stale_seconds=1).claim_next()
     assert again["id"] == job_id
     assert again["step"] == "qc" and again["state_json"] == {"passed": 80}
@@ -98,7 +111,9 @@ def test_job_that_keeps_crashing_is_failed(db, user_id):
     job_id = add_job(db, user_id)
     store = JobStore(URL, stale_seconds=1, max_attempts=1)
     store.claim_next()
-    db.execute("UPDATE jobs SET heartbeat_at = now() - interval '5 seconds' WHERE id = %s", (job_id,))
+    db.execute(
+        "UPDATE jobs SET heartbeat_at = now() - interval '5 seconds' WHERE id = %s", (job_id,)
+    )
     assert store.fail_exhausted() == 1
     assert state_of(db, job_id)[0] == "failed"
     assert store.claim_next() is None

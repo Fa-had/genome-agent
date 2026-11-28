@@ -8,6 +8,7 @@ The worker calls run_job(job, store). Rules for every step:
 To replace a stub: keep the signature, move the real code into its own module
 (bio/, tools/, agents/, llm/) and call it from the step function.
 """
+
 import asyncio
 import logging
 import os

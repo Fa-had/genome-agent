@@ -50,7 +50,13 @@ def test_each_step_writes_a_started_and_a_done_event():
 
 def test_resume_skips_completed_steps_and_keeps_saved_state():
     store = FakeStore()
-    saved = {"job_id": "x", "file_path": "f", "n_variants": 100, "n_passed_qc": 80, "build": "GRCh38"}
+    saved = {
+        "job_id": "x",
+        "file_path": "f",
+        "n_variants": 100,
+        "n_passed_qc": 80,
+        "build": "GRCh38",
+    }
     run(make_job(step="qc_filter", state_json=saved), store)
     assert [s for s, _ in store.progress] == STEPS[3:]  # annotate onward
     assert store.progress[0][1]["n_passed_qc"] == 80
