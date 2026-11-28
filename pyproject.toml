@@ -8,6 +8,8 @@ dependencies = [
   "uvicorn[standard]>=0.30",
   "pydantic-settings>=2.4",
   "psycopg[binary]>=3.2",
+  "alembic>=1.13",
+  "sqlalchemy>=2.0",
 ]
 
 [dependency-groups]
