@@ -23,7 +23,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-genome}
       POSTGRES_DB: ${POSTGRES_DB:-genome}
     ports:
-      - "127.0.0.1:${POSTGRES_HOST_PORT:-5433}:5432" # host scripts only (T-08); not exposed to the network
+      - "127.0.0.1:5432:5432" # host scripts only (T-08); not exposed to the network
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -75,8 +75,13 @@ services:
       start_period: 15s
 
   frontend:
-    # T-09: when the Next.js app exists, change this to: build: ./frontend
-    build: ./docker/frontend-placeholder
+    build:
+      context: ./frontend
+      args:
+        API_INTERNAL_URL: http://api:8000 # baked into the /api rewrite at build time
+    depends_on:
+      api:
+        condition: service_healthy
     ports:
       - "3000:3000"
     healthcheck:
@@ -84,7 +89,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 6
-      start_period: 5s
+      start_period: 10s
 
 volumes:
   pgdata:
