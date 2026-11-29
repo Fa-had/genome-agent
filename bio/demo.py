@@ -4,21 +4,15 @@ Why from ClinVar: every variant then has a real GRCh38 position, so annotation (
 the ClinVar join work. The genotypes, QUAL and DP are synthetic. Deterministic for a seed.
 Output: a VCF plus a "truth" TSV (what each variant is) used by tests of FR-03/04/05.
 """
+
 import random
 from pathlib import Path
 from typing import Iterable
 
+from bio.build import GRCH38_LENGTHS
 from bio.clinvar import ClinvarRecord, iter_records
 from bio.keys import PRIMARY_CHROMS
 
-# GRCh38 primary assembly contig lengths (VCF header lets build detection work, FR-02)
-GRCH38_LENGTHS = {
-    "1": 248956422, "2": 242193529, "3": 198295559, "4": 190214555, "5": 181538259,
-    "6": 170805979, "7": 159345973, "8": 145138636, "9": 138394717, "10": 133797422,
-    "11": 135086622, "12": 133275309, "13": 114364328, "14": 107043718, "15": 101991189,
-    "16": 90338345, "17": 83257441, "18": 80373285, "19": 58617616, "20": 64444167,
-    "21": 46709983, "22": 50818468, "X": 156040895, "Y": 57227415,
-}
 CHROM_ORDER = {c: i for i, c in enumerate(PRIMARY_CHROMS)}
 
 # 100 variants. The last 10 "rare_benign" ones get a failing QC value on purpose (FR-03).
@@ -31,7 +25,9 @@ COUNTS = {
     "rare_benign": 55,
     "benign_indel": 2,
 }
-QC_FAILS = ["LowQual"] * 5 + ["LowQual_QUAL"] * 3 + ["LowDP"] * 2  # applied to the last 10 rare_benign
+QC_FAILS = (
+    ["LowQual"] * 5 + ["LowQual_QUAL"] * 3 + ["LowDP"] * 2
+)  # applied to the last 10 rare_benign
 GOOD_REVIEW = {
     "reviewed_by_expert_panel",
     "practice_guideline",
@@ -62,7 +58,9 @@ def categorize(r: ClinvarRecord) -> str | None:
     return None
 
 
-def select(records: Iterable[ClinvarRecord], counts: dict[str, int], seed: int = 42) -> list[tuple[str, ClinvarRecord]]:
+def select(
+    records: Iterable[ClinvarRecord], counts: dict[str, int], seed: int = 42
+) -> list[tuple[str, ClinvarRecord]]:
     """Reservoir-sample each category (10x oversampled), then pick distinct genes where needed."""
     rng = random.Random(seed)
     cap = {k: v * 10 for k, v in counts.items()}
@@ -97,7 +95,9 @@ def select(records: Iterable[ClinvarRecord], counts: dict[str, int], seed: int =
     return chosen
 
 
-def _genotype_fields(cat: str, qc_fail: str | None, rng: random.Random) -> tuple[str, str, str, int, int]:
+def _genotype_fields(
+    cat: str, qc_fail: str | None, rng: random.Random
+) -> tuple[str, str, str, int, int]:
     qual = round(rng.uniform(60, 300), 1)
     dp = rng.randint(20, 80)
     flt = "PASS"
@@ -112,12 +112,14 @@ def _genotype_fields(cat: str, qc_fail: str | None, rng: random.Random) -> tuple
     return gt, flt, str(qual), dp, gq
 
 
-def write_demo(chosen: list[tuple[str, ClinvarRecord]], vcf_path: Path, truth_path: Path, seed: int = 42) -> int:
+def write_demo(
+    chosen: list[tuple[str, ClinvarRecord]], vcf_path: Path, truth_path: Path, seed: int = 42
+) -> int:
     rng = random.Random(seed + 1)
     rows = sorted(chosen, key=lambda cr: (CHROM_ORDER[cr[1].chrom], cr[1].pos, cr[1].alt))
     # the last 10 rare_benign (by this sorted order) fail QC
     rare = [i for i, (c, _) in enumerate(rows) if c == "rare_benign"]
-    fail_at = dict(zip(rare[-len(QC_FAILS):], QC_FAILS)) if len(rare) >= len(QC_FAILS) else {}
+    fail_at = dict(zip(rare[-len(QC_FAILS) :], QC_FAILS)) if len(rare) >= len(QC_FAILS) else {}
 
     header = [
         "##fileformat=VCFv4.2",
@@ -131,17 +133,32 @@ def write_demo(chosen: list[tuple[str, ClinvarRecord]], vcf_path: Path, truth_pa
         '##FORMAT=<ID=GQ,Number=1,Type=Integer,Description="Genotype quality">',
         "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\tDEMO1",
     ]
-    truth = ["key\tchrom\tpos\tref\talt\tclinvar_variation_id\tclnsig\treview_status\tgene\tcategory\tqc"]
+    truth = [
+        "key\tchrom\tpos\tref\talt\tclinvar_variation_id\tclnsig\treview_status\tgene\tcategory\tqc"
+    ]
     lines = []
     for i, (cat, r) in enumerate(rows):
         fail = fail_at.get(i)
         gt, flt, qual, dp, gq = _genotype_fields(cat, fail, rng)
-        lines.append(f"chr{r.chrom}\t{r.pos}\t.\t{r.ref}\t{r.alt}\t{qual}\t{flt}\t.\tGT:DP:GQ\t{gt}:{dp}:{gq}")
+        lines.append(
+            f"chr{r.chrom}\t{r.pos}\t.\t{r.ref}\t{r.alt}\t{qual}\t{flt}\t.\tGT:DP:GQ\t{gt}:{dp}:{gq}"
+        )
         qc = "pass" if flt == "PASS" and float(qual) >= 30 and dp >= 10 else f"fail:{fail}"
         truth.append(
             "\t".join(
-                [r.key, r.chrom, str(r.pos), r.ref, r.alt, r.variation_id, r.clnsig or "", r.review_status or "",
-                 r.gene or "", cat, qc]
+                [
+                    r.key,
+                    r.chrom,
+                    str(r.pos),
+                    r.ref,
+                    r.alt,
+                    r.variation_id,
+                    r.clnsig or "",
+                    r.review_status or "",
+                    r.gene or "",
+                    cat,
+                    qc,
+                ]
             )
         )
     vcf_path.parent.mkdir(parents=True, exist_ok=True)
@@ -150,8 +167,13 @@ def write_demo(chosen: list[tuple[str, ClinvarRecord]], vcf_path: Path, truth_pa
     return len(lines)
 
 
-def build_demo(clinvar_vcf: str | Path, vcf_path: str | Path, truth_path: str | Path,
-               seed: int = 42, counts: dict[str, int] | None = None) -> int:
+def build_demo(
+    clinvar_vcf: str | Path,
+    vcf_path: str | Path,
+    truth_path: str | Path,
+    seed: int = 42,
+    counts: dict[str, int] | None = None,
+) -> int:
     records = iter_records(clinvar_vcf, "GRCh38")
     chosen = select(records, counts or COUNTS, seed)
     return write_demo(chosen, Path(vcf_path), Path(truth_path), seed)

@@ -1,3 +1,30 @@
 # bio/
 
-VCF parser (cyvcf2), multiallelic split, build detection, QC, variant keys, prioritiser (research priority score, never ACMG).
+| Module         | What it does                                                                    | Task |
+| -------------- | ------------------------------------------------------------------------------- | ---- |
+| `keys.py`    | Canonical variant key, trimming, MyVariant IDs                                  | T-08 |
+| `clinvar.py` | Parse and load ClinVar into `clinvar_local`                                   | T-08 |
+| `demo.py`    | Build the 100-variant demo VCF from ClinVar                                     | T-08 |
+| `vcf.py`     | Safe VCF reading: errors with line numbers, gzip-bomb guard, multiallelic split | T-10 |
+| `build.py`   | Detect GRCh37 / GRCh38                                                          | T-10 |
+| `qc.py`      | QC filter (PASS, QUAL, DP) with stats                                           | T-10 |
+
+## Using it in the pipeline (T-12)
+
+```python
+from bio.vcf import parse_vcf, VcfError
+from bio.build import detect_build
+from bio.qc import qc_filter
+
+parsed = parse_vcf(path)                              # VcfError(code, message, line) on bad input
+result = detect_build(parsed.header, parsed.variants) # build is None / needs_confirmation -> ask the user
+passed, stats = qc_filter(parsed.variants, pass_only=True, min_qual=30, min_dp=10)
+```
+
+`VcfError.code` is already an API error code: `INVALID_VCF` (with `.line`), `FILE_TOO_LARGE`, `UNSUPPORTED_BUILD`.
+
+## Rules
+
+- QC equals `bcftools view -f PASS -i 'QUAL>=30 && FMT/DP[0]>=10'`: a missing FILTER, QUAL or DP fails.
+- Only SNVs and small indels (up to 50 bases) are kept. Symbolic, spanning and `N` alleles are skipped and counted in `parsed.skipped`.
+- `carries_alt` says whether the sample's genotype contains that alt allele (`0/0` and `./.` do not).

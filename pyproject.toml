@@ -10,6 +10,9 @@ dependencies = [
   "psycopg[binary]>=3.2",
   "alembic>=1.13",
   "sqlalchemy>=2.0",
+  "pyjwt>=2.8",
+  "bcrypt>=4.1",
+  "python-multipart>=0.0.9",
 ]
 
 [dependency-groups]
