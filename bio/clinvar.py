@@ -5,6 +5,7 @@ Source files (public, refreshed monthly by NCBI):
   GRCh37: https://ftp.ncbi.nlm.nih.gov/pub/clinvar/vcf_GRCh37/clinvar.vcf.gz
 Only SNVs and small indels are kept (same scope as the whole project).
 """
+
 import gzip
 import urllib.request
 from dataclasses import dataclass
@@ -126,7 +127,17 @@ def load_build(database_url: str, path: str | Path, build: str, limit: int | Non
                 for r in iter_records(path, build, limit):
                     pos, ref, alt = trim_alleles(r.pos, r.ref, r.alt)
                     cp.write_row(
-                        (build, r.chrom, pos, ref, alt, r.variation_id, r.clnsig, r.review_status, r.gene)
+                        (
+                            build,
+                            r.chrom,
+                            pos,
+                            ref,
+                            alt,
+                            r.variation_id,
+                            r.clnsig,
+                            r.review_status,
+                            r.gene,
+                        )
                     )
             cur.execute("DELETE FROM clinvar_local WHERE build = %s", (build,))
             cur.execute(
