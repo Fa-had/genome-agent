@@ -1,6 +1,6 @@
 # frontend/
 
-**Owner:** Mehedi (backup: Fahad). Next.js 16 (App Router) + Tailwind 4 + shadcn/ui, TypeScript.
+Next.js 16 (App Router) + Tailwind 4 + shadcn/ui, TypeScript.
 
 ## Commands
 
