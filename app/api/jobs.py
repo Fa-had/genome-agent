@@ -1,16 +1,17 @@
 import datetime as dt
+import shutil
 import uuid
 from decimal import Decimal
 from pathlib import Path
+from typing import Annotated, Literal
 
 import psycopg
-from fastapi import APIRouter, Depends, File, Form, Query, UploadFile
+from fastapi import APIRouter, File, Form, Query, Response, UploadFile
 from pydantic import BaseModel
 
 from agents.state import STEPS
-from app.api.deps import current_user, owned_job
+from app.api.deps import CurrentUser, Database, OwnedJob
 from app.core.config import settings
-from app.core.db import get_db
 from app.core.errors import ApiError, ErrorResponse
 from app.core.limits import too_large
 from bio.vcf import VcfError, check_upload_file, parse_vcf
@@ -31,12 +32,16 @@ _STATUS_FOR_CODE = {"INVALID_VCF": 400, "FILE_TOO_LARGE": 413, "UNSUPPORTED_BUIL
 
 class JobOut(BaseModel):
     id: uuid.UUID
+    name: str  # what the user called the analysis (falls back to the file name)
     filename: str
     state: str  # queued | running | done | failed
     step: str | None  # last completed pipeline step
     steps_done: int
     steps_total: int
     genome_build: str | None
+    n_variants: int | None  # variants in the file, once step 1 is done
+    n_passed_qc: int | None  # variants that passed QC, once step 3 is done
+    queue_position: int | None  # 1 = next to start; only while state is queued
     error: str | None
     llm_requests: int
     tokens_in: int
@@ -70,8 +75,19 @@ def _steps_done(job: dict) -> int:
     return STEPS.index(job["step"]) + 1 if job["step"] in STEPS else 0
 
 
-def job_out(job: dict) -> JobOut:
+def _queue_position(db: psycopg.Connection, job: dict) -> int | None:
+    if job["state"] != "queued":
+        return None
+    ahead = db.execute(
+        "SELECT count(*) AS n FROM jobs WHERE state = 'queued' AND created_at < %s",
+        (job["created_at"],),
+    ).fetchone()["n"]
+    return ahead + 1
+
+
+def job_out(job: dict, queue_position: int | None = None) -> JobOut:
     cost = job["cost_usd"]
+    state_json = job.get("state_json") or {}
     return JobOut(
         **{
             k: job[k]
@@ -90,6 +106,10 @@ def job_out(job: dict) -> JobOut:
                 "finished_at",
             )
         },
+        name=(job.get("params") or {}).get("name") or job["filename"],
+        n_variants=state_json.get("n_variants"),
+        n_passed_qc=state_json.get("n_passed_qc"),
+        queue_position=queue_position,
         steps_done=_steps_done(job),
         steps_total=len(STEPS),
         cost_usd=float(cost) if isinstance(cost, Decimal) else cost,
@@ -109,13 +129,15 @@ def _save_upload(file: UploadFile, dest: Path) -> None:
 
 @router.post("", response_model=JobOut, status_code=202, responses=_ERRORS)
 def create_job(
-    file: UploadFile = File(...),
+    file: Annotated[UploadFile, File()],
+    user: CurrentUser,
+    db: Database,
     no_patient_data: bool = Form(False),
+    name: str | None = Form(None, max_length=120),
+    shortlist_size: int | None = Form(None, ge=1, le=100),
     pass_only: bool | None = Form(None),
     min_qual: float | None = Form(None, ge=0),
     min_dp: int | None = Form(None, ge=0),
-    user: dict = Depends(current_user),
-    db: psycopg.Connection = Depends(get_db),
 ):
     """Upload a VCF (.vcf or .vcf.gz, up to 50 MB) and queue a job. The worker does the real work."""
     if not no_patient_data:
@@ -135,6 +157,11 @@ def create_job(
         for k, v in (("pass_only", pass_only), ("min_qual", min_qual), ("min_dp", min_dp))
         if v is not None
     }
+    params: dict = {"qc": qc} if qc else {}
+    if name and name.strip():
+        params["name"] = name.strip()
+    if shortlist_size:
+        params["shortlist_size"] = shortlist_size  # used by the ranking step (T-16)
     try:
         _save_upload(file, dest)
         check_upload_file(dest, filename)
@@ -143,13 +170,7 @@ def create_job(
             raise VcfError("INVALID_VCF", "the file has no variant records")
         row = db.execute(
             "INSERT INTO jobs (id, user_id, filename, file_path, params) VALUES (%s, %s, %s, %s, %s) RETURNING *",
-            (
-                job_id,
-                user["id"],
-                filename,
-                str(dest),
-                psycopg.types.json.Jsonb({"qc": qc} if qc else {}),
-            ),
+            (job_id, user["id"], filename, str(dest), psycopg.types.json.Jsonb(params)),
         ).fetchone()
     except VcfError as exc:
         dest.unlink(missing_ok=True)
@@ -159,28 +180,88 @@ def create_job(
     except BaseException:
         dest.unlink(missing_ok=True)
         raise
-    return job_out(row)
+    return job_out(row, _queue_position(db, row))
+
+
+@router.post(
+    "/demo",
+    response_model=JobOut,
+    status_code=202,
+    responses={401: {"model": ErrorResponse}, 404: {"model": ErrorResponse}},
+)
+def create_demo_job(user: CurrentUser, db: Database):
+    """'Run demo job': queue the ~100-variant public demo VCF for this user."""
+    src = Path(settings.demo_vcf_path)
+    if not src.is_file():
+        raise ApiError(404, "DEMO_NOT_AVAILABLE", "The demo file is not installed on this server")
+    job_id = uuid.uuid4()
+    dest = Path(settings.upload_dir) / f"{job_id}.vcf"
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(src, dest)
+    try:
+        row = db.execute(
+            "INSERT INTO jobs (id, user_id, filename, file_path, params) VALUES (%s, %s, %s, %s, %s) RETURNING *",
+            (
+                job_id,
+                user["id"],
+                src.name,
+                str(dest),
+                psycopg.types.json.Jsonb({"name": "Demo analysis"}),
+            ),
+        ).fetchone()
+    except BaseException:
+        dest.unlink(missing_ok=True)
+        raise
+    return job_out(row, _queue_position(db, row))
 
 
 @router.get("", response_model=list[JobOut], responses={401: {"model": ErrorResponse}})
-def list_jobs(user: dict = Depends(current_user), db: psycopg.Connection = Depends(get_db)):
+def list_jobs(user: CurrentUser, db: Database):
     rows = db.execute(
         "SELECT * FROM jobs WHERE user_id = %s ORDER BY created_at DESC", (user["id"],)
     ).fetchall()
-    return [job_out(r) for r in rows]
+    return [job_out(r, _queue_position(db, r)) for r in rows]
 
 
 @router.get("/{job_id}", response_model=JobOut, responses=_JOB_ERRORS)
-def get_job(job: dict = Depends(owned_job)):
-    return job_out(job)
+def get_job(job: OwnedJob, db: Database):
+    return job_out(job, _queue_position(db, job))
+
+
+@router.post(
+    "/{job_id}/retry",
+    response_model=JobOut,
+    responses={**_JOB_ERRORS, 409: {"model": ErrorResponse}, 410: {"model": ErrorResponse}},
+)
+def retry_job(job: OwnedJob, db: Database):
+    """Queue a failed job again. It resumes from the last saved step, nothing is re-uploaded."""
+    if job["state"] != "failed":
+        raise ApiError(409, "INVALID_STATE", "Only a failed job can be retried")
+    if not Path(job["file_path"]).is_file():
+        raise ApiError(
+            410,
+            "FILE_DELETED",
+            "The uploaded file was removed (files are deleted after 7 days). Upload it again.",
+        )
+    row = db.execute(
+        "UPDATE jobs SET state = 'queued', error = NULL, attempts = 0, finished_at = NULL, heartbeat_at = NULL, "
+        "locked_by = NULL, updated_at = now() WHERE id = %s RETURNING *",
+        (job["id"],),
+    ).fetchone()
+    resume = f" from step {job['step']}" if job["step"] else ""
+    db.execute(
+        "INSERT INTO job_events (job_id, step, level, message) VALUES (%s, NULL, 'info', %s)",
+        (job["id"], f"retry requested; the job resumes{resume}" if resume else "retry requested"),
+    )
+    return job_out(row, _queue_position(db, row))
 
 
 @router.get("/{job_id}/events", response_model=EventsOut, responses=_JOB_ERRORS)
 def get_events(
+    job: OwnedJob,
+    db: Database,
     after: int = Query(0, ge=0, description="return events with an id greater than this"),
     limit: int = Query(200, ge=1, le=500),
-    job: dict = Depends(owned_job),
-    db: psycopg.Connection = Depends(get_db),
 ):
     """Poll every 2 seconds with after=<last id you saw>. after=0 returns the whole history."""
     rows = db.execute(
@@ -196,3 +277,25 @@ def get_events(
         steps_total=len(STEPS),
         error=job["error"],
     )
+
+
+@router.get(
+    "/{job_id}/report",
+    responses={
+        200: {"content": {"text/markdown": {}}},
+        **_JOB_ERRORS,
+        501: {"model": ErrorResponse},
+    },
+)
+def get_report(
+    job: OwnedJob,
+    db: Database,
+    format: Literal["md", "pdf"] = Query("md"),
+):
+    """Markdown report (a placeholder until FR-10). PDF comes with T-27."""
+    if format == "pdf":
+        raise ApiError(501, "NOT_IMPLEMENTED", "PDF reports are not available yet")
+    row = db.execute("SELECT markdown FROM reports WHERE job_id = %s", (job["id"],)).fetchone()
+    if not row or not row["markdown"]:
+        raise ApiError(404, "NOT_FOUND", "The report is not ready yet")
+    return Response(content=row["markdown"], media_type="text/markdown; charset=utf-8")

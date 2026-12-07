@@ -1,4 +1,4 @@
-from typing import Iterator
+from collections.abc import Iterator
 
 import psycopg
 from psycopg.rows import dict_row

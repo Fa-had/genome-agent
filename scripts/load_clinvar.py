@@ -15,7 +15,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from bio.clinvar import download, load_build  # noqa: E402
+from bio.clinvar import download, load_build
 
 DEFAULT_URL = "postgresql://genome:genome@localhost:5433/genome"
 

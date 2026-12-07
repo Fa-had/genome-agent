@@ -8,9 +8,9 @@ Only SNVs and small indels are kept (same scope as the whole project).
 
 import gzip
 import urllib.request
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterator
 
 import psycopg
 

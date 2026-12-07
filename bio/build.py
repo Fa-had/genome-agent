@@ -6,8 +6,8 @@ B-01 adds a reference-allele check on top of this.
 """
 
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass, field
-from typing import Iterable
 
 from bio.keys import PRIMARY_CHROMS, normalize_chrom
 from bio.vcf import Variant, VcfError, VcfHeader

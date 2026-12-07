@@ -68,7 +68,7 @@ def test_forged_or_expired_tokens_are_refused(user):
     user.cookies.clear()
     forged = jwt.encode(
         {"sub": "00000000-0000-0000-0000-000000000000", "exp": 9999999999},
-        "wrong-secret",
+        "distinct-forged-token-test-signing-key",
         algorithm="HS256",
     )
     expired = jwt.encode(

@@ -8,9 +8,9 @@ Only SNVs and small indels are kept; everything else is counted in `skipped`, no
 import gzip
 import re
 from collections import Counter
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Iterator
 
 from bio.keys import is_small_variant, make_key, normalize_chrom
 

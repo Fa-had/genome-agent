@@ -1,7 +1,7 @@
 import gzip
 from pathlib import Path
 
-from bio.clinvar import ClinvarRecord, iter_records, parse_line
+from bio.clinvar import iter_records, parse_line
 from bio.demo import COUNTS, GRCH38_LENGTHS, build_demo
 from tests.helpers_clinvar import make_clinvar
 

@@ -1,0 +1,168 @@
+import asyncio
+import os
+from datetime import UTC, datetime
+from uuid import uuid4
+
+import pytest
+from alembic import command
+from alembic.config import Config
+from pydantic import BaseModel
+
+from llm import client
+from worker.store import JobStore
+
+
+class Answer(BaseModel):
+    count: int
+
+
+def _reply(content='{"count":2}'):
+    return {
+        "choices": [{"message": {"content": content}}],
+        "usage": {"prompt_tokens": 5, "completion_tokens": 2, "total_tokens": 9},
+    }
+
+
+def test_provider_order_and_empty_slots(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    for name in list(os.environ):
+        if name.startswith("LLM_"):
+            monkeypatch.delenv(name)
+    monkeypatch.setenv("LLM_3_BASE_URL", "https://third.example")
+    monkeypatch.setenv("LLM_3_API_KEY", "fixture")
+    monkeypatch.setenv("LLM_3_MODEL", "third-model")
+    (tmp_path / ".env").write_text(
+        "LLM_1_BASE_URL=https://first.example/v1\nLLM_1_API_KEY=fixture\n"
+        "LLM_1_MODEL=first-model\nLLM_2_MODEL=unused\n"
+    )
+    assert [p.model for p in client._providers()] == ["first-model", "third-model"]
+    monkeypatch.setenv("LLM_2_BASE_URL", "https://second.example")
+    monkeypatch.setenv("LLM_2_API_KEY", "fixture")
+    with pytest.raises(client.LLMError, match=":free"):
+        list(client._providers())
+
+
+@pytest.fixture
+def llm_job(monkeypatch):
+    url = os.environ.get("TEST_DATABASE_URL")
+    if not url:
+        pytest.skip("TEST_DATABASE_URL not set")
+    monkeypatch.setenv("DATABASE_URL", url)
+    command.upgrade(Config("alembic.ini"), "head")
+    store = JobStore(url)
+    stamp = uuid4().hex
+    providers = [
+        client.Provider(_env_file=None, name=f"fixture-{stamp}-{i}", model=f"model-{i}")
+        for i in range(2)
+    ]
+    budget = client.JobBudget(_env_file=None, max_requests_per_job=15, max_tokens_per_job=60_000)
+    monkeypatch.setattr(client, "JobBudget", lambda: budget)
+    monkeypatch.setattr(client, "_providers", lambda: iter(providers))
+    monkeypatch.setattr(client, "_post", lambda *_: pytest.fail("LLM response fixture required"))
+    with store.connect() as conn:
+        user = conn.execute(
+            "INSERT INTO users (email, password_hash) VALUES (%s, 'fixture') RETURNING id",
+            (f"{stamp}@example.test",),
+        ).fetchone()["id"]
+        job = conn.execute(
+            "INSERT INTO jobs (user_id, filename, file_path) VALUES (%s, 'fixture', 'fixture') RETURNING id",
+            (user,),
+        ).fetchone()["id"]
+    yield store, job, providers, budget
+    with store.connect() as conn:
+        conn.execute("DELETE FROM users WHERE id = %s", (user,))
+        conn.execute(
+            "DELETE FROM api_cache WHERE key LIKE %s", (f"llm:provider:fixture-{stamp}-%",)
+        )
+
+
+def _complete(store, job, suffix=""):
+    return asyncio.run(
+        client.complete_json(
+            store,
+            job,
+            Answer,
+            system="Count items",
+            prompt=f"Fixture {job}{suffix}",
+        )
+    )
+
+
+def test_rate_limit_fallback_cache_and_usage(llm_job, monkeypatch):
+    store, job, providers, _ = llm_job
+    providers[0].daily_requests = 1
+    waits, calls = [], []
+
+    def post(provider, *_args):
+        calls.append(provider.name)
+        if provider is providers[0]:
+            raise client._HTTPFailure(429)
+        return _reply()
+
+    monkeypatch.setattr(client, "sleep", waits.append)
+    monkeypatch.setattr(client, "_post", post)
+    assert _complete(store, job).count == _complete(store, job).count == 2
+    assert calls == [provider.name for provider in providers] and waits == [1, 2, 4, 8]
+    with store.connect() as conn:
+        assert conn.execute(
+            "SELECT llm_requests, tokens_in, tokens_out FROM jobs WHERE id = %s", (job,)
+        ).fetchone() == {"llm_requests": 2, "tokens_in": 5, "tokens_out": 4}
+        day = datetime.now(UTC).date()
+        assert client._read(conn, f"llm:provider:{providers[0].name}:{day}") == {
+            "requests": 1,
+            "tokens": 0,
+        }
+        assert client._read(conn, f"llm:provider:{providers[1].name}:{day}") == {
+            "requests": 1,
+            "tokens": 9,
+        }
+        assert (
+            providers[1].name
+            in conn.execute(
+                "SELECT message FROM job_events WHERE job_id = %s ORDER BY id DESC LIMIT 1", (job,)
+            ).fetchone()["message"]
+        )
+
+
+def test_invalid_json_retries_and_payment_error(llm_job, monkeypatch):
+    store, job, providers, _ = llm_job
+    providers.pop()
+    calls = []
+
+    def post(*_args):
+        calls.append(1)
+        return _reply('{"count":"invalid"}')
+
+    monkeypatch.setattr(client, "_post", post)
+    with pytest.raises(client.LLMError, match="after two retries"):
+        _complete(store, job)
+    assert len(calls) == 3
+
+    def payment_required(*_args):
+        raise client._HTTPFailure(402)
+
+    monkeypatch.setattr(client, "_post", payment_required)
+    with pytest.raises(client.LLMError, match="402: free credits unavailable"):
+        _complete(store, job)
+
+
+def test_provider_pacing_and_job_caps(llm_job, monkeypatch):
+    store, job, providers, budget = llm_job
+    providers[0].rpm = 1
+    providers[1].daily_tokens = 20
+    with store.connect() as conn:
+        assert client._reserve(conn, providers[0], 2)
+        assert client._reserve(conn, providers[0], 2) is None
+        assert client._reserve(conn, providers[1], 19)
+        assert client._reserve(conn, providers[1], 2) is None
+
+    providers[0].rpm = None
+    monkeypatch.setattr(client, "_post", lambda *_: _reply())
+    budget.max_requests_per_job = 1
+    assert _complete(store, job).count == 2
+    with pytest.raises(client.LLMError, match="budget exhausted"):
+        _complete(store, job, "different prompt")
+    budget.max_requests_per_job = 15
+    budget.max_tokens_per_job = 512
+    with pytest.raises(client.LLMError, match="budget exhausted"):
+        _complete(store, job, "different prompt")

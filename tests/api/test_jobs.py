@@ -1,14 +1,13 @@
-import asyncio
 import gzip
 from pathlib import Path
 
 import pytest
 
-import agents.pipeline as pipeline
+from agents import pipeline
 from agents.state import STEPS
 from app.core.config import settings
-from tests.helpers_vcf import row
 from tests.api.conftest import make_client, upload, vcf_bytes
+from tests.helpers_vcf import row
 from worker.main import process_one
 from worker.store import JobStore
 

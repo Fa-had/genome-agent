@@ -9,7 +9,7 @@ import pytest
 from alembic import command
 from alembic.config import Config
 
-from worker.main import execute, process_one
+from worker.main import process_one
 from worker.store import JobStore
 
 URL = os.environ.get("TEST_DATABASE_URL")

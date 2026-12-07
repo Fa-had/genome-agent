@@ -5,7 +5,7 @@ import gzip
 import pytest
 
 from bio.vcf import VcfError, check_upload_file, parse_vcf
-from tests.helpers_vcf import HEADER_META, COLS, row
+from tests.helpers_vcf import COLS, HEADER_META, row
 
 
 def vcf_text(n_rows: int, same_row: bool = False) -> bytes:
