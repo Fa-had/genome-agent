@@ -37,3 +37,5 @@ data/clinvar/*
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+HANDOFF.md
