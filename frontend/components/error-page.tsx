@@ -23,10 +23,19 @@ const COPY = {
   },
 } as const;
 
-export function ErrorPage({ status = 404, onRetry }: { status?: number; onRetry?: () => void }) {
-  const c = COPY[(status in COPY ? status : status >= 500 ? 500 : 0) as keyof typeof COPY];
+export function ErrorPage({
+  status = 404,
+  onRetry,
+}: {
+  status?: number;
+  onRetry?: () => void;
+}) {
+  const c =
+    COPY[
+      (status in COPY ? status : status >= 500 ? 500 : 0) as keyof typeof COPY
+    ];
   return (
-    <main className="mx-auto flex w-full max-w-[560px] flex-1 flex-col items-start justify-center gap-4 px-8 py-20">
+    <main className="mx-auto flex w-full max-w-140 flex-1 flex-col items-start justify-center gap-4 px-8 py-20">
       <p className="m-0 font-mono text-[13px] font-medium text-slate-600">
         {c.code}
       </p>
