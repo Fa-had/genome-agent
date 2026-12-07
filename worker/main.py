@@ -65,8 +65,10 @@ def execute(job: dict, store: JobStore, run_job: Callable) -> None:
         store.add_event(job["id"], None, "job done")
     except Exception as exc:  # noqa: BLE001
         log.exception("job %s failed", job["id"])
-        store.fail(job["id"], repr(exc))
-        store.add_event(job["id"], None, f"job failed: {exc}", level="error")
+        # errors with a user_message (VcfError, JobFailed) are written for the user; others are internal
+        message = getattr(exc, "user_message", None) or repr(exc)
+        store.fail(job["id"], message)
+        store.add_event(job["id"], None, f"job failed: {message}", level="error")
     finally:
         stop.set()
 

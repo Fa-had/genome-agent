@@ -4,7 +4,9 @@ from decimal import Decimal
 from pathlib import Path
 
 import psycopg
-from fastapi import APIRouter, Depends, File, Form, Query, UploadFile
+from typing import Literal
+
+from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile
 from pydantic import BaseModel
 
 from agents.state import STEPS
@@ -196,3 +198,25 @@ def get_events(
         steps_total=len(STEPS),
         error=job["error"],
     )
+
+
+@router.get(
+    "/{job_id}/report",
+    responses={
+        200: {"content": {"text/markdown": {}}},
+        **_JOB_ERRORS,
+        501: {"model": ErrorResponse},
+    },
+)
+def get_report(
+    format: Literal["md", "pdf"] = Query("md"),
+    job: dict = Depends(owned_job),
+    db: psycopg.Connection = Depends(get_db),
+):
+    """Markdown report (a placeholder until FR-10). PDF comes with T-27."""
+    if format == "pdf":
+        raise ApiError(501, "NOT_IMPLEMENTED", "PDF reports are not available yet")
+    row = db.execute("SELECT markdown FROM reports WHERE job_id = %s", (job["id"],)).fetchone()
+    if not row or not row["markdown"]:
+        raise ApiError(404, "NOT_FOUND", "The report is not ready yet")
+    return Response(content=row["markdown"], media_type="text/markdown; charset=utf-8")

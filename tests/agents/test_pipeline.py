@@ -21,8 +21,19 @@ class FakeStore:
 
 
 @pytest.fixture(autouse=True)
-def no_delay(monkeypatch):
+def fake_steps(monkeypatch):
+    """These tests are about run_job (order, saving, resume), so every step is a trivial fake.
+    The real steps are tested in tests/integration/test_ingest_steps.py."""
     monkeypatch.setattr(pipeline, "STUB_DELAY", 0)
+    fakes = {}
+    for name in STEPS:
+
+        async def fake(state, ctx, _name=name):
+            state.n_variants += 1
+            return f"{_name} finished"
+
+        fakes[name] = fake
+    monkeypatch.setattr(pipeline, "STEP_FUNCS", fakes)
 
 
 def make_job(**kw):
@@ -37,8 +48,7 @@ def test_runs_all_8_steps_in_order_and_saves_progress_after_each():
     store = FakeStore()
     run(make_job(), store)
     assert [s for s, _ in store.progress] == STEPS
-    final = store.progress[-1][1]
-    assert final["report_ready"] is True and final["n_claims"] == final["n_claims_verified"]
+    assert store.progress[-1][1]["n_variants"] == 8  # each fake step ran once
 
 
 def test_each_step_writes_a_started_and_a_done_event():

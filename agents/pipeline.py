@@ -1,4 +1,4 @@
-"""The 8-step pipeline (T-07). Every step is a STUB for now.
+"""The 8-step pipeline. Steps 1-3 are real (T-12); steps 4-8 are still stubs.
 
 The worker calls run_job(job, store). Rules for every step:
   - idempotent: running it twice gives the same result and no duplicate rows
@@ -12,15 +12,17 @@ To replace a stub: keep the signature, move the real code into its own module
 import asyncio
 import logging
 import os
+import uuid
 from dataclasses import dataclass
 from typing import Awaitable, Callable
 
 from agents.state import STEPS, PipelineState, QCParams
+from agents.steps import ingest, report
 from worker.store import JobStore
 
 log = logging.getLogger("pipeline")
 
-# Pause per stub step so the UI progress is visible in demos. Set 0 in tests.
+# Pause after each step so progress is visible in demos. Use 0 in tests and production.
 STUB_DELAY = float(os.environ.get("PIPELINE_STUB_DELAY", "1.0"))
 
 
@@ -29,7 +31,7 @@ class StepContext:
     job: dict
     store: JobStore
 
-    def event(self, step: str, message: str, level: str = "info") -> None:
+    def event(self, step: str | None, message: str, level: str = "info") -> None:
         self.store.add_event(self.job["id"], step, message, level)
 
 
@@ -41,25 +43,30 @@ async def _pause() -> None:
         await asyncio.sleep(STUB_DELAY)
 
 
-# ---- stubs: replace one by one ------------------------------------------------------------
+# real steps (T-12)
 
 
-async def read_vcf(state: PipelineState, ctx: StepContext) -> str:  # real: T-10 (Arif)
+async def read_vcf(state: PipelineState, ctx: StepContext) -> str:
+    message = await ingest.read_vcf(state, ctx)
     await _pause()
-    state.n_variants = 100
-    return f"Read {state.n_variants} variants (stub)"
+    return message
 
 
-async def detect_build(state: PipelineState, ctx: StepContext) -> str:  # real: T-10, B-01 (Arif)
+async def detect_build(
+    state: PipelineState, ctx: StepContext
+) -> str:  # B-01 adds the reference-allele check
+    message = await ingest.detect_build_step(state, ctx)
     await _pause()
-    state.build = "GRCh38"
-    return f"Detected genome build {state.build} (stub)"
+    return message
 
 
-async def qc_filter(state: PipelineState, ctx: StepContext) -> str:  # real: T-10, T-12
+async def qc_filter(state: PipelineState, ctx: StepContext) -> str:
+    message = await ingest.qc_filter_step(state, ctx)
     await _pause()
-    state.n_passed_qc = int(state.n_variants * 0.8)
-    return f"{state.n_passed_qc} of {state.n_variants} variants passed QC (stub)"
+    return message
+
+
+# stubs: replace one by one
 
 
 async def annotate(state: PipelineState, ctx: StepContext) -> str:  # real: T-15 (Arif)
@@ -70,7 +77,13 @@ async def annotate(state: PipelineState, ctx: StepContext) -> str:  # real: T-15
 
 async def rank(state: PipelineState, ctx: StepContext) -> str:  # real: T-16 (Arif)
     await _pause()
-    state.shortlist = [f"1:{1000 + i}:A:G" for i in range(10)]
+    with ctx.store.connect() as conn:  # placeholder order: highest QUAL first, real variants
+        rows = conn.execute(
+            "SELECT chrom, pos, ref, alt FROM variants WHERE job_id = %s AND passed_qc "
+            "ORDER BY qual DESC NULLS LAST, chrom, pos LIMIT 10",
+            (uuid.UUID(state.job_id),),
+        ).fetchall()
+    state.shortlist = [f"{r['chrom']}:{r['pos']}:{r['ref']}:{r['alt']}" for r in rows]
     return f"Ranked variants, shortlist of {len(state.shortlist)} (stub)"
 
 
@@ -90,7 +103,16 @@ async def verify_report(state: PipelineState, ctx: StepContext) -> str:  # real:
     await _pause()
     state.n_claims_verified = state.n_claims
     state.report_ready = True
-    return f"Verified {state.n_claims_verified} claims, report ready (stub)"
+    with ctx.store.connect() as conn:
+        row = conn.execute(
+            "SELECT filename FROM jobs WHERE id = %s", (uuid.UUID(state.job_id),)
+        ).fetchone()
+    report.save_report(
+        ctx.store,
+        state.job_id,
+        report.dummy_report_markdown(state, row["filename"] if row else "?"),
+    )
+    return f"Verified {state.n_claims_verified} claims, placeholder report ready (stub)"
 
 
 STEP_FUNCS: dict[str, StepFn] = {
@@ -106,7 +128,7 @@ STEP_FUNCS: dict[str, StepFn] = {
 assert list(STEP_FUNCS) == STEPS, "STEP_FUNCS must match STEPS order"
 
 
-# ---- runner ---------------------------------------------------------------------------------
+# runner
 
 
 def _load_state(job: dict) -> PipelineState:

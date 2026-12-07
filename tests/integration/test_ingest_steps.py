@@ -1,0 +1,196 @@
+"""T-12: the real steps 1-3, the placeholder report, and resume after a crash (needs Postgres)."""
+import os
+import shutil
+from pathlib import Path
+
+import psycopg
+import pytest
+from alembic import command
+from alembic.config import Config
+
+import agents.pipeline as pipeline
+from agents.state import STEPS
+from bio.build import GRCH38_LENGTHS
+from tests.helpers_vcf import row, write_vcf
+from worker.main import execute, process_one
+from worker.store import JobStore
+
+URL = os.environ.get("TEST_DATABASE_URL")
+pytestmark = pytest.mark.skipif(not URL, reason="TEST_DATABASE_URL not set")
+GRCH37_FILE = Path("tests/fixtures/test_grch37.vcf")
+CONTIGS = [f"##contig=<ID=chr{c},length={n}>" for c, n in GRCH38_LENGTHS.items()]
+META = ["##fileformat=VCFv4.2", "##reference=GRCh38", *CONTIGS, '##FILTER=<ID=PASS,Description="ok">']
+
+# position -> row, and whether it should pass the default QC (PASS, QUAL>=30, DP>=10)
+ROWS = [
+    (100, row(pos=100), True),
+    (200, row(pos=200, flt="LowQual"), False),
+    (300, row(pos=300, qual="10"), False),
+    (400, row(pos=400, sample="0/1:4"), False),
+    (500, row(pos=500, alt="G,T", sample="1/2:30"), True),  # multiallelic: two variants
+    (600, row(pos=600, alt="<DEL>"), None),                 # unsupported: skipped, not stored
+]
+
+
+@pytest.fixture()
+def db(monkeypatch):
+    monkeypatch.setattr(pipeline, "STUB_DELAY", 0)
+    os.environ["DATABASE_URL"] = URL
+    command.upgrade(Config("alembic.ini"), "head")
+    with psycopg.connect(URL, autocommit=True) as conn:
+        conn.execute("TRUNCATE users, jobs, job_events, variants, reports RESTART IDENTITY CASCADE")
+        yield conn
+
+
+def new_job(db, path, params=None):
+    uid = db.execute(
+        "INSERT INTO users (email, password_hash) VALUES ('a@b.c','x') ON CONFLICT (email) DO UPDATE SET email='a@b.c' RETURNING id"
+    ).fetchone()[0]
+    return db.execute(
+        "INSERT INTO jobs (user_id, filename, file_path, params) VALUES (%s,'demo.vcf',%s,%s) RETURNING id",
+        (uid, str(path), psycopg.types.json.Jsonb(params or {})),
+    ).fetchone()[0]
+
+
+def job(db, jid):
+    return db.execute("SELECT state, step, genome_build, error, state_json, attempts FROM jobs WHERE id=%s", (jid,)).fetchone()
+
+
+def run(jid_unused=None):
+    assert process_one(JobStore(URL), pipeline.run_job) is True
+
+
+@pytest.fixture()
+def demo_job(db, tmp_path):
+    return new_job(db, write_vcf(tmp_path / "d.vcf", [r for _, r, _ in ROWS], META))
+
+
+# ---- steps 1-3 ----------------------------------------------------------------------------------
+
+
+def test_variants_are_stored_and_qc_flags_match_the_rules(db, demo_job):
+    run()
+    state, step, build, error, sj, _ = job(db, demo_job)
+    assert (state, step, build, error) == ("done", STEPS[-1], "GRCh38", None)
+    flags = {p: ok for p, ok in db.execute("SELECT pos, passed_qc FROM variants WHERE job_id=%s", (demo_job,)).fetchall()}
+    # 500 appears twice (two alt alleles) and shares one pass/fail flag
+    assert flags == {100: True, 200: False, 300: False, 400: False, 500: True}
+    assert db.execute("SELECT count(*) FROM variants WHERE job_id=%s", (demo_job,)).fetchone()[0] == 6  # 5 positions, 500 twice
+    assert (sj["n_records"], sj["n_variants"], sj["n_passed_qc"]) == (6, 6, 3)
+    assert sj["skipped"] == {"symbolic_or_breakend": 1}
+    assert sj["qc_fail_reasons"] == {"filter_not_pass": 1, "low_qual": 1, "low_dp": 1}
+
+
+def test_stored_alleles_are_trimmed_like_variant_keys(db, tmp_path):
+    jid = new_job(db, write_vcf(tmp_path / "t.vcf", [row(pos=100, ref="GCT", alt="GC")], META))
+    run()
+    assert db.execute("SELECT pos, ref, alt FROM variants WHERE job_id=%s", (jid,)).fetchone() == (101, "CT", "C")
+
+
+def test_duplicate_records_are_stored_once(db, tmp_path):
+    jid = new_job(db, write_vcf(tmp_path / "t.vcf", [row(pos=100), row(pos=100, chrom="chr1"), row(pos=101)], META))
+    run()
+    assert db.execute("SELECT count(*) FROM variants WHERE job_id=%s", (jid,)).fetchone()[0] == 2
+    assert job(db, jid)[4]["n_records"] == 3
+
+
+def test_user_qc_limits_from_the_upload_are_used(db, tmp_path):
+    jid = new_job(db, write_vcf(tmp_path / "q.vcf", [r for _, r, _ in ROWS], META), {"qc": {"min_qual": 5, "min_dp": 3, "pass_only": False}})
+    run()
+    assert job(db, jid)[4]["n_passed_qc"] == 6  # all 6 stored variants pass the loose limits (<DEL> is never stored)
+
+
+def test_grch37_file_is_detected_and_saved_on_the_job(db):
+    jid = new_job(db, GRCH37_FILE.resolve())
+    run()
+    state, _, build, _, sj, _ = job(db, jid)
+    assert (state, build, sj["build_method"], sj["build_assumed"]) == ("done", "GRCh37", "header_lengths", False)
+    assert any("GRCh37" in m for (m,) in db.execute("SELECT message FROM job_events WHERE step='detect_build'"))
+
+
+def test_undecidable_build_is_assumed_grch38_with_a_warning(db, tmp_path):
+    jid = new_job(db, write_vcf(tmp_path / "n.vcf", [row(chrom="1", pos=1000)]))  # no contigs, no reference
+    run()
+    state, _, build, _, sj, _ = job(db, jid)
+    assert (state, build, sj["build_assumed"]) == ("done", "GRCh38", True)
+    levels = {lvl for (lvl,) in db.execute("SELECT level FROM job_events WHERE step='detect_build'")}
+    assert "warning" in levels
+
+
+@pytest.mark.parametrize(
+    "rows,meta,error_start",
+    [
+        ([row(chrom="scaffold_9")], None, "UNSUPPORTED_BUILD"),
+        ([row()], ["##fileformat=VCFv4.2", "##contig=<ID=1,length=195471971>"], "UNSUPPORTED_BUILD"),
+        ([row(qual="5")], None, "NO_VARIANTS_PASSED_QC"),
+        ([row(alt="<DEL>")], None, "INVALID_VCF"),
+    ],
+)
+def test_problems_fail_the_job_with_a_message_for_the_user(db, tmp_path, rows, meta, error_start):
+    jid = new_job(db, write_vcf(tmp_path / "p.vcf", rows, meta))
+    run()
+    state, step, _, error, _, _ = job(db, jid)
+    assert state == "failed" and error.startswith(error_start)
+    last = db.execute("SELECT level, message FROM job_events WHERE job_id=%s ORDER BY id DESC LIMIT 1", (jid,)).fetchone()
+    assert last[0] == "error" and error_start in last[1]
+
+
+def test_file_that_became_invalid_after_upload_reports_the_line(db, tmp_path):
+    bad = write_vcf(tmp_path / "b.vcf", [row(), row(pos="abc")])
+    jid = new_job(db, bad)
+    run()
+    assert "INVALID_VCF" in job(db, jid)[3] and "(line 5)" in job(db, jid)[3]
+
+
+# ---- placeholder report ------------------------------------------------------------------------------
+
+
+def test_placeholder_report_has_the_qc_stats_and_the_disclaimer(db, demo_job):
+    run()
+    md = db.execute("SELECT markdown FROM reports WHERE job_id=%s", (demo_job,)).fetchone()[0]
+    assert "Research use only" in md and "GRCh38" in md
+    assert "| Records in the file | 6 |" in md and "| Passed QC | 3 |" in md and "| Failed QC | 3 |" in md
+    assert "FILTER is not PASS | 1" in md and "FILTER=PASS, QUAL >= 30, DP >= 10" in md
+    assert "Skipped alleles" in md and "## Shortlist" in md
+
+
+# ---- X-06: crash and resume ---------------------------------------------------------------------------
+
+
+def test_job_finishes_after_the_worker_dies_mid_job(db, demo_job, monkeypatch):
+    """Simulate a hard kill: SystemExit is not caught by the worker, so the job stays 'running'."""
+    real_annotate = pipeline.STEP_FUNCS["annotate"]
+
+    async def dies(state, ctx):
+        raise SystemExit("worker killed")
+
+    monkeypatch.setitem(pipeline.STEP_FUNCS, "annotate", dies)
+    store = JobStore(URL, stale_seconds=1)
+    claimed = store.claim_next()
+    with pytest.raises(SystemExit):
+        execute(claimed, store, pipeline.run_job)
+
+    state, step, _, _, sj, attempts = job(db, demo_job)
+    assert (state, step, attempts) == ("running", "qc_filter", 1)  # progress through step 3 is saved
+    rows_before = db.execute("SELECT count(*) FROM variants WHERE job_id=%s", (demo_job,)).fetchone()[0]
+
+    monkeypatch.setitem(pipeline.STEP_FUNCS, "annotate", real_annotate)  # the restarted worker is healthy
+    db.execute("UPDATE jobs SET heartbeat_at = now() - interval '10 seconds' WHERE id=%s", (demo_job,))
+    assert process_one(JobStore(URL, worker_id="restarted", stale_seconds=1), pipeline.run_job) is True
+
+    state, step, _, error, sj, attempts = job(db, demo_job)
+    assert (state, step, error, attempts) == ("done", STEPS[-1], None, 2)
+    assert db.execute("SELECT count(*) FROM variants WHERE job_id=%s", (demo_job,)).fetchone()[0] == rows_before  # no duplicates
+    msgs = [m for (m,) in db.execute("SELECT message FROM job_events WHERE job_id=%s ORDER BY id", (demo_job,))]
+    assert "resuming after step qc_filter" in msgs
+    assert msgs.count("read_vcf started") == 1  # steps 1-3 were not run again
+
+
+def test_steps_can_be_repeated_without_changing_the_result(db, demo_job):
+    """What a crash INSIDE a step looks like: the same step runs again from the start."""
+    run()
+    before = db.execute("SELECT pos, ref, alt, passed_qc FROM variants WHERE job_id=%s ORDER BY pos, alt", (demo_job,)).fetchall()
+    db.execute("UPDATE jobs SET state='queued', step=NULL, state_json='{}', attempts=0 WHERE id=%s", (demo_job,))
+    run()
+    after = db.execute("SELECT pos, ref, alt, passed_qc FROM variants WHERE job_id=%s ORDER BY pos, alt", (demo_job,)).fetchall()
+    assert before == after and len(after) == 6
