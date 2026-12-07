@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 
 from app.core.config import settings
 from app.main import app
-from tests.helpers_vcf import HEADER_META, COLS, row
+from tests.helpers_vcf import COLS, HEADER_META, row
 
 URL = os.environ.get("TEST_DATABASE_URL")
 needs_db = pytest.mark.skipif(not URL, reason="TEST_DATABASE_URL not set")
@@ -23,6 +23,7 @@ def client(tmp_path, monkeypatch):
         pytest.skip("TEST_DATABASE_URL not set")
     monkeypatch.setattr(settings, "database_url", URL)
     monkeypatch.setattr(settings, "upload_dir", str(tmp_path / "uploads"))
+    monkeypatch.setattr(settings, "jwt_secret", "local-api-test-signing-key-32-bytes")
     os.environ["DATABASE_URL"] = URL
     command.upgrade(Config("alembic.ini"), "head")
     with psycopg.connect(URL, autocommit=True) as conn:

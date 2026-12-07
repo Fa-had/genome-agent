@@ -23,7 +23,7 @@ def check_db() -> bool:
         with psycopg.connect(settings.database_url, connect_timeout=3) as conn:
             conn.execute("SELECT 1")
         return True
-    except Exception:
+    except psycopg.Error:
         return False
 
 
@@ -32,7 +32,7 @@ def check_uploads() -> bool:
         path = Path(settings.upload_dir)
         path.mkdir(parents=True, exist_ok=True)
         return os.access(path, os.W_OK)
-    except Exception:
+    except (OSError, ValueError):
         return False
 
 

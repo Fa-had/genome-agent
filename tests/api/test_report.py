@@ -1,4 +1,4 @@
-import agents.pipeline as pipeline
+from agents import pipeline
 from app.core.config import settings
 from tests.api.conftest import make_client, upload, vcf_bytes
 from worker.main import process_one

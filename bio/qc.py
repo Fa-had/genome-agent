@@ -7,8 +7,8 @@ DP is the first sample's FORMAT/DP, else INFO/DP. (If a file only has INFO/DP, c
 split variants pass or fail together.
 """
 
+from collections.abc import Iterable
 from dataclasses import dataclass, field
-from typing import Iterable
 
 from bio.vcf import Variant
 

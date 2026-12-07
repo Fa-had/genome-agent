@@ -19,16 +19,16 @@ DEMO_TRUTH = Path("data/sample/demo_grch38.truth.tsv")
 
 # One row per rule: (position, row kwargs, passes?)
 CASES = [
-    (100, dict(), True),
-    (200, dict(flt="LowQual"), False),
-    (300, dict(qual="20"), False),
-    (400, dict(sample="0/1:5"), False),
-    (500, dict(qual="."), False),  # missing QUAL fails (same as bcftools)
-    (600, dict(flt="."), False),  # FILTER '.' is not PASS
-    (700, dict(fmt="GT", sample="0/1"), False),  # no DP at all fails
-    (800, dict(alt="G,T", sample="1/2:20"), True),  # multiallelic: both alts pass
-    (900, dict(qual="30", sample="0/1:10"), True),  # thresholds are inclusive (>=)
-    (1000, dict(qual="29.9"), False),
+    (100, {}, True),
+    (200, {'flt': "LowQual"}, False),
+    (300, {'qual': "20"}, False),
+    (400, {'sample': "0/1:5"}, False),
+    (500, {'qual': "."}, False),  # missing QUAL fails (same as bcftools)
+    (600, {'flt': "."}, False),  # FILTER '.' is not PASS
+    (700, {'fmt': "GT", 'sample': "0/1"}, False),  # no DP at all fails
+    (800, {'alt': "G,T", 'sample': "1/2:20"}, True),  # multiallelic: both alts pass
+    (900, {'qual': "30", 'sample': "0/1:10"}, True),  # thresholds are inclusive (>=)
+    (1000, {'qual': "29.9"}, False),
 ]
 
 
@@ -152,7 +152,7 @@ def test_other_thresholds_also_match_bcftools(cases_file):
 
 @pytest.mark.skipif(not DEMO_FILE.exists(), reason="run `make demo-vcf` first (T-08)")
 def test_demo_file_has_90_passing_variants_as_the_truth_file_says():
-    passed, stats = qc_filter(parse_vcf(DEMO_FILE).variants)
+    _, stats = qc_filter(parse_vcf(DEMO_FILE).variants)
     truth = [ln.split("\t")[-1] for ln in DEMO_TRUTH.read_text().splitlines()[1:]]
     assert stats.n_variants == 100 and stats.n_passed == truth.count("pass") == 90
     if shutil.which("bcftools"):

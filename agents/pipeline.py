@@ -13,11 +13,12 @@ import asyncio
 import logging
 import os
 import uuid
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from typing import Awaitable, Callable
 
-from agents.state import STEPS, PipelineState, QCParams
+from agents.state import STEPS, JobFailed, PipelineState, QCParams
 from agents.steps import ingest, report
+from bio.vcf import VcfError
 from worker.store import JobStore
 
 log = logging.getLogger("pipeline")
@@ -157,6 +158,9 @@ async def run_job(job: dict, store: JobStore) -> None:
         ctx.event(None, f"resuming after step {STEPS[start - 1]}")
     for name in STEPS[start:]:
         ctx.event(name, f"{name} started")
-        message = await STEP_FUNCS[name](state, ctx)
+        try:
+            message = await STEP_FUNCS[name](state, ctx)
+        except VcfError as exc:
+            raise JobFailed(exc.code, exc.message, line=exc.line) from exc
         store.save_progress(job["id"], name, state.model_dump(mode="json"))
         ctx.event(name, message)

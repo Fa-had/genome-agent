@@ -11,7 +11,7 @@ import pytest
 from alembic import command
 from alembic.config import Config
 
-import agents.pipeline as pipeline
+from agents import pipeline
 from agents.state import STEPS
 from tests.helpers_vcf import row, write_vcf
 from worker.main import load_pipeline, process_one

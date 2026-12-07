@@ -24,8 +24,10 @@ def dummy_report_markdown(state: PipelineState, filename: str) -> str:
         "",
         f"> {DISCLAIMER}",
         "",
-        "This placeholder shows what the early pipeline did. Annotation, ranking, literature search "
-        "and AI explanations come in later steps.",
+        (
+            "This placeholder shows what the early pipeline did. Annotation, ranking, literature "
+            "search and AI explanations come in later steps."
+        ),
         "",
         "## File",
         f"- File: {filename}",

@@ -4,7 +4,7 @@ import uuid
 import pytest
 from pydantic import ValidationError
 
-import agents.pipeline as pipeline
+from agents import pipeline
 from agents.state import STEPS, Claim, PipelineState
 
 

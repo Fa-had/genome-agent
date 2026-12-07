@@ -29,10 +29,11 @@ SourceId = Annotated[str, StringConstraints(pattern=r"^[A-Z][A-Z0-9_]*:[A-Za-z0-
 class JobFailed(Exception):
     """A failure the user should read: the job is marked failed and `user_message` is shown."""
 
-    def __init__(self, code: str, message: str):
-        super().__init__(f"{code}: {message}")
+    def __init__(self, code: str, message: str, line: int | None = None):
+        location = f" (line {line})" if line is not None else ""
+        super().__init__(f"{code}: {message}{location}")
         self.code, self.message = code, message
-        self.user_message = f"{code}: {message}"
+        self.user_message = str(self)
 
 
 class Claim(BaseModel):

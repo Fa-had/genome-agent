@@ -12,9 +12,8 @@ import inspect
 import logging
 import signal
 import threading
-import time
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable
 
 import psycopg
 
@@ -63,7 +62,7 @@ def execute(job: dict, store: JobStore, run_job: Callable) -> None:
             run_job(job, store)
         store.complete(job["id"])
         store.add_event(job["id"], None, "job done")
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         log.exception("job %s failed", job["id"])
         # errors with a user_message (VcfError, JobFailed) are written for the user; others are internal
         message = getattr(exc, "user_message", None) or repr(exc)

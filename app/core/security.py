@@ -25,7 +25,7 @@ def verify_password(password: str, hashed: str | None) -> bool:
 
 
 def create_token(user_id: str) -> str:
-    now = dt.datetime.now(dt.timezone.utc)
+    now = dt.datetime.now(dt.UTC)
     payload = {
         "sub": user_id,
         "iat": now,

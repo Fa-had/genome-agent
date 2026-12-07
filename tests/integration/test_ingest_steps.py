@@ -1,6 +1,5 @@
 """T-12: the real steps 1-3, the placeholder report, and resume after a crash (needs Postgres)."""
 import os
-import shutil
 from pathlib import Path
 
 import psycopg
@@ -8,7 +7,7 @@ import pytest
 from alembic import command
 from alembic.config import Config
 
-import agents.pipeline as pipeline
+from agents import pipeline
 from agents.state import STEPS
 from bio.build import GRCH38_LENGTHS
 from tests.helpers_vcf import row, write_vcf
@@ -129,17 +128,18 @@ def test_undecidable_build_is_assumed_grch38_with_a_warning(db, tmp_path):
 def test_problems_fail_the_job_with_a_message_for_the_user(db, tmp_path, rows, meta, error_start):
     jid = new_job(db, write_vcf(tmp_path / "p.vcf", rows, meta))
     run()
-    state, step, _, error, _, _ = job(db, jid)
-    assert state == "failed" and error.startswith(error_start)
+    state, _, _, error, _, _ = job(db, jid)
+    assert state == "failed" and error.startswith(f"{error_start}: ")
     last = db.execute("SELECT level, message FROM job_events WHERE job_id=%s ORDER BY id DESC LIMIT 1", (jid,)).fetchone()
-    assert last[0] == "error" and error_start in last[1]
+    assert last == ("error", f"job failed: {error}")
 
 
 def test_file_that_became_invalid_after_upload_reports_the_line(db, tmp_path):
     bad = write_vcf(tmp_path / "b.vcf", [row(), row(pos="abc")])
     jid = new_job(db, bad)
     run()
-    assert "INVALID_VCF" in job(db, jid)[3] and "(line 5)" in job(db, jid)[3]
+    error = job(db, jid)[3]
+    assert error.startswith("INVALID_VCF: ") and error.endswith(" (line 5)")
 
 
 # ---- placeholder report ------------------------------------------------------------------------------
@@ -170,7 +170,7 @@ def test_job_finishes_after_the_worker_dies_mid_job(db, demo_job, monkeypatch):
     with pytest.raises(SystemExit):
         execute(claimed, store, pipeline.run_job)
 
-    state, step, _, _, sj, attempts = job(db, demo_job)
+    state, step, _, _, _, attempts = job(db, demo_job)
     assert (state, step, attempts) == ("running", "qc_filter", 1)  # progress through step 3 is saved
     rows_before = db.execute("SELECT count(*) FROM variants WHERE job_id=%s", (demo_job,)).fetchone()[0]
 
@@ -178,7 +178,7 @@ def test_job_finishes_after_the_worker_dies_mid_job(db, demo_job, monkeypatch):
     db.execute("UPDATE jobs SET heartbeat_at = now() - interval '10 seconds' WHERE id=%s", (demo_job,))
     assert process_one(JobStore(URL, worker_id="restarted", stale_seconds=1), pipeline.run_job) is True
 
-    state, step, _, error, sj, attempts = job(db, demo_job)
+    state, step, _, error, _, attempts = job(db, demo_job)
     assert (state, step, error, attempts) == ("done", STEPS[-1], None, 2)
     assert db.execute("SELECT count(*) FROM variants WHERE job_id=%s", (demo_job,)).fetchone()[0] == rows_before  # no duplicates
     msgs = [m for (m,) in db.execute("SELECT message FROM job_events WHERE job_id=%s ORDER BY id", (demo_job,))]
