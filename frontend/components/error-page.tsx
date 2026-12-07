@@ -1,4 +1,4 @@
-import { LinkButton } from "@/components/ui/button";
+import { Button, LinkButton } from "@/components/ui/button";
 
 const COPY = {
   404: {
@@ -16,10 +16,15 @@ const COPY = {
     title: "We could not reach the server",
     text: "Check your connection and try again. Your analyses are safe.",
   },
+  500: {
+    code: "SERVER_ERROR",
+    title: "We could not load the analysis",
+    text: "The server returned an error. Try again in a moment.",
+  },
 } as const;
 
-export function ErrorPage({ status = 404 }: { status?: number }) {
-  const c = COPY[(status in COPY ? status : 0) as keyof typeof COPY];
+export function ErrorPage({ status = 404, onRetry }: { status?: number; onRetry?: () => void }) {
+  const c = COPY[(status in COPY ? status : status >= 500 ? 500 : 0) as keyof typeof COPY];
   return (
     <main className="mx-auto flex w-full max-w-[560px] flex-1 flex-col items-start justify-center gap-4 px-8 py-20">
       <p className="m-0 font-mono text-[13px] font-medium text-slate-600">
@@ -27,7 +32,8 @@ export function ErrorPage({ status = 404 }: { status?: number }) {
       </p>
       <h1 className="m-0 text-[32px] font-bold tracking-tight">{c.title}</h1>
       <p className="m-0 text-[15px] leading-relaxed text-slate-700">{c.text}</p>
-      <div className="mt-2 flex gap-3">
+      <div className="mt-2 flex flex-wrap gap-3">
+        {onRetry && <Button onClick={onRetry}>Try again</Button>}
         <LinkButton href="/">Back to dashboard</LinkButton>
         <LinkButton href="/analyses/new" variant="outline">
           New analysis

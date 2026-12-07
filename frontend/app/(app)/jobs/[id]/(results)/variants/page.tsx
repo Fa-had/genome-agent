@@ -5,18 +5,16 @@ import { useMemo, useState } from "react";
 
 import { ClinvarPill } from "@/components/job/clinvar-pill";
 import { SourceChip } from "@/components/job/source-chip";
-import { LinkButton } from "@/components/ui/button";
+import { Button, LinkButton } from "@/components/ui/button";
 import { Banner } from "@/components/ui/banner";
 import { Card, PreviewNote } from "@/components/ui/card";
 import { Checkbox, Field, Input, Select } from "@/components/ui/field";
 import { Pill } from "@/components/ui/pill";
-import { formatNumber } from "@/lib/format";
 import { VARIANTS, type Variant } from "@/lib/mock/results";
-import { useJob } from "@/components/job/job-context";
 import { cn } from "@/lib/utils";
+import { visibleVariant } from "@/lib/variant-selection";
 
 function Drawer({ v, jobId }: { v: Variant; jobId: string }) {
-  const verified = v.explanation.every((c) => c.sources.length > 0);
   return (
     <aside
       aria-label={`Details for ${v.gene}`}
@@ -73,14 +71,10 @@ function Drawer({ v, jobId }: { v: Variant; jobId: string }) {
       </section>
 
       <section className="border-t border-slate-200 p-5">
-        <div className="mb-3 flex items-center justify-between">
-          <h3 className="m-0 text-[15px] font-semibold">Explanation</h3>
-          {verified && (
-            <span className="text-xs font-semibold text-green-800">
-              ✓ All claims verified
-            </span>
-          )}
-        </div>
+        <h3 className="m-0 mb-3 text-[15px] font-semibold">Explanation</h3>
+        {v.explanation.length === 0 && (
+          <p className="m-0 text-[13px] text-slate-600">No explanation is available for this variant.</p>
+        )}
         <div className="flex flex-col gap-2.5">
           {v.explanation.map((c, i) => (
             <p key={i} className="m-0 text-sm leading-relaxed">
@@ -137,7 +131,6 @@ function Drawer({ v, jobId }: { v: Variant; jobId: string }) {
 
 export default function VariantsPage() {
   const { id } = useParams<{ id: string }>();
-  const job = useJob();
   const [gene, setGene] = useState("");
   const [consequence, setConsequence] = useState("all");
   const [maxAf, setMaxAf] = useState("0.01");
@@ -158,8 +151,16 @@ export default function VariantsPage() {
     );
   }, [gene, consequence, maxAf, clinvar, shortOnly]);
 
-  const current =
-    VARIANTS.find((v) => v.id === (selected ?? fromUrl)) ?? VARIANTS[0];
+  const current = visibleVariant(rows, selected ?? fromUrl);
+
+  function resetFilters() {
+    setGene("");
+    setConsequence("all");
+    setMaxAf("0.01");
+    setClinvar("all");
+    setShortOnly(true);
+    setSelected(null);
+  }
 
   return (
     <main className="mx-auto w-full max-w-352 px-8 py-8">
@@ -222,8 +223,8 @@ export default function VariantsPage() {
                 onChange={(e) => setShortOnly(e.target.checked)}
                 label="Shortlist only"
               />
-              <span className="ml-auto text-[13px] text-slate-600">
-                {rows.length} of {formatNumber(job.n_passed_qc ?? 1842)}
+              <span className="ml-auto text-[13px] text-slate-600" role="status">
+                {rows.length} of {VARIANTS.length} sample variants
               </span>
             </div>
             <div className="overflow-x-auto">
@@ -246,7 +247,7 @@ export default function VariantsPage() {
                       onClick={() => setSelected(v.id)}
                       className={cn(
                         "cursor-pointer border-b border-slate-200 last:border-0 hover:bg-slate-50",
-                        v.id === current.id &&
+                        v.id === current?.id &&
                           "bg-teal-50 shadow-[inset_3px_0_0_#0f766e] hover:bg-teal-50",
                       )}
                     >
@@ -258,7 +259,7 @@ export default function VariantsPage() {
                           type="button"
                           className="text-left font-mono text-xs text-slate-900"
                           onClick={() => setSelected(v.id)}
-                          aria-pressed={v.id === current.id}
+                          aria-pressed={v.id === current?.id}
                         >
                           {v.position}
                         </button>
@@ -286,8 +287,9 @@ export default function VariantsPage() {
                         colSpan={7}
                         className="px-5 py-10 text-center text-sm text-slate-600"
                       >
-                        No variants match these filters. Try a higher Max AF or
-                        switch off Shortlist only.
+                        <p className="m-0 font-semibold text-slate-900">No variants match these filters</p>
+                        <p className="mb-4 mt-2">Try a higher Max AF or switch off Shortlist only.</p>
+                        <Button size="sm" variant="outline" onClick={resetFilters}>Reset filters</Button>
                       </td>
                     </tr>
                   )}
@@ -299,7 +301,18 @@ export default function VariantsPage() {
             </div>
           </Card>
         </div>
-        <Drawer v={current} jobId={id} />
+        {current ? (
+          <Drawer v={current} jobId={id} />
+        ) : (
+          <aside aria-label="Variant details">
+            <Card className="p-5">
+              <h2 className="m-0 text-[17px] font-semibold">Variant details</h2>
+              <p className="mb-0 mt-2 text-sm text-slate-600">
+                Change the filters to see variant details.
+              </p>
+            </Card>
+          </aside>
+        )}
       </div>
     </main>
   );

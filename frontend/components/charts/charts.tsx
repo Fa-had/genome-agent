@@ -1,11 +1,22 @@
 import { cn } from "@/lib/utils";
 
+function EmptyChart({ children }: { children: string }) {
+  return (
+    <p className="m-0 rounded-lg bg-slate-50 px-4 py-10 text-center text-sm text-slate-600">
+      {children}
+    </p>
+  );
+}
+
 /** Horizontal bars with a label and a count (Consequence). */
 export function BarList({
   rows,
 }: {
   rows: { label: string; n: number; highlight: boolean }[];
 }) {
+  if (rows.every((row) => row.n === 0)) {
+    return <EmptyChart>No consequence data available.</EmptyChart>;
+  }
   const max = Math.max(...rows.map((r) => r.n), 1);
   return (
     <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
@@ -21,7 +32,7 @@ export function BarList({
                 "block h-full rounded-full",
                 r.highlight ? "bg-teal-700" : "bg-slate-400",
               )}
-              style={{ width: `${Math.max((r.n / max) * 100, 1.5)}%` }}
+              style={{ width: `${r.n === 0 ? 0 : Math.max((r.n / max) * 100, 1.5)}%` }}
             />
           </span>
           <span className="text-right font-mono text-xs text-slate-700">
@@ -41,6 +52,9 @@ export function Columns({
   rows: { label: string; n: number; highlight: boolean }[];
   height?: number;
 }) {
+  if (rows.every((row) => row.n === 0)) {
+    return <EmptyChart>No allele frequency data available.</EmptyChart>;
+  }
   const max = Math.max(...rows.map((r) => r.n), 1);
   return (
     <div
@@ -62,7 +76,7 @@ export function Columns({
               "w-full rounded-t",
               r.highlight ? "bg-teal-700" : "bg-slate-400",
             )}
-            style={{ height: Math.max((r.n / max) * height, 3) }}
+            style={{ height: r.n === 0 ? 0 : Math.max((r.n / max) * height, 3) }}
           />
           <span className="text-[11px] text-slate-600">{r.label}</span>
         </div>
@@ -79,6 +93,9 @@ export function ChromChart({
   rows: { c: string; n: number; s: boolean }[];
   height?: number;
 }) {
+  if (rows.every((row) => row.n === 0)) {
+    return <EmptyChart>No chromosome counts available.</EmptyChart>;
+  }
   const max = Math.max(...rows.map((r) => r.n), 1);
   return (
     <div role="img" aria-label="Variants per chromosome">

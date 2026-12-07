@@ -100,14 +100,21 @@ export default function SummaryPage() {
       </div>
 
       <div className="mb-3 mt-8 flex items-baseline justify-between">
-        <h2 className="m-0 text-xl font-semibold">Top 5 candidates</h2>
-        <Link
-          href={`/jobs/${id}/variants`}
-          className="text-sm font-semibold underline"
-        >
-          See all 20 shortlisted →
-        </Link>
+        <h2 className="m-0 text-xl font-semibold">Top candidates</h2>
+        {top.length > 0 && (
+          <Link
+            href={`/jobs/${id}/variants`}
+            className="text-sm font-semibold underline"
+          >
+            Browse sample variants →
+          </Link>
+        )}
       </div>
+      {top.length === 0 && (
+        <Card className="p-6">
+          <p className="m-0 text-sm text-slate-600">No candidates are available in this preview.</p>
+        </Card>
+      )}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
         {top.map((v) => (
           <Link

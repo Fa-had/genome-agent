@@ -3,7 +3,7 @@
 import { Download } from "lucide-react";
 import Link from "next/link";
 import { useParams, usePathname, useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import { ErrorPage } from "@/components/error-page";
 import { JobContext } from "@/components/job/job-context";
@@ -30,7 +30,8 @@ export default function ResultsLayout({
   const { id } = useParams<{ id: string }>();
   const pathname = usePathname();
   const router = useRouter();
-  const { data: job, error } = useQuery(
+  const [retrying, setRetrying] = useState(false);
+  const { data: job, error, reload } = useQuery(
     async () =>
       unwrap(
         await api.GET("/api/jobs/{job_id}", {
@@ -44,11 +45,44 @@ export default function ResultsLayout({
     if (job && job.state !== "done") router.replace(`/jobs/${id}`); // results exist only for finished jobs
   }, [job, id, router]);
 
-  if (error) return <ErrorPage status={error.status} />;
-  if (!job || job.state !== "done") {
+  async function retry() {
+    setRetrying(true);
+    try {
+      await reload();
+    } finally {
+      setRetrying(false);
+    }
+  }
+
+  if (error && !retrying) {
     return (
-      <main className="mx-auto w-full max-w-336 px-8 py-10">
-        <Spinner label="Loading results" />
+      <ErrorPage
+        status={error.status}
+        onRetry={error.status === 0 || error.status >= 500 ? retry : undefined}
+      />
+    );
+  }
+  if (!job || job.state !== "done" || retrying) {
+    const variantsTab = pathname === `/jobs/${id}/variants`;
+    const summaryTab = pathname === `/jobs/${id}/summary`;
+    return (
+      <main className="mx-auto w-full max-w-336 px-8 py-10" aria-busy="true">
+        <Spinner label={variantsTab ? "Loading variants" : "Loading results"} />
+        {(variantsTab || summaryTab) && (
+          <div
+            aria-hidden="true"
+            className={cn(
+              "mt-6 grid gap-6",
+              variantsTab ? "lg:grid-cols-[minmax(0,1fr)_400px]" : "lg:grid-cols-3",
+            )}
+          >
+            <div className="h-52 rounded-xl border border-slate-200 bg-slate-50" />
+            <div className="h-52 rounded-xl border border-slate-200 bg-slate-50" />
+            {summaryTab && (
+              <div className="h-52 rounded-xl border border-slate-200 bg-slate-50" />
+            )}
+          </div>
+        )}
       </main>
     );
   }
