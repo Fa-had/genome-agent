@@ -1,0 +1,61 @@
+name: CI
+
+on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend lint and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: genome_test
+          POSTGRES_USER: genome
+          POSTGRES_PASSWORD: genome
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U genome -d genome_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: latest-known
+          require-checksums: true
+          python-version: '3.12'
+
+      - name: Install locked dependencies
+        run: uv sync --locked
+
+      - name: Lint
+        run: uv run --locked --no-sync ruff check .
+
+      - name: Run pytest with coverage
+        env:
+          TEST_DATABASE_URL: postgresql://genome:genome@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/genome_test
+        run: >-
+          uv run --locked --no-sync pytest -q -rs
+          --cov=app --cov=agents --cov=bio --cov=llm --cov=worker
+          --cov-report=term-missing
+
+      - name: Publish coverage summary
+        if: ${{ !cancelled() }}
+        run: |
+          if [ -f .coverage ]; then
+            echo '## Backend test coverage' >> "$GITHUB_STEP_SUMMARY"
+            uv run --locked --no-sync coverage report --format=markdown >> "$GITHUB_STEP_SUMMARY"
+          fi
