@@ -1,4 +1,5 @@
 import asyncio
+import json
 import os
 from datetime import UTC, datetime
 from uuid import uuid4
@@ -8,6 +9,7 @@ from alembic import command
 from alembic.config import Config
 from pydantic import BaseModel
 
+from agents.state import Claim
 from llm import client
 from worker.store import JobStore
 
@@ -21,6 +23,22 @@ def _reply(content='{"count":2}'):
         "choices": [{"message": {"content": content}}],
         "usage": {"prompt_tokens": 5, "completion_tokens": 2, "total_tokens": 9},
     }
+
+
+def test_fixture_ai_answer_validates_claims_without_marking_them_verified(
+    llm_job, monkeypatch, fixture_ai_answer,
+):
+    class ClaimAnswer(BaseModel):
+        claims: list[Claim]
+
+    store, job, _, _ = llm_job
+    monkeypatch.setattr(client, "_post", lambda *_: _reply(json.dumps(fixture_ai_answer["answer"])))
+    answer = asyncio.run(client.complete_json(
+        store, job, ClaimAnswer, system="Explain the fixture", prompt=f"Fixture evidence {job}",
+    ))
+
+    assert [claim.source_ids for claim in answer.claims] == [["PMID:1001"], ["VCV:999999999"]]
+    assert all(not claim.verified for claim in answer.claims)
 
 
 def test_provider_order_and_empty_slots(tmp_path, monkeypatch):
