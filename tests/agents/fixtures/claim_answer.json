@@ -1,0 +1,17 @@
+{
+  "evidence_ids": ["PMID:1001"],
+  "answer": {
+    "claims": [
+      {
+        "sentence": "The fixture paper describes a single nucleotide substitution.",
+        "source_ids": ["PMID:1001"],
+        "variant_key": "1:100:A:G"
+      },
+      {
+        "sentence": "This unsupported statement must stay out of the report.",
+        "source_ids": ["VCV:999999999"],
+        "variant_key": "1:100:A:G"
+      }
+    ]
+  }
+}
