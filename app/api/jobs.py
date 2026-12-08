@@ -3,6 +3,7 @@ import shutil
 import uuid
 from decimal import Decimal
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Annotated, Literal
 
 import psycopg
@@ -14,6 +15,7 @@ from app.api.deps import CurrentUser, Database, OwnedJob
 from app.core.config import settings
 from app.core.errors import ApiError, ErrorResponse
 from app.core.limits import too_large
+from bio.build import inspect_build
 from bio.vcf import VcfError, check_upload_file, parse_vcf
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
@@ -28,6 +30,13 @@ _JOB_ERRORS = {
     404: {"model": ErrorResponse},
 }
 _STATUS_FOR_CODE = {"INVALID_VCF": 400, "FILE_TOO_LARGE": 413, "UNSUPPORTED_BUILD": 400}
+GenomeBuild = Literal["GRCh37", "GRCh38"]
+
+
+class BuildCheckOut(BaseModel):
+    build: GenomeBuild | None
+    evidence: str
+    warnings: list[str]
 
 
 class JobOut(BaseModel):
@@ -127,6 +136,27 @@ def _save_upload(file: UploadFile, dest: Path) -> None:
             out.write(chunk)
 
 
+@router.post("/build-check", response_model=BuildCheckOut, responses=_ERRORS)
+def check_build(
+    file: Annotated[UploadFile, File()],
+    user: CurrentUser,
+    no_patient_data: bool = Form(False),
+):
+    if not no_patient_data:
+        raise ApiError(400, "CONFIRMATION_REQUIRED", "Confirm that the file contains no real patient data")
+    upload_dir = Path(settings.upload_dir)
+    upload_dir.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=upload_dir) as folder:
+        dest = Path(folder) / "preview"
+        _save_upload(file, dest)
+        try:
+            check_upload_file(dest, file.filename or "upload.vcf")
+            result = inspect_build(dest)
+        except VcfError as exc:
+            raise ApiError(_STATUS_FOR_CODE[exc.code], exc.code, exc.message, exc.line) from None
+    return BuildCheckOut(build=result.build, evidence=result.evidence, warnings=result.warnings)
+
+
 @router.post("", response_model=JobOut, status_code=202, responses=_ERRORS)
 def create_job(
     file: Annotated[UploadFile, File()],
@@ -138,6 +168,7 @@ def create_job(
     pass_only: bool | None = Form(None),
     min_qual: float | None = Form(None, ge=0),
     min_dp: int | None = Form(None, ge=0),
+    confirmed_build: Annotated[GenomeBuild | None, Form()] = None,
 ):
     """Upload a VCF (.vcf or .vcf.gz, up to 50 MB) and queue a job. The worker does the real work."""
     if not no_patient_data:
@@ -162,11 +193,14 @@ def create_job(
         params["name"] = name.strip()
     if shortlist_size:
         params["shortlist_size"] = shortlist_size  # used by the ranking step (T-16)
+    if confirmed_build:
+        params["confirmed_build"] = confirmed_build
     try:
         _save_upload(file, dest)
         check_upload_file(dest, filename)
-        parsed = parse_vcf(dest, keep=False)
-        if parsed.n_records == 0:
+        if confirmed_build:
+            inspect_build(dest, confirmed_build)
+        elif parse_vcf(dest, keep=False).n_records == 0:
             raise VcfError("INVALID_VCF", "the file has no variant records")
         row = db.execute(
             "INSERT INTO jobs (id, user_id, filename, file_path, params) VALUES (%s, %s, %s, %s, %s) RETURNING *",

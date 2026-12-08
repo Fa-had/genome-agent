@@ -9,8 +9,8 @@ import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { Breadcrumb } from "@/components/ui/breadcrumb";
-import { Checkbox, Field, Input } from "@/components/ui/field";
-import { uploadJob } from "@/lib/api/client";
+import { Checkbox, Field, Input, Select } from "@/components/ui/field";
+import { checkBuild, uploadJob, type BuildCheck } from "@/lib/api/client";
 import {
   ApiClientError,
   MAX_UPLOAD_BYTES,
@@ -34,6 +34,9 @@ function problemFor(err: unknown): Problem {
   if (err instanceof ApiClientError && err.code === "FILE_TOO_LARGE") {
     return { title: "This file is too large", lines: [describeError(err)] };
   }
+  if (err instanceof ApiClientError && err.code === "UNSUPPORTED_BUILD") {
+    return { title: "Unsupported genome build", lines: [describeError(err)] };
+  }
   return { title: "The upload did not work", lines: [describeError(err)] };
 }
 
@@ -41,6 +44,8 @@ export default function NewAnalysisPage() {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
+  const [buildCheck, setBuildCheck] = useState<BuildCheck | null>(null);
+  const [build, setBuild] = useState("");
   const [dragging, setDragging] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
 
@@ -55,8 +60,14 @@ export default function NewAnalysisPage() {
   const [progress, setProgress] = useState<number | null>(null);
 
   function choose(f: File | undefined | null) {
+    if (progress !== null) return;
     setProblem(null);
-    if (!f) return;
+    setBuildCheck(null);
+    setBuild("");
+    if (!f) {
+      setFile(null);
+      return;
+    }
     if (!/\.(vcf|vcf\.gz)$/i.test(f.name)) {
       setFile(null);
       setProblem({
@@ -79,7 +90,7 @@ export default function NewAnalysisPage() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!file) return;
+    if (!file || !confirmed || uploading || (buildCheck && !build)) return;
     const form = new FormData();
     form.set("file", file);
     form.set("no_patient_data", "true");
@@ -91,10 +102,18 @@ export default function NewAnalysisPage() {
     setProblem(null);
     setProgress(0);
     try {
+      if (!buildCheck) {
+        const result = await checkBuild(form, setProgress);
+        setBuildCheck(result);
+        setBuild(result.build ?? "");
+        return;
+      }
+      form.set("confirmed_build", build);
       const job = await uploadJob(form, setProgress);
       router.push(`/jobs/${job.id}`);
     } catch (err) {
       setProblem(problemFor(err));
+    } finally {
       setProgress(null);
     }
   }
@@ -164,12 +183,14 @@ export default function NewAnalysisPage() {
                 id="vcf"
                 type="file"
                 accept=".vcf,.gz"
+                disabled={uploading}
                 className="sr-only"
                 onChange={(e) => choose(e.target.files?.[0])}
               />
               <Button
                 variant="outline-teal"
                 className="mt-2"
+                disabled={uploading}
                 onClick={() => inputRef.current?.click()}
               >
                 Browse files
@@ -195,7 +216,7 @@ export default function NewAnalysisPage() {
                   aria-label="Remove file"
                   className="ml-auto flex size-8 flex-none items-center justify-center rounded-md text-slate-700 hover:bg-teal-100"
                   onClick={() => {
-                    setFile(null);
+                    choose(null);
                     if (inputRef.current) inputRef.current.value = "";
                   }}
                   disabled={uploading}
@@ -289,6 +310,26 @@ export default function NewAnalysisPage() {
             />
           </Card>
 
+          {buildCheck && (
+            <Card className="space-y-3 p-5">
+              <CardTitle>Confirm genome build</CardTitle>
+              <p className="m-0 text-sm text-slate-700">
+                {buildCheck.build ? `Suggested build: ${buildCheck.build}` : "Choose the reference used to create this VCF."}
+              </p>
+              <p className="m-0 text-sm text-slate-600">{buildCheck.evidence}</p>
+              {buildCheck.warnings.map((warning) => (
+                <Banner key={warning} tone="warning">{warning}</Banner>
+              ))}
+              <Field label="Genome build" htmlFor="genome-build">
+                <Select id="genome-build" value={build} disabled={uploading} onChange={(e) => setBuild(e.target.value)}>
+                  <option value="">Select a genome build</option>
+                  <option value="GRCh37">GRCh37</option>
+                  <option value="GRCh38">GRCh38</option>
+                </Select>
+              </Field>
+            </Card>
+          )}
+
           {uploading && (
             <div role="status" aria-live="polite">
               <div className="h-2 overflow-hidden rounded-full bg-slate-200">
@@ -306,12 +347,13 @@ export default function NewAnalysisPage() {
           )}
 
           <div className="flex flex-wrap items-center gap-5">
-            <Button type="submit" disabled={!file || !confirmed || uploading}>
+            <Button type="submit" disabled={!file || !confirmed || uploading || (!!buildCheck && !build)}>
               {uploading ? (
                 "Uploading…"
               ) : (
                 <>
-                  Start analysis <ArrowRight className="size-4" aria-hidden />
+                  {buildCheck ? "Confirm build and start" : "Check genome build"}{" "}
+                  <ArrowRight className="size-4" aria-hidden />
                 </>
               )}
             </Button>

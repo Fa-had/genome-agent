@@ -11,6 +11,7 @@ export type Job = components["schemas"]["JobOut"];
 export type JobEvent = components["schemas"]["EventOut"];
 export type EventsResponse = components["schemas"]["EventsOut"];
 export type User = components["schemas"]["UserOut"];
+export type BuildCheck = components["schemas"]["BuildCheckOut"];
 
 /** Unwrap an openapi-fetch result: data, or throw an ApiClientError. */
 export function unwrap<T>(res: { data?: T; error?: unknown; response: Response }): T {
@@ -19,10 +20,15 @@ export function unwrap<T>(res: { data?: T; error?: unknown; response: Response }
 }
 
 /** Upload a VCF with progress (fetch cannot report upload progress, XHR can). */
-export function uploadJob(form: FormData, onProgress: (fraction: number) => void): Promise<Job> {
+function sendVcf<T>(
+  path: "/api/jobs" | "/api/jobs/build-check",
+  form: FormData,
+  status: number,
+  onProgress: (fraction: number) => void,
+): Promise<T> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open("POST", "/api/jobs");
+    xhr.open("POST", path);
     xhr.withCredentials = true;
     xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
     xhr.onerror = () => reject(toApiError(0, null));
@@ -31,9 +37,17 @@ export function uploadJob(form: FormData, onProgress: (fraction: number) => void
       try {
         body = JSON.parse(xhr.responseText);
       } catch {}
-      if (xhr.status === 202) resolve(body as Job);
+      if (xhr.status === status) resolve(body as T);
       else reject(toApiError(xhr.status, body));
     };
     xhr.send(form);
   });
+}
+
+export function uploadJob(form: FormData, onProgress: (fraction: number) => void) {
+  return sendVcf<Job>("/api/jobs", form, 202, onProgress);
+}
+
+export function checkBuild(form: FormData, onProgress: (fraction: number) => void) {
+  return sendVcf<BuildCheck>("/api/jobs/build-check", form, 200, onProgress);
 }
