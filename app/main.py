@@ -16,6 +16,7 @@ if settings.jwt_secret == "change-me":
 app = FastAPI(title="Genome Agent API", docs_url="/api/docs", openapi_url="/api/openapi.json")
 install_error_handlers(app)
 app.add_middleware(UploadSizeLimit, path="/api/jobs")
+app.add_middleware(UploadSizeLimit, path="/api/jobs/build-check")
 app.include_router(health.router, prefix="/api")
 app.include_router(auth.router, prefix="/api")
 app.include_router(jobs.router, prefix="/api")

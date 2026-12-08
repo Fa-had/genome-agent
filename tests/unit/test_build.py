@@ -60,6 +60,26 @@ def test_reference_tag_when_the_header_has_no_lengths(tmp_path):
         assert (r.build, r.method, r.confidence) == (build, "reference_tag", "medium")
 
 
+def test_reference_allele_suggests_build_without_header(tmp_path):
+    p = vcf(tmp_path, [row(chrom="19", pos=45411941, ref="T", alt="C")])
+    r = detect_build(p.header, p.variants)
+    assert (r.build, r.method, r.needs_confirmation) == ("GRCh37", "reference_alleles", True)
+
+
+def test_reference_allele_conflict_requires_confirmation(tmp_path):
+    p = vcf(tmp_path, [row(chrom="19", pos=45411941, ref="T", alt="C")], "##reference=GRCh38")
+    r = detect_build(p.header, p.variants)
+    assert r.build is None and r.needs_confirmation and "conflict" in r.warnings[0]
+
+
+@pytest.mark.parametrize("ref,legacy", [("G", True), ("A", False)])
+def test_chr_m_warns_about_legacy_hg19_without_voting_for_assembly(tmp_path, ref, legacy):
+    p = vcf(tmp_path, [row(chrom="chrM", pos=73, ref=ref, alt="T")])
+    r = detect_build(p.header, p.variants)
+    assert r.build is None
+    assert any("Legacy hg19" in warning for warning in r.warnings) == legacy
+
+
 def test_positions_that_only_fit_one_build(tmp_path):
     p37 = vcf(tmp_path, [row(chrom="1", pos=249_000_000)])  # longer than chr1 in GRCh38
     r = detect_build(p37.header, p37.variants)

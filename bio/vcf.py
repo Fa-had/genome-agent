@@ -8,7 +8,7 @@ Only SNVs and small indels are kept; everything else is counted in `skipped`, no
 import gzip
 import re
 from collections import Counter
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -182,6 +182,7 @@ def parse_vcf(
     max_bytes: int = MAX_DECOMPRESSED_BYTES,
     max_lines: int = MAX_LINES,
     keep: bool = True,
+    on_record: Callable[[str, int, str, int], None] | None = None,
 ) -> ParsedVcf:
     """keep=False only validates (every line is still checked, `variants` stays empty): cheap
     enough for the upload request, while the worker does the real parse."""
@@ -240,6 +241,8 @@ def parse_vcf(
                 "INVALID_VCF", f"QUAL must be a number or '.', got {qual_s!r}", n
             ) from None
         n_records += 1
+        if on_record is not None:
+            on_record(normalize_chrom(chrom), int(pos_s), ref, n)
 
         dp = gt = None
         if len(f) > 9:

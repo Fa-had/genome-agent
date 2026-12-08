@@ -89,6 +89,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/jobs/build-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check Build */
+        post: operations["check_build_api_jobs_build_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/jobs": {
         parameters: {
             query?: never;
@@ -211,6 +228,16 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Body_check_build_api_jobs_build_check_post */
+        Body_check_build_api_jobs_build_check_post: {
+            /** File */
+            file: string;
+            /**
+             * No Patient Data
+             * @default false
+             */
+            no_patient_data: boolean;
+        };
         /** Body_create_job_api_jobs_post */
         Body_create_job_api_jobs_post: {
             /** File */
@@ -230,6 +257,17 @@ export interface components {
             min_qual?: number | null;
             /** Min Dp */
             min_dp?: number | null;
+            /** Confirmed Build */
+            confirmed_build?: ("GRCh37" | "GRCh38") | null;
+        };
+        /** BuildCheckOut */
+        BuildCheckOut: {
+            /** Build */
+            build: ("GRCh37" | "GRCh38") | null;
+            /** Evidence */
+            evidence: string;
+            /** Warnings */
+            warnings: string[];
         };
         /** Credentials */
         Credentials: {
@@ -543,6 +581,66 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    check_build_api_jobs_build_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_check_build_api_jobs_build_check_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BuildCheckOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

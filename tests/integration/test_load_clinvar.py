@@ -5,8 +5,12 @@ import pytest
 from alembic import command
 from alembic.config import Config
 
+from bio.build import detect_build
 from bio.clinvar import load_build
+from bio.keys import parse_key
+from bio.vcf import parse_vcf
 from tests.helpers_clinvar import make_clinvar
+from tests.helpers_vcf import row, write_vcf
 
 URL = os.environ.get("TEST_DATABASE_URL")
 pytestmark = pytest.mark.skipif(not URL, reason="TEST_DATABASE_URL not set")
@@ -54,3 +58,16 @@ def test_reload_replaces_one_build_and_keeps_the_other(db, tmp_path):
     load_build(URL, src, "GRCh38", limit=10)  # monthly refresh replaces GRCh38 only
     assert count(db, "GRCh38") == 10
     assert count(db, "GRCh37") == 261
+
+
+def test_grch37_build_matches_clinvar_record(db, tmp_path):
+    # ClinVar Variation ID 15333 (rs334), GRCh37 placement.
+    clinvar = tmp_path / "clinvar.vcf"
+    clinvar.write_text("11\t5248232\t15333\tT\tA\t.\t.\tCLNVC=single_nucleotide_variant\n")
+    load_build(URL, clinvar, "GRCh37")
+    parsed = parse_vcf(write_vcf(tmp_path / "input.vcf", [row(chrom="chr11", pos=5248232, ref="T", alt="A")]))
+    build = detect_build(parsed.header, parsed.variants, confirmed_build="GRCh37").build
+    assert db.execute(
+        "SELECT variation_id FROM clinvar_local WHERE (build, chrom, pos, ref, alt) = (%s, %s, %s, %s, %s)",
+        (build, *parse_key(parsed.variants[0].key)),
+    ).fetchone() == ("15333",)

@@ -42,8 +42,11 @@ async def read_vcf(state: PipelineState, ctx) -> str:
 async def detect_build_step(state: PipelineState, ctx) -> str:
     header = VcfHeader(contigs=state.contigs, reference=state.reference)
     with ctx.store.connect() as conn:
-        rows = conn.execute("SELECT chrom, pos FROM variants WHERE job_id = %s", (uuid.UUID(state.job_id),)).fetchall()
-    result = detect_build(header, [SimpleNamespace(chrom=r["chrom"], pos=r["pos"], line=None) for r in rows])
+        rows = conn.execute(
+            "SELECT chrom, pos, ref FROM variants WHERE job_id = %s", (uuid.UUID(state.job_id),)
+        ).fetchall()
+    confirmed = (ctx.job.get("params") or {}).get("confirmed_build")
+    result = detect_build(header, (SimpleNamespace(**r, line=None) for r in rows), confirmed)
 
     state.build_method, state.build_confidence = result.method, result.confidence
     state.build_warnings = result.warnings
@@ -52,11 +55,13 @@ async def detect_build_step(state: PipelineState, ctx) -> str:
     with ctx.store.connect() as conn:
         conn.execute("UPDATE jobs SET genome_build = %s WHERE id = %s", (state.build, uuid.UUID(state.job_id)))
 
-    if result.build is None:  # B-01 will ask the user to confirm instead of assuming
+    for warning in result.warnings:
+        ctx.event("detect_build", warning, "warning")
+    if confirmed:
+        return f"User confirmed genome build {state.build}"
+    if result.build is None:
         ctx.event("detect_build", f"Could not detect the genome build ({result.evidence}); assuming GRCh38", "warning")
         return "Assumed genome build GRCh38"
-    for w in result.warnings:
-        ctx.event("detect_build", w, "warning")
     confirm = " - please confirm" if result.needs_confirmation else ""
     return f"Detected genome build {state.build} ({result.method}, {result.confidence} confidence){confirm}"
 

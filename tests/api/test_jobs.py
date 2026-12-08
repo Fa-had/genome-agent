@@ -207,3 +207,34 @@ def test_upload_then_worker_then_progress_end_to_end(user, monkeypatch):
     assert body["state"] == "done" and (body["steps_done"], body["steps_total"]) == (8, 8)
     assert {e["step"] for e in body["events"] if e["step"]} == set(STEPS)
     assert user.get(f"/api/jobs/{jid}").json()["state"] == "done"
+
+
+def test_build_preview_and_confirmation(user, monkeypatch):
+    monkeypatch.setattr(pipeline, "STUB_DELAY", 0)
+    data = vcf_bytes(n=0, extra_rows=[row(chrom="19", pos=45411941, ref="T", alt="C")])
+    preview = user.post(
+        "/api/jobs/build-check", data={"no_patient_data": "true"},
+        files={"file": ("marker.vcf", data, "text/plain")},
+    )
+    assert preview.status_code == 200 and preview.json()["build"] == "GRCh37"
+    assert user.get("/api/jobs").json() == []
+    queued = upload(user, data, confirmed_build="GRCh37")
+    assert queued.status_code == 202
+    assert process_one(JobStore(settings.database_url), pipeline.run_job)
+    job = user.get(f"/api/jobs/{queued.json()['id']}").json()
+    assert (job["state"], job["genome_build"]) == ("done", "GRCh37")
+
+
+def test_confirmation_cannot_choose_build_with_impossible_positions(user):
+    data = vcf_bytes(n=0, extra_rows=[row(chrom="1", pos=249_000_000)])
+    response = upload(user, data, confirmed_build="GRCh38")
+    assert response.status_code == 400 and error(response)["code"] == "UNSUPPORTED_BUILD"
+
+
+def test_build_preview_requires_consent_and_enforces_upload_limit(user, monkeypatch):
+    files = {"file": ("demo.vcf", vcf_bytes(), "text/plain")}
+    preview = user.post("/api/jobs/build-check", files=files)
+    assert preview.status_code == 400 and error(preview)["code"] == "CONFIRMATION_REQUIRED"
+    monkeypatch.setattr(settings, "max_upload_mb", 0.00001)
+    preview = user.post("/api/jobs/build-check", files=files, data={"no_patient_data": "true"})
+    assert preview.status_code == 413 and error(preview)["code"] == "FILE_TOO_LARGE"
