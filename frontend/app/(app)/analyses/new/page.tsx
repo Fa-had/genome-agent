@@ -297,17 +297,28 @@ export default function NewAnalysisPage() {
             <hr className="my-5 border-slate-200" />
             <Checkbox
               id="confirm"
+              aria-describedby="upload-privacy"
               checked={confirmed}
               onChange={(e) => setConfirmed(e.target.checked)}
               label={
                 <>
-                  This file contains{" "}
-                  <strong>only public or anonymised data</strong>, not real
-                  patient data. Variant IDs are sent to MyVariant.info, Ensembl
-                  VEP and the language model providers.
+                  I confirm this file contains{" "}
+                  <strong>only public or anonymised data</strong> and no real
+                  patient data.
                 </>
               }
             />
+            <div id="upload-privacy" className="mt-3 space-y-2 text-[13px] text-slate-600">
+              <p className="m-0">
+                When annotation and AI features are enabled, variant IDs may be
+                sent to MyVariant.info, Ensembl VEP and the configured language
+                model providers.
+              </p>
+              <p className="m-0">
+                Uploads are stored on the server. Automatic deletion after
+                seven days is planned.
+              </p>
+            </div>
           </Card>
 
           {buildCheck && (
@@ -361,10 +372,6 @@ export default function NewAnalysisPage() {
               Cancel
             </Link>
           </div>
-          <p className="m-0 text-[13px] text-slate-600">
-            Use public or anonymised data only. Uploads are deleted after 7
-            days.
-          </p>
         </div>
 
         <Card className="p-6">
