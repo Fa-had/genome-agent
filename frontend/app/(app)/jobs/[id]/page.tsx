@@ -17,7 +17,7 @@ import { describeError } from "@/lib/api/errors";
 import { useJobProgress } from "@/lib/api/hooks";
 import { formatWhen } from "@/lib/format";
 import { ordinal } from "@/lib/ordinal";
-import { PIPELINE } from "@/lib/pipeline";
+import { ANNOTATION_STEPS_DONE, PIPELINE } from "@/lib/pipeline";
 
 // These failures come from the file or the settings, so retrying the same job fails the same way.
 const NOT_RETRYABLE = /^(NO_VARIANTS_PASSED_QC|INVALID_VCF|UNSUPPORTED_BUILD)/;
@@ -170,6 +170,11 @@ function JobView({ id, onRetried }: { id: string; onRetried: () => void }) {
                 Step {Math.min(stepsDone + 1, progress.steps_total)} of{" "}
                 {progress.steps_total} · {stepTitle}
               </h2>
+              {stepsDone >= ANNOTATION_STEPS_DONE && (
+                <LinkButton href={`/jobs/${id}/variants`} size="sm" variant="outline">
+                  View variants
+                </LinkButton>
+              )}
             </div>
             <div
               className="mt-3 h-2.5 overflow-hidden rounded-full bg-slate-200"
