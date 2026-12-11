@@ -75,7 +75,6 @@ def test_qc_filter_saves_counts_and_marks_failing_variants(step_job):
 @pytest.mark.parametrize(
     "step, inputs, output, expected",
     [
-        ("annotate", {"n_passed_qc": 2}, "n_annotated", 2),
         ("papers", {"shortlist": ["1:100:A:G", "1:101:C:T"]}, "n_papers", 6),
         ("explain", {"shortlist": ["1:100:A:G"]}, "n_claims", 2),
     ],

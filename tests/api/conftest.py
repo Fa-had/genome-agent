@@ -18,7 +18,7 @@ UPLOAD = {"no_patient_data": "true"}
 
 
 @pytest.fixture()
-def client(tmp_path, monkeypatch):
+def client(tmp_path, monkeypatch, offline_annotations):
     if not URL:
         pytest.skip("TEST_DATABASE_URL not set")
     monkeypatch.setattr(settings, "database_url", URL)

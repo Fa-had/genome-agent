@@ -1,0 +1,169 @@
+"""Annotate QC-passing variants with build-matched public reference data."""
+
+import logging
+import math
+from itertools import batched
+from uuid import UUID
+
+from psycopg.types.json import Jsonb
+
+from bio.keys import myvariant_id
+from tools import myvariant, vep
+
+log = logging.getLogger(__name__)
+
+SELECT_VARIANTS = """
+SELECT v.id, v.chrom, v.pos, v.ref, v.alt, c.variation_id, c.clnsig, c.review_status,
+       c.gene AS clinvar_gene
+FROM variants v LEFT JOIN clinvar_local c
+    ON (c.build, c.chrom, c.pos, c.ref, c.alt) = (%s, v.chrom, v.pos, v.ref, v.alt)
+WHERE v.job_id = %s AND v.passed_qc
+ORDER BY v.chrom, v.pos, v.ref, v.alt
+"""
+UPSERT = """
+INSERT INTO annotations (variant_id, gene, consequence, hgvs, gnomad_af, clinvar_id,
+                         clinvar_sig, clinvar_review, sift, polyphen, cadd, source, raw)
+VALUES (%(id)s, %(gene)s, %(consequence)s, %(hgvs)s, %(gnomad_af)s, %(clinvar_id)s,
+        %(clinvar_sig)s, %(clinvar_review)s, %(sift)s, %(polyphen)s, %(cadd)s, %(source)s, %(raw)s)
+ON CONFLICT (variant_id) DO UPDATE SET
+    gene = EXCLUDED.gene, consequence = EXCLUDED.consequence, hgvs = EXCLUDED.hgvs,
+    gnomad_af = EXCLUDED.gnomad_af, clinvar_id = EXCLUDED.clinvar_id,
+    clinvar_sig = EXCLUDED.clinvar_sig, clinvar_review = EXCLUDED.clinvar_review,
+    sift = EXCLUDED.sift, polyphen = EXCLUDED.polyphen, cadd = EXCLUDED.cadd,
+    source = EXCLUDED.source, raw = EXCLUDED.raw
+"""
+
+
+def _field(record, *path):
+    if isinstance(record, list):
+        return next((value for item in record if (value := _field(item, *path)) is not None), None)
+    if not path:
+        return record if isinstance(record, (str, int, float)) and record != "" else None
+    if isinstance(record, dict):
+        return _field(record.get(path[0]), *path[1:])
+    return None
+
+
+def _number(value):
+    if isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value):
+        return value
+    return None
+
+
+def _myvariant(hit):
+    snpeff = hit.get("snpeff") or {}
+    ann = snpeff.get("ann", [])
+    if isinstance(ann, dict):
+        ann = [ann]
+    # Keep the gene, consequence and HGVS from the same SnpEff effect.
+    effect = next((item for item in ann if _field(item, "genename") and _field(item, "effect")), {})
+    af = _number(_field(hit, "gnomad_genome", "af", "af"))
+    cadd = _number(_field(hit, "cadd", "phred"))
+    return {
+        "gene": _field(effect, "genename") or _field(hit, "dbnsfp", "genename"),
+        "consequence": _field(effect, "effect"),
+        "hgvs": _field(effect, "hgvs_c") or _field(effect, "hgvs_p"),
+        "gnomad_af": af if af is not None else _number(_field(hit, "gnomad_exome", "af", "af")),
+        "sift": _number(_field(hit, "dbnsfp", "sift", "score")),
+        "polyphen": _number(_field(hit, "dbnsfp", "polyphen2", "hdiv", "score")),
+        "cadd": cadd if cadd is not None else _number(_field(hit, "dbnsfp", "cadd", "phred")),
+    }
+
+
+def _vep(hit, alt):
+    transcript = next(iter(hit.get("transcript_consequences", [])), {})
+    colocated = hit.get("colocated_variants", [])
+    af = _number(_field(colocated, "frequencies", alt, "gnomadg"))
+    return {
+        "gene": _field(transcript, "gene_symbol"),
+        "consequence": _field(transcript, "consequence_terms")
+        or hit.get("most_severe_consequence"),
+        "hgvs": _field(transcript, "hgvsc") or _field(transcript, "hgvsp"),
+        "gnomad_af": af
+        if af is not None
+        else _number(_field(colocated, "frequencies", alt, "gnomade")),
+        "sift": _number(_field(transcript, "sift_score")),
+        "polyphen": _number(_field(transcript, "polyphen_score")),
+        "cadd": _number(_field(transcript, "cadd_phred")),
+    }
+
+
+def _fetch(provider, ids, build):
+    try:
+        return provider.annotate(ids, build)
+    except (OSError, ValueError) as exc:
+        # HTTP exceptions can contain variant identifiers. Keep logs provider-level.
+        log.warning("%s annotation request failed (%s)", provider.__name__, type(exc).__name__)
+        return {}
+
+
+def _has_gene_and_consequence(values):
+    return bool(values.get("gene") and values.get("consequence"))
+
+
+def _annotate_batch(rows, build):
+    my_ids = {
+        row["id"]: myvariant_id(row["chrom"], row["pos"], row["ref"], row["alt"]) for row in rows
+    }
+    primary = _fetch(myvariant, list(dict.fromkeys(my_ids.values())), build)
+    parsed = {key: _myvariant(hit) for key, hit in primary.items()}
+    fallback_ids = {}
+    for row in rows:
+        ident = row["id"]
+        values = parsed.get(my_ids[ident], {})
+        if not _has_gene_and_consequence(values) or (build == "GRCh38" and values.get("cadd") is None):
+            fallback_ids[ident] = f"{row['chrom']} {row['pos']} . {row['ref']} {row['alt']} . . ."
+    fallback = {}
+    for batch in batched(fallback_ids.values(), vep.BATCH_SIZE):
+        fallback.update(_fetch(vep, list(batch), build))
+
+    for row in rows:
+        ident = row["id"]
+        hit = primary.get(my_ids[ident], {})
+        values = parsed[my_ids[ident]].copy() if my_ids[ident] in parsed else _myvariant({})
+        source = "myvariant" if any(value is not None for value in values.values()) else None
+        provenance = {}
+        if vep_hit := fallback.get(fallback_ids.get(ident)):
+            vep_values = _vep(vep_hit, row["alt"])
+            if not _has_gene_and_consequence(values) and vep_values["consequence"]:
+                for field in ("gene", "consequence", "hgvs"):
+                    if vep_values[field] is not None:
+                        values[field] = vep_values[field]
+                source = "vep"
+            for field in ("gnomad_af", "sift", "polyphen", "cadd"):
+                if values[field] is None and vep_values[field] is not None:
+                    values[field] = vep_values[field]
+                    provenance[f"{field}_source"] = "vep"
+        variation_id = row["variation_id"] or _field(hit, "clinvar", "variant_id")
+        if not values["gene"]:
+            values["gene"] = row["clinvar_gene"]
+        if row["variation_id"]:
+            provenance["clinvar_source"] = "local"
+        yield {
+            "id": ident,
+            **values,
+            "source": source,
+            "clinvar_id": f"VCV{int(variation_id):09d}" if str(variation_id).isdigit() else None,
+            "clinvar_sig": row["clnsig"],
+            "clinvar_review": row["review_status"],
+            "raw": Jsonb(provenance),
+        }
+
+
+def annotate_job(
+    store, job_id: UUID, build: str, *, legacy_mitochondria: bool = False
+) -> tuple[int, int]:
+    with store.connect() as conn:
+        rows = conn.execute(SELECT_VARIANTS, (build, job_id)).fetchall()
+    # UCSC's legacy hg19 mitochondrial reference has different coordinates from rCRS.
+    eligible = (row for row in rows if not legacy_mitochondria or row["chrom"] != "MT")
+    results = [
+        result
+        for batch in batched(eligible, myvariant.BATCH_SIZE)
+        for result in _annotate_batch(batch, build)
+    ]
+    if results:
+        with store.connect() as conn, conn.transaction(), conn.cursor() as cursor:
+            cursor.executemany(UPSERT, results)
+    complete = sum(_has_gene_and_consequence(result) for result in results)
+    return complete, len(rows)

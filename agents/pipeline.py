@@ -1,4 +1,4 @@
-"""The 8-step pipeline. Steps 1-3 are real (T-12); steps 4-8 are still stubs.
+"""The 8-step pipeline. Ingest and annotation run before the remaining stubs.
 
 The worker calls run_job(job, store). Rules for every step:
   - idempotent: running it twice gives the same result and no duplicate rows
@@ -18,6 +18,7 @@ from dataclasses import dataclass
 
 from agents.state import STEPS, JobFailed, PipelineState, QCParams
 from agents.steps import ingest, report
+from bio.annotation import annotate_job
 from bio.vcf import VcfError
 from worker.store import JobStore
 
@@ -67,13 +68,18 @@ async def qc_filter(state: PipelineState, ctx: StepContext) -> str:
     return message
 
 
-# stubs: replace one by one
-
-
-async def annotate(state: PipelineState, ctx: StepContext) -> str:  # real: T-15 (Arif)
+async def annotate(state: PipelineState, ctx: StepContext) -> str:
+    if state.build is None:
+        raise JobFailed("UNSUPPORTED_BUILD", "Annotation requires a supported genome build")
+    state.n_annotated, total = await asyncio.to_thread(
+        annotate_job, ctx.store, uuid.UUID(state.job_id), state.build,
+        legacy_mitochondria=any(warning.startswith("Legacy hg19 chrM") for warning in state.build_warnings),
+    )
     await _pause()
-    state.n_annotated = state.n_passed_qc
-    return f"Annotated {state.n_annotated} variants (stub)"
+    return f"Annotated {state.n_annotated} of {total} QC-passing variants with gene and consequence"
+
+
+# stubs: replace one by one
 
 
 async def rank(state: PipelineState, ctx: StepContext) -> str:  # real: T-16 (Arif)

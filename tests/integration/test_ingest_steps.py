@@ -32,7 +32,7 @@ ROWS = [
 
 
 @pytest.fixture()
-def db(monkeypatch):
+def db(monkeypatch, offline_annotations):
     monkeypatch.setattr(pipeline, "STUB_DELAY", 0)
     os.environ["DATABASE_URL"] = URL
     command.upgrade(Config("alembic.ini"), "head")
