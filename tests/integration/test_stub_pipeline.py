@@ -14,6 +14,7 @@ from alembic.config import Config
 from agents import pipeline
 from agents.state import STEPS
 from tests.helpers_vcf import row, write_vcf
+from tools import myvariant, vep
 from worker.main import load_pipeline, process_one
 from worker.store import JobStore
 
@@ -22,7 +23,7 @@ pytestmark = pytest.mark.skipif(not URL, reason="TEST_DATABASE_URL not set")
 
 
 @pytest.fixture()
-def db(monkeypatch):
+def db(monkeypatch, offline_annotations):
     monkeypatch.setattr(pipeline, "STUB_DELAY", 0)
     os.environ["DATABASE_URL"] = URL
     command.upgrade(Config("alembic.ini"), "head")
@@ -31,8 +32,33 @@ def db(monkeypatch):
         yield conn
 
 
-def test_fake_job_goes_from_queued_to_done_through_all_steps(db, tmp_path):
-    vcf = write_vcf(tmp_path / "demo.vcf", [row(pos=100 + i) for i in range(5)])
+def test_fake_job_goes_from_queued_to_done_through_all_steps(db, tmp_path, monkeypatch):
+    def primary(ids, build):
+        assert ids == ["chr1:g.100A>G", "chr11:g.5227002T>A"] and build == "GRCh38"
+        return {ids[1]: {"snpeff": {"ann": {"genename": "HBB", "effect": "missense_variant"}}}}
+
+    def fallback(ids, build):
+        assert ids == ["1 100 . A G . . .", "11 5227002 . T A . . ."] and build == "GRCh38"
+        return {
+            ids[0]: {"transcript_consequences": [
+                {"gene_symbol": "EXAMPLE", "consequence_terms": ["intron_variant"]},
+            ]},
+            ids[1]: {"transcript_consequences": [
+                {"gene_symbol": "OTHER", "consequence_terms": ["intron_variant"], "cadd_phred": 14.4},
+            ]},
+        }
+
+    monkeypatch.setattr(myvariant, "annotate", primary)
+    monkeypatch.setattr(vep, "annotate", fallback)
+    vcf = write_vcf(tmp_path / "demo.vcf", [
+        row(), row(chrom="11", pos=5227002, ref="T", alt="A"), row(pos=101, qual="1"),
+    ])
+    db.execute("""
+        INSERT INTO clinvar_local (build, chrom, pos, ref, alt, variation_id, clnsig)
+        VALUES ('GRCh38', '11', 5227002, 'T', 'A', '15333', 'Pathogenic'),
+               ('GRCh37', '11', 5227002, 'T', 'A', '999', 'Benign')
+        ON CONFLICT (build, chrom, pos, ref, alt) DO NOTHING
+    """)
     uid = db.execute(
         "INSERT INTO users (email, password_hash) VALUES ('a@b.c','x') RETURNING id"
     ).fetchone()[0]
@@ -49,6 +75,18 @@ def test_fake_job_goes_from_queued_to_done_through_all_steps(db, tmp_path):
     ).fetchone()
     assert (state, step) == ("done", STEPS[-1])
     assert sj["report_ready"] is True
+    assert sj["n_annotated"] == 2
+    query = """
+        SELECT gene, consequence, clinvar_id, clinvar_sig, source, cadd FROM annotations a
+        JOIN variants v ON v.id = a.variant_id WHERE v.job_id = %s ORDER BY v.chrom
+    """
+    expected = [
+        ("EXAMPLE", "intron_variant", None, None, "vep", None),
+        ("HBB", "missense_variant", "VCV000015333", "Pathogenic", "myvariant", 14.4),
+    ]
+    assert db.execute(query, (jid,)).fetchall() == expected
+    assert pipeline.annotate_job(JobStore(URL), jid, "GRCh38") == (2, 2)
+    assert db.execute(query, (jid,)).fetchall() == expected
     steps_with_events = {
         r[0] for r in db.execute("SELECT step FROM job_events WHERE step IS NOT NULL")
     }

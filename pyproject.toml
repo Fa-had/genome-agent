@@ -16,7 +16,13 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["pytest", "pytest-cov", "ruff", "httpx"]
+dev = [
+    "pytest",
+    "pytest-cov",
+    "ruff",
+    "httpx",
+    "vcrpy>=9.4.2",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
