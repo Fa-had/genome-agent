@@ -10,6 +10,8 @@ export const PIPELINE = [
   { key: "verify_report", title: "Verify and build report", detail: "Citation check, PDF and Markdown" },
 ] as const;
 
+export const ANNOTATION_STEPS_DONE = PIPELINE.findIndex(({ key }) => key === "annotate") + 1;
+
 export type StepKey = (typeof PIPELINE)[number]["key"];
 
 // Shown on the "New analysis" page (the user-facing summary of what happens).

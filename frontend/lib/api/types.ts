@@ -224,6 +224,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/jobs/{job_id}/variants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Variants */
+        get: operations["list_variants_api_jobs__job_id__variants_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/jobs/{job_id}/variants/{variant_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Variant */
+        get: operations["get_variant_api_jobs__job_id__variants__variant_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/jobs/{job_id}/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Stats */
+        get: operations["get_stats_api_jobs__job_id__stats_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -268,6 +319,13 @@ export interface components {
             evidence: string;
             /** Warnings */
             warnings: string[];
+        };
+        /** ChromosomeCount */
+        ChromosomeCount: {
+            /** Count */
+            count: number;
+            /** Shortlisted */
+            shortlisted: number;
         };
         /** Credentials */
         Credentials: {
@@ -406,6 +464,190 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** Variant */
+        Variant: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Chrom */
+            chrom: string;
+            /** Pos */
+            pos: number;
+            /** Ref */
+            ref: string;
+            /** Alt */
+            alt: string;
+            /** Qual */
+            qual: number | null;
+            /** Dp */
+            dp: number | null;
+            /** Filter */
+            filter: string | null;
+            /** Passed Qc */
+            passed_qc: boolean;
+            /**
+             * Priority Score
+             * @description Research priority score
+             */
+            priority_score: number | null;
+            /** Rank */
+            rank: number | null;
+            /** Shortlisted */
+            shortlisted: boolean;
+            /** Score Breakdown */
+            score_breakdown: {
+                [key: string]: unknown;
+            } | null;
+            /** Flags */
+            flags: {
+                [key: string]: unknown;
+            } | unknown[] | null;
+            /** Gene */
+            gene: string | null;
+            /** Consequence */
+            consequence: string | null;
+            /** Hgvs */
+            hgvs: string | null;
+            /** Gnomad Af */
+            gnomad_af: number | null;
+            /** Clinvar Id */
+            clinvar_id: string | null;
+            /** Clinvar Sig */
+            clinvar_sig: string | null;
+            /** Clinvar Review */
+            clinvar_review: string | null;
+            /** Sift */
+            sift: number | null;
+            /** Polyphen */
+            polyphen: number | null;
+            /** Cadd */
+            cadd: number | null;
+            /** Source */
+            source: string | null;
+        };
+        /** VariantDetail */
+        VariantDetail: {
+            /**
+             * Disclaimer
+             * @default Research use only
+             * @constant
+             */
+            disclaimer: "Research use only";
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Chrom */
+            chrom: string;
+            /** Pos */
+            pos: number;
+            /** Ref */
+            ref: string;
+            /** Alt */
+            alt: string;
+            /** Qual */
+            qual: number | null;
+            /** Dp */
+            dp: number | null;
+            /** Filter */
+            filter: string | null;
+            /** Passed Qc */
+            passed_qc: boolean;
+            /**
+             * Priority Score
+             * @description Research priority score
+             */
+            priority_score: number | null;
+            /** Rank */
+            rank: number | null;
+            /** Shortlisted */
+            shortlisted: boolean;
+            /** Score Breakdown */
+            score_breakdown: {
+                [key: string]: unknown;
+            } | null;
+            /** Flags */
+            flags: {
+                [key: string]: unknown;
+            } | unknown[] | null;
+            /** Gene */
+            gene: string | null;
+            /** Consequence */
+            consequence: string | null;
+            /** Hgvs */
+            hgvs: string | null;
+            /** Gnomad Af */
+            gnomad_af: number | null;
+            /** Clinvar Id */
+            clinvar_id: string | null;
+            /** Clinvar Sig */
+            clinvar_sig: string | null;
+            /** Clinvar Review */
+            clinvar_review: string | null;
+            /** Sift */
+            sift: number | null;
+            /** Polyphen */
+            polyphen: number | null;
+            /** Cadd */
+            cadd: number | null;
+            /** Source */
+            source: string | null;
+        };
+        /** VariantPage */
+        VariantPage: {
+            /**
+             * Disclaimer
+             * @default Research use only
+             * @constant
+             */
+            disclaimer: "Research use only";
+            /** Items */
+            items: components["schemas"]["Variant"][];
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Total */
+            total: number;
+        };
+        /** VariantStats */
+        VariantStats: {
+            /**
+             * Disclaimer
+             * @default Research use only
+             * @constant
+             */
+            disclaimer: "Research use only";
+            /** Total Variants */
+            total_variants: number;
+            /** Passed Qc */
+            passed_qc: number;
+            /** Shortlisted */
+            shortlisted: number;
+            /** Transitions */
+            transitions: number;
+            /** Transversions */
+            transversions: number;
+            /** Ti Tv Ratio */
+            ti_tv_ratio: number | null;
+            /** By Consequence */
+            by_consequence: {
+                [key: string]: number;
+            };
+            /** By Af */
+            by_af: {
+                [key: string]: number;
+            };
+            /** By Chromosome */
+            by_chromosome: {
+                [key: string]: components["schemas"]["ChromosomeCount"];
+            };
+            /** Top Variants */
+            top_variants: components["schemas"]["Variant"][];
         };
     };
     responses: never;
@@ -1034,6 +1276,112 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_variants_api_jobs__job_id__variants_get: {
+        parameters: {
+            query?: {
+                gene?: string | null;
+                chrom?: string | null;
+                consequence?: string | null;
+                clinvar_sig?: string | null;
+                max_af?: number | null;
+                shortlisted?: boolean;
+                include_failed_qc?: boolean;
+                sort?: "rank" | "score" | "position" | "gene" | "af" | "qual";
+                order?: "asc" | "desc";
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VariantPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_variant_api_jobs__job_id__variants__variant_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                variant_id: string;
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VariantDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_stats_api_jobs__job_id__stats_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VariantStats"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
