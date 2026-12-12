@@ -117,12 +117,33 @@ def _write(conn, key, value):
     )
 
 
+def _day_key(provider, now):
+    return f"llm:provider:{provider.name}:{now.date()}"
+
+
+def daily_usage(conn):
+    """Today's (UTC) used requests and tokens plus the daily limits, per configured provider."""
+    now = datetime.now(UTC)
+    usage = []
+    for provider in _providers():
+        counts = _read(conn, _day_key(provider, now)) or {"requests": 0, "tokens": 0}
+        usage.append(
+            {
+                "provider": provider.name,
+                **counts,
+                "daily_requests": provider.daily_requests,
+                "daily_tokens": provider.daily_tokens,
+            }
+        )
+    return usage
+
+
 def _reserve(conn, provider, tokens):
     key = f"llm:provider:{provider.name}"
     with conn.transaction():
         _lock(conn, key, transaction=True)
         now = datetime.now(UTC)
-        day = f"{key}:{now.date()}"
+        day = _day_key(provider, now)
         counts = _read(conn, day) or {"requests": 0, "tokens": 0}
         previous = _read(conn, key)
         if (

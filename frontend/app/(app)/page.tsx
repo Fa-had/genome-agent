@@ -14,8 +14,9 @@ import { useToast } from "@/components/ui/toast";
 import { Banner } from "@/components/ui/banner";
 import { api, unwrap, type Job } from "@/lib/api/client";
 import { describeError } from "@/lib/api/errors";
-import { useJobs } from "@/lib/api/hooks";
+import { useJobs, useUsageToday } from "@/lib/api/hooks";
 import { formatNumber, formatWhen } from "@/lib/format";
+import { nearDailyLimit } from "@/lib/usage";
 
 function useRunDemo() {
   const router = useRouter();
@@ -43,6 +44,17 @@ function rowAction(job: Job) {
   if (job.state === "failed")
     return { href: `/jobs/${job.id}`, label: "See what failed" };
   return { href: `/jobs/${job.id}`, label: "View progress" };
+}
+
+function AiLimitBanner({ className }: { className?: string }) {
+  const { data } = useUsageToday();
+  if (!data || !nearDailyLimit(data.providers)) return null;
+  return (
+    <Banner tone="warning" className={className}>
+      Free AI limit almost used today. New jobs may wait or skip AI
+      explanations.
+    </Banner>
+  );
 }
 
 export default function DashboardPage() {
@@ -89,6 +101,7 @@ export default function DashboardPage() {
         </LinkButton>
       </div>
 
+      <AiLimitBanner className="mb-5" />
       {error && (
         <Banner tone="error" className="mb-5">
           {describeError(error)}
@@ -260,6 +273,7 @@ function EmptyDashboard({ demo }: { demo: ReturnType<typeof useRunDemo> }) {
           Start with the demo VCF to see how a cited report looks, or upload
           your own file.
         </p>
+        <AiLimitBanner className="mt-5 text-left" />
         {demo.error && (
           <Banner tone="error" className="mt-5 text-left">
             {demo.error}

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { api, unwrap, type EventsResponse, type Job, type JobEvent } from "@/lib/api/client";
+import { api, unwrap, type EventsResponse, type Job, type JobEvent, type UsageToday } from "@/lib/api/client";
 import { ApiClientError, toApiError } from "@/lib/api/errors";
 import { useQuery } from "@/lib/use-query";
 
@@ -14,6 +14,11 @@ export function useJobs() {
     pollWhile: (jobs) => jobs.some((j) => ACTIVE(j.state)),
     intervalMs: 4000,
   });
+}
+
+/** Free AI quota used today (UTC), per provider. Loaded once per dashboard visit. */
+export function useUsageToday() {
+  return useQuery<UsageToday>(async () => unwrap(await api.GET("/api/usage/today")), []);
 }
 
 export type Progress = Pick<EventsResponse, "state" | "step" | "steps_done" | "steps_total" | "error">;
