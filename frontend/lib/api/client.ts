@@ -12,6 +12,7 @@ export type JobEvent = components["schemas"]["EventOut"];
 export type EventsResponse = components["schemas"]["EventsOut"];
 export type User = components["schemas"]["UserOut"];
 export type BuildCheck = components["schemas"]["BuildCheckOut"];
+export type UsageToday = components["schemas"]["UsageTodayOut"];
 
 /** Unwrap an openapi-fetch result: data, or throw an ApiClientError. */
 export function unwrap<T>(res: { data?: T; error?: unknown; response: Response }): T {
