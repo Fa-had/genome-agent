@@ -87,18 +87,25 @@ def test_placeholder_step_updates_its_result(step_job, step, inputs, output, exp
     context.store.connect.assert_not_called()
 
 
-def test_rank_keeps_database_order_in_canonical_variant_keys(step_job):
+@pytest.mark.parametrize("params, size", [({}, 10), ({"shortlist_size": 3}, 3)])
+def test_rank_shortlists_the_highest_scores(step_job, params, size):
     state, context, conn = step_job
-    conn.execute.return_value.fetchall.return_value = [
-        {"chrom": "2", "pos": 42, "ref": "C", "alt": "T"},
-        {"chrom": "1", "pos": 100, "ref": "A", "alt": "G"},
+    context.job["params"] = params
+    rows = [
+        {"id": uuid4(), "chrom": "1", "pos": pos, "ref": "A", "alt": "G", "qual": 50}
+        for pos in range(12, 0, -1)
     ]
-    run_step("rank", state, context)
+    rows[0]["consequence"] = "stop_gained"  # pos 12 scores highest, the others tie
+    conn.execute.return_value.fetchall.return_value = rows
 
-    sql, args = conn.execute.call_args.args
-    assert "passed_qc" in sql and "ORDER BY qual DESC NULLS LAST" in sql and "LIMIT 10" in sql
-    assert args == (context.job["id"],)
-    assert state.shortlist == ["2:42:C:T", "1:100:A:G"]
+    message = run_step("rank", state, context)
+
+    expected = ["1:12:A:G", *(f"1:{pos}:A:G" for pos in range(1, 12))][:size]
+    assert state.shortlist == expected
+    assert message == f"Ranked 12 variants by research priority score, shortlist of {size}"
+    updates = conn.cursor.return_value.__enter__.return_value.executemany.call_args.args[1]
+    assert [update[3] for update in updates] == list(range(1, 13))
+    assert sum(update[4] for update in updates) == size
 
 
 def test_report_contains_no_source_id_outside_evidence_set(step_job, fixture_ai_answer):
