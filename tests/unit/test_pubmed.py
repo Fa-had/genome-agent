@@ -1,6 +1,9 @@
 import json
 import os
+from email.message import Message
+from io import BytesIO
 from pathlib import Path
+from urllib.error import HTTPError, URLError
 from uuid import uuid4
 
 import pytest
@@ -153,6 +156,44 @@ def test_key_and_email_are_sent_only_when_set(monkeypatch, key, rate):
     assert ("api_key=fixture-key" in body) == bool(key)
     assert ("email=lab%40example.test" in body) == bool(key)
     assert "fixture-key" not in requests[0].full_url
+
+
+def _http_error(code, retry_after=None):
+    headers = Message()
+    if retry_after:
+        headers["Retry-After"] = retry_after
+    return HTTPError(pubmed.URL, code, "fixture", headers, BytesIO())
+
+
+@pytest.mark.parametrize("answers, sleeps, succeeds", [
+    ([_http_error(429, "7"), b"ok"], [7], True),
+    ([_http_error(429, "3600"), b"ok"], [30], True),  # capped
+    ([_http_error(429, "Wed, 21 Oct 2026 07:28:00 GMT"), b"ok"], [1], True),
+    ([_http_error(503), URLError("no route"), b"ok"], [1, 2], True),
+    ([_http_error(500), TimeoutError(), _http_error(429)], [1, 2], False),
+    ([_http_error(400)], [], False),
+])
+def test_retry(monkeypatch, answers, sleeps, succeeds):
+    left, slept, waits = list(answers), [], []
+
+    def respond(request, timeout):
+        answer = left.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return BytesIO(answer)
+
+    monkeypatch.setattr(pubmed, "urlopen", respond)
+    monkeypatch.setattr(pubmed, "_wait", waits.append)
+    monkeypatch.setattr(pubmed.time, "sleep", slept.append)
+    if succeeds:
+        assert pubmed._post("esearch.fcgi", {"term": "BRCA1"}) == b"ok"
+    else:
+        with pytest.raises(type(answers[-1])) as error:
+            pubmed._post("esearch.fcgi", {"term": "BRCA1"})
+        assert error.value is answers[-1]
+    assert slept == sleeps
+    assert waits == [3] * len(answers)  # retries are rate limited too
+    assert left == []
 
 
 def test_rate_limit_spacing(monkeypatch):

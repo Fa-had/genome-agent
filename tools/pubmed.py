@@ -2,7 +2,9 @@ import hashlib
 import json
 import re
 import time
+from http.client import HTTPException
 from threading import Lock
+from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 from xml.etree import ElementTree
@@ -16,6 +18,8 @@ from app.core.config import settings
 
 URL = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/"
 CACHE_DAYS = 7
+RETRY_DELAYS = (1, 2)  # seconds before each retry
+MAX_RETRY_AFTER = 30  # so a long Retry-After cannot stall the job
 
 _rate_lock = Lock()
 _next_request = 0.0
@@ -39,6 +43,27 @@ def _wait(per_second: int) -> None:
         _next_request = time.monotonic() + 1 / per_second
 
 
+def _retry_delay(exc: Exception, default: int) -> int:
+    value = exc.headers.get("Retry-After", "") if isinstance(exc, HTTPError) else ""
+    # The HTTP-date form is rare; it falls back to the default delay.
+    return min(int(value), MAX_RETRY_AFTER) if re.fullmatch(r"[0-9]+", value) else default
+
+
+def _send(request: Request, per_second: int) -> bytes:
+    """Retry 429, 5xx and network errors; every attempt counts toward the rate limit."""
+    for delay in (*RETRY_DELAYS, None):
+        _wait(per_second)
+        try:
+            with urlopen(request, timeout=30) as response:
+                return response.read()
+        except (HTTPException, OSError) as exc:  # HTTPError is an OSError
+            permanent = isinstance(exc, HTTPError) and exc.code != 429 and exc.code < 500
+            if permanent or delay is None:
+                raise
+            time.sleep(_retry_delay(exc, delay))
+    raise AssertionError("unreachable")
+
+
 def _post(endpoint: str, params: dict) -> bytes:
     ncbi = NCBI()
     key = ncbi.api_key.get_secret_value().strip()
@@ -48,15 +73,13 @@ def _post(endpoint: str, params: dict) -> bytes:
         params["api_key"] = key
     if email:
         params["email"] = email
-    _wait(10 if key else 3)
     # POST keeps the key and email out of URLs, and so out of logs.
     request = Request(
         URL + endpoint,
         urlencode(params).encode(),
         {"Content-Type": "application/x-www-form-urlencoded"},
     )
-    with urlopen(request, timeout=30) as response:
-        return response.read()
+    return _send(request, 10 if key else 3)
 
 
 def _ids(raw: bytes) -> list[str]:
