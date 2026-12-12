@@ -118,9 +118,10 @@ def _save_papers(store: JobStore, job_id: uuid.UUID, found: list[tuple[uuid.UUID
         # One fixed order, so two jobs saving the same papers cannot deadlock.
         for variant_id, paper in sorted(found, key=lambda item: item[1]["pmid"]):
             paper_id = conn.execute(
-                "INSERT INTO papers (pmid, title, journal, year) "
-                "VALUES (%(pmid)s, %(title)s, %(journal)s, %(year)s) "
+                "INSERT INTO papers (pmid, title, abstract, journal, year) VALUES "
+                "(%(pmid)s, %(title)s, NULLIF(%(abstract)s, ''), %(journal)s, %(year)s) "
                 "ON CONFLICT (pmid) DO UPDATE SET title = EXCLUDED.title, "
+                "abstract = COALESCE(EXCLUDED.abstract, papers.abstract), "
                 "journal = EXCLUDED.journal, year = EXCLUDED.year RETURNING id",
                 paper,
             ).fetchone()["id"]

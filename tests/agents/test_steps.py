@@ -127,10 +127,11 @@ def test_report_contains_no_source_id_outside_evidence_set(step_job, fixture_ai_
 BRCA1, TP53 = "17:100:A:G", "17:200:C:T"
 
 
-def found_paper(pmid, score=0.5):
+def found_paper(pmid, score=0.5, abstract="One. Two. Three."):
     return {
         "pmid": pmid, "title": f"Title {pmid}", "year": 2020, "journal": "Test Journal",
         "score": score, "summary": f"Summary {pmid}.",
+        "abstract": abstract,
     }
 
 
@@ -209,6 +210,19 @@ def test_papers_step_twice_gives_the_same_rows(papers_job, monkeypatch):
         assert saved_papers(context) == expected
         assert state.n_papers == 2
     assert calls == [("BRCA1", None, "c.1A>G"), ("TP53", None, None)] * 2
+
+
+def test_papers_step_keeps_the_newest_non_empty_abstract(papers_job, monkeypatch):
+    state, context = papers_job
+    for found, saved in (
+        ("", None), ("Old. Full. Text.", "Old. Full. Text."),
+        ("New. Full. Text.", "New. Full. Text."), ("", "New. Full. Text."),
+    ):
+        fake_search(monkeypatch, {"BRCA1": [found_paper("990001", abstract=found)]})
+        run_step("papers", state, context)
+        with context.store.connect() as conn:
+            row = conn.execute("SELECT abstract FROM papers WHERE pmid = '990001'").fetchone()
+        assert row["abstract"] == saved
 
 
 def test_papers_step_retry_removes_links_that_are_gone(papers_job, monkeypatch):

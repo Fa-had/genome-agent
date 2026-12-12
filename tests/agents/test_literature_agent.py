@@ -46,7 +46,9 @@ def test_returns_zero_to_five_papers_with_the_agreed_fields(search, found, kept)
     papers = find_papers(*VARIANT)
     assert len(papers) == kept
     for item in papers:
-        assert set(item) == {"pmid", "title", "year", "journal", "score", "summary"}
+        assert set(item) == {
+            "pmid", "title", "year", "journal", "score", "summary", "abstract",
+        }
         assert item["pmid"].isdigit()
         assert 0 <= item["score"] <= 1
 
@@ -129,7 +131,9 @@ def test_queries_are_short_and_sent_to_both_sources(search, variant, expected):
 ])
 def test_summary_is_the_first_two_sentences(search, abstract, summary):
     search(pubmed=[paper("1", "BRCA1", abstract)])
-    assert find_papers(*VARIANT)[0]["summary"] == summary
+    found = find_papers(*VARIANT)[0]
+    assert found["summary"] == summary
+    assert found["abstract"] == abstract  # the full text, not cut
 
 
 def test_one_failing_source_does_not_lose_the_other(search):

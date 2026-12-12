@@ -114,6 +114,7 @@ def find_papers(gene: str | None, rsid: str | None, hgvs: str | None) -> list[di
             "journal": paper["journal"],
             "score": _score(paper, patterns, this_year),
             "summary": _summary(paper["abstract"]),
+            "abstract": paper["abstract"],
         }
         for paper in _collect(_queries(gene, rsid, change))
     ]
