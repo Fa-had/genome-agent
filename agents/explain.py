@@ -48,6 +48,7 @@ def _clean(value, limit: int = MAX_FIELD) -> str:
 
 
 def _variant_key(variant: dict) -> str:
+    """The canonical key of a variants row, see bio/keys.py."""
     return "{chrom}:{pos}:{ref}:{alt}".format_map(variant)
 
 

@@ -17,17 +17,23 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from http.client import HTTPException
 
+from psycopg.types.json import Jsonb
+
+from agents.explain import explain_variant
 from agents.literature_agent import RECENCY_WEIGHT, find_papers
-from agents.state import STEPS, JobFailed, PipelineState, QCParams
+from agents.state import STEPS, Claim, JobFailed, PipelineState, QCParams
 from agents.steps import ingest, report
 from bio.annotation import annotate_job
 from bio.vcf import VcfError
+from llm.client import LLMError
 from worker.store import JobStore
 
 log = logging.getLogger("pipeline")
 
 # Pause after each step so progress is visible in demos. Use 0 in tests and production.
 STUB_DELAY = float(os.environ.get("PIPELINE_STUB_DELAY", "1.0"))
+
+EXPLAIN_TOP = 10  # one LLM request each, which leaves 5 of the 15 per job for retries
 
 
 @dataclass
@@ -154,10 +160,87 @@ async def papers(state: PipelineState, ctx: StepContext) -> str:
     return f"Found {state.n_papers} papers for {with_papers} of {len(state.shortlist)} variants"
 
 
-async def explain(state: PipelineState, ctx: StepContext) -> str:  # real: L-01, T-24 (Rimon)
+def _load_sources(store: JobStore, job_id: uuid.UUID, keys: list[str]) -> dict[str, dict]:
+    """Load what the LLM may see for each variant key: annotation, ClinVar record and papers."""
+    with store.connect() as conn:
+        rows = conn.execute(
+            "SELECT v.id, v.chrom, v.pos, v.ref, v.alt, a.gene, a.hgvs, a.consequence, "
+            "a.clinvar_id, a.clinvar_sig, a.clinvar_review "
+            "FROM variants v LEFT JOIN annotations a ON a.variant_id = v.id "
+            "WHERE v.job_id = %s AND concat_ws(':', v.chrom, v.pos, v.ref, v.alt) = ANY(%s)",
+            (job_id, keys),
+        ).fetchall()
+        # pmid breaks ties: the same order gives the same prompt, so a retry hits the LLM cache.
+        paper_rows = conn.execute(
+            "SELECT vp.variant_id, p.pmid, p.title, p.abstract FROM variant_papers vp "
+            "JOIN papers p ON p.id = vp.paper_id WHERE vp.variant_id = ANY(%s) "
+            "ORDER BY vp.score DESC, p.pmid",
+            ([row["id"] for row in rows],),
+        ).fetchall()
+    sources = {}
+    for row in rows:
+        clinvar = None
+        # MyVariant can give an ID without a significance. That is nothing to explain or cite.
+        if row["clinvar_id"] and row["clinvar_sig"]:
+            clinvar = {
+                "variation_id": row["clinvar_id"].removeprefix("VCV"),
+                "clnsig": row["clinvar_sig"],
+                "review_status": row["clinvar_review"],
+            }
+        sources[f"{row['chrom']}:{row['pos']}:{row['ref']}:{row['alt']}"] = {
+            "row": row,
+            "clinvar": clinvar,
+            "papers": [paper for paper in paper_rows if paper["variant_id"] == row["id"]],
+        }
+    return sources
+
+
+def _save_claims(store: JobStore, job_id: uuid.UUID, found: list[tuple[uuid.UUID, Claim]]) -> None:
+    """Replace this job's claims in one transaction, so a retry never duplicates or loses them."""
+    with store.connect() as conn, conn.transaction():
+        conn.execute("DELETE FROM claims WHERE job_id = %s", (job_id,))
+        for variant_id, claim in found:
+            conn.execute(
+                "INSERT INTO claims (job_id, variant_id, sentence, source_ids, verified) "
+                "VALUES (%s, %s, %s, %s, false)",  # only the verifier step may set it to true
+                (job_id, variant_id, claim.sentence, Jsonb(claim.source_ids)),
+            )
+
+
+async def explain(state: PipelineState, ctx: StepContext) -> str:
+    """Write cited, unverified claims for the top variants of the shortlist (T-24).
+
+    LLM trouble never fails the job: the claims written so far are kept and the report can
+    still show the annotations.
+    """
+    job_id = uuid.UUID(state.job_id)
+    keys = state.shortlist[:EXPLAIN_TOP]
+    sources = await asyncio.to_thread(_load_sources, ctx.store, job_id, keys)
+    found = []
+    for key in keys:
+        if (source := sources.get(key)) is None:
+            continue
+        row = source["row"]
+        try:
+            # The client checks the job budget before every request and answers from its cache first.
+            claims = await explain_variant(
+                ctx.store, job_id, row, row, source["clinvar"], source["papers"]
+            )
+        except LLMError as exc:
+            # Invalid JSON is about this one variant. Any other error (job budget used up, no
+            # provider left) would hit the next variants too, after a long backoff each time.
+            stop = "invalid JSON" not in str(exc)
+            action = "Stopped explaining at" if stop else "Could not explain"
+            ctx.event("explain", f"{action} {key}: {exc}", "warning")
+            if stop:
+                break
+            continue
+        found += [(row["id"], claim) for claim in claims]
+    await asyncio.to_thread(_save_claims, ctx.store, job_id, found)
+    state.n_claims = len(found)
+    explained = len({variant_id for variant_id, _ in found})
     await _pause()
-    state.n_claims = 2 * len(state.shortlist)
-    return f"Wrote {state.n_claims} claims (stub)"
+    return f"Wrote {state.n_claims} claims for {explained} of {len(keys)} variants"
 
 
 async def verify_report(state: PipelineState, ctx: StepContext) -> str:  # real: T-25, T-27
