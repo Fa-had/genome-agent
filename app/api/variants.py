@@ -1,0 +1,205 @@
+import uuid
+from collections import Counter
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Query
+from pydantic import BaseModel, Field
+
+from app.api.deps import Database, OwnedJob
+from app.core.errors import ApiError
+from bio.keys import PRIMARY_CHROMS, normalize_chrom
+
+router = APIRouter(prefix="/jobs/{job_id}", tags=["variants"])
+FROM = "FROM variants v LEFT JOIN annotations a ON a.variant_id = v.id WHERE v.job_id = %s"
+COLUMNS = """
+v.id, v.chrom, v.pos, v.ref, v.alt, v.qual, v.dp, v.filter, v.passed_qc, v.priority_score,
+v.rank, v.shortlisted, v.score_breakdown, v.flags, a.gene, a.consequence, a.hgvs,
+a.gnomad_af, a.clinvar_id, a.clinvar_sig, a.clinvar_review, a.sift, a.polyphen, a.cadd, a.source
+"""
+LOCUS_COLUMNS = (
+    "CASE WHEN v.chrom ~ '^[0-9]{1,2}$' THEN v.chrom::int ELSE 23 END",
+    "v.chrom",
+    "v.pos",
+)
+LOCUS = ", ".join(LOCUS_COLUMNS)
+SORT = {
+    "rank": "v.rank",
+    "score": "v.priority_score",
+    "gene": "a.gene",
+    "af": "a.gnomad_af",
+    "qual": "v.qual",
+}
+
+
+class Variant(BaseModel):
+    id: uuid.UUID
+    chrom: str
+    pos: int
+    ref: str
+    alt: str
+    qual: float | None
+    dp: int | None
+    filter: str | None
+    passed_qc: bool
+    priority_score: float | None = Field(description="Research priority score")
+    rank: int | None
+    shortlisted: bool
+    score_breakdown: dict | None
+    flags: dict | list | None
+    gene: str | None
+    consequence: str | None
+    hgvs: str | None
+    gnomad_af: float | None
+    clinvar_id: str | None
+    clinvar_sig: str | None
+    clinvar_review: str | None
+    sift: float | None
+    polyphen: float | None
+    cadd: float | None
+    source: str | None
+
+
+class ResearchResult(BaseModel):
+    disclaimer: Literal["Research use only"] = "Research use only"
+
+
+class VariantDetail(Variant, ResearchResult):
+    pass
+
+
+class VariantPage(ResearchResult):
+    items: list[Variant]
+    page: int
+    page_size: int
+    total: int
+
+
+class VariantQuery(BaseModel):
+    gene: str | None = Field(default=None, max_length=100)
+    chrom: str | None = Field(default=None, max_length=12)
+    consequence: str | None = Field(default=None, max_length=100)
+    clinvar_sig: str | None = Field(default=None, max_length=100)
+    max_af: float | None = Field(default=None, ge=0, le=1)
+    shortlisted: bool = False
+    include_failed_qc: bool = False
+    sort: Literal["rank", "score", "position", "gene", "af", "qual"] = "rank"
+    order: Literal["asc", "desc"] = "asc"
+    page: int = Field(default=1, ge=1, le=1_000_000)
+    page_size: int = Field(default=50, ge=1, le=200)
+
+
+@router.get("/variants", response_model=VariantPage)
+def list_variants(job: OwnedJob, db: Database, query: Annotated[VariantQuery, Query()]):
+    where = FROM
+    args = [job["id"]]
+    if not query.include_failed_qc:
+        where += " AND v.passed_qc"
+    if query.shortlisted:
+        where += " AND v.shortlisted"
+    for condition, value in (
+        ("strpos(lower(a.gene), lower(%s)) > 0", query.gene),
+        ("v.chrom = %s", normalize_chrom(query.chrom) if query.chrom else None),
+        ("%s = ANY(string_to_array(a.consequence, '&'))", query.consequence),
+        ("lower(a.clinvar_sig) = lower(%s)", query.clinvar_sig),
+        ("(a.gnomad_af IS NULL OR a.gnomad_af <= %s)", query.max_af),
+    ):
+        if value is not None:
+            where += f" AND {condition}"
+            args.append(value)
+
+    direction = query.order.upper()
+    if query.sort == "position":
+        order = ", ".join(f"{field} {direction}" for field in LOCUS_COLUMNS)
+    else:
+        order = f"{SORT[query.sort]} {direction} NULLS LAST, {LOCUS}"
+    with db.transaction():
+        db.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+        total = db.execute(f"SELECT count(*) AS n {where}", args).fetchone()["n"]
+        items = db.execute(
+            f"SELECT {COLUMNS} {where} ORDER BY {order}, v.ref, v.alt LIMIT %s OFFSET %s",
+            [*args, query.page_size, (query.page - 1) * query.page_size],
+        ).fetchall()
+    return VariantPage(items=items, page=query.page, page_size=query.page_size, total=total)
+
+
+@router.get("/variants/{variant_id}", response_model=VariantDetail)
+def get_variant(job: OwnedJob, db: Database, variant_id: uuid.UUID):
+    row = db.execute(f"SELECT {COLUMNS} {FROM} AND v.id = %s", (job["id"], variant_id)).fetchone()
+    if row is None:
+        raise ApiError(404, "NOT_FOUND", "Variant not found in this job")
+    return row
+
+
+class ChromosomeCount(BaseModel):
+    count: int
+    shortlisted: int
+
+
+class VariantStats(ResearchResult):
+    total_variants: int
+    passed_qc: int
+    shortlisted: int
+    transitions: int
+    transversions: int
+    ti_tv_ratio: float | None
+    by_consequence: dict[str, int]
+    by_af: dict[str, int]
+    by_chromosome: dict[str, ChromosomeCount]
+    top_variants: list[Variant]
+
+
+@router.get("/stats", response_model=VariantStats)
+def get_stats(job: OwnedJob, db: Database):
+    with db.transaction():
+        db.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+        groups = db.execute(
+            f"""
+            SELECT v.chrom, v.passed_qc, coalesce(a.consequence, 'unknown') AS consequence,
+                   CASE WHEN a.gnomad_af IS NULL THEN 'unknown' WHEN a.gnomad_af < 0.001 THEN '<0.1%%'
+                        WHEN a.gnomad_af < 0.01 THEN '0.1–<1%%' WHEN a.gnomad_af < 0.05 THEN '1–<5%%'
+                        ELSE '≥5%%' END AS af_bin,
+                   count(*) AS n, count(*) FILTER (WHERE v.shortlisted) AS shortlisted,
+                   count(*) FILTER (WHERE v.ref || v.alt IN ('AG','GA','CT','TC')) AS ti,
+                   count(*) FILTER (WHERE length(v.ref) = 1 AND length(v.alt) = 1
+                                    AND v.ref <> v.alt) AS snvs
+            {FROM} GROUP BY v.chrom, v.passed_qc, coalesce(a.consequence, 'unknown'), af_bin
+        """,
+            (job["id"],),
+        ).fetchall()
+        top = db.execute(
+            f"""
+            SELECT {COLUMNS} {FROM} AND v.passed_qc AND v.shortlisted
+            ORDER BY v.rank NULLS LAST, v.priority_score DESC NULLS LAST, {LOCUS}, v.ref, v.alt LIMIT 5
+        """,
+            (job["id"],),
+        ).fetchall()
+    consequence, af, chromosomes, short_chromosomes = (Counter() for _ in range(4))
+    passed = shortlisted = transitions = transversions = 0
+    for row in groups:
+        if not row["passed_qc"]:
+            continue
+        n = row["n"]
+        passed += n
+        shortlisted += row["shortlisted"]
+        transitions += row["ti"]
+        transversions += row["snvs"] - row["ti"]
+        consequence[row["consequence"]] += n
+        af[row["af_bin"]] += n
+        chromosomes[row["chrom"]] += n
+        short_chromosomes[row["chrom"]] += row["shortlisted"]
+    return VariantStats(
+        total_variants=sum(row["n"] for row in groups),
+        passed_qc=passed,
+        shortlisted=shortlisted,
+        transitions=transitions,
+        transversions=transversions,
+        ti_tv_ratio=transitions / transversions if transversions else None,
+        by_consequence=consequence,
+        by_af=af,
+        top_variants=top,
+        by_chromosome={
+            chrom: ChromosomeCount(count=chromosomes[chrom], shortlisted=short_chromosomes[chrom])
+            for chrom in [*PRIMARY_CHROMS, *sorted(chromosomes.keys() - set(PRIMARY_CHROMS))]
+            if chrom in chromosomes
+        },
+    )

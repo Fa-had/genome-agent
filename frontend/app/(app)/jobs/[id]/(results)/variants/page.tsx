@@ -1,40 +1,63 @@
 "use client";
 
-import { useParams, useSearchParams } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
 
 import { ClinvarPill } from "@/components/job/clinvar-pill";
+import { useJob } from "@/components/job/job-context";
 import { SourceChip } from "@/components/job/source-chip";
 import { Button, LinkButton } from "@/components/ui/button";
 import { Banner } from "@/components/ui/banner";
-import { Card, PreviewNote } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Checkbox, Field, Input, Select } from "@/components/ui/field";
 import { Pill } from "@/components/ui/pill";
-import { VARIANTS, type Variant } from "@/lib/mock/results";
+import { Spinner } from "@/components/ui/spinner";
+import { api, unwrap } from "@/lib/api/client";
+import { describeError } from "@/lib/api/errors";
+import type { components, paths } from "@/lib/api/types";
+import { useQuery } from "@/lib/use-query";
+import { annotationLabel, CLINVAR_FILTERS, clinvarLabel, consequenceTerms } from "@/lib/variant-display";
 import { cn } from "@/lib/utils";
 import { visibleVariant } from "@/lib/variant-selection";
 
-function Drawer({ v, jobId }: { v: Variant; jobId: string }) {
+type Variant = components["schemas"]["Variant"];
+type VariantPage = components["schemas"]["VariantPage"];
+type VariantQuery = NonNullable<paths["/api/jobs/{job_id}/variants"]["get"]["parameters"]["query"]>;
+const PAGE_SIZE = 25;
+const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+function position(v: Variant) {
+  return `chr${v.chrom}:${v.pos} ${v.ref}>${v.alt}`;
+}
+
+function VariantClinvar({ v }: { v: Variant }) {
+  return <ClinvarPill value={v.clinvar_sig} accession={v.clinvar_id} review={v.clinvar_review} />;
+}
+
+function Drawer({ v, jobId, showChat }: { v: Variant; jobId: string; showChat: boolean }) {
+  const flags = Array.isArray(v.flags) ? v.flags.filter((flag) => typeof flag === "string") : [];
+  const breakdown = Object.entries(v.score_breakdown ?? {}).filter(([, points]) => typeof points === "number");
   return (
     <aside
-      aria-label={`Details for ${v.gene}`}
+      aria-label={`Details for ${v.gene || position(v)}`}
       className="overflow-hidden rounded-xl border border-slate-200 bg-white lg:sticky lg:top-4"
     >
       <div className="flex items-start justify-between gap-3 p-5">
         <div>
-          <h2 className="m-0 text-[22px] font-bold">{v.gene}</h2>
+          <h2 className="m-0 text-[22px] font-bold">{v.gene ?? "Variant details"}</h2>
           <p className="m-0 mt-1 font-mono text-xs text-slate-600">
-            {v.position} · {v.rsid}
+            {position(v)}{v.hgvs && ` · ${v.hgvs}`}
           </p>
+          {v.clinvar_id && <SourceChip id={v.clinvar_id.replace(/^VCV(?=\d)/, "VCV:")} />}
         </div>
-        <ClinvarPill value={v.clinvar} stars={v.stars} />
+        <VariantClinvar v={v} />
       </div>
       <div className="grid grid-cols-4 gap-2 px-5 pb-5">
         {[
-          ["Effect", v.consequence],
-          ["gnomAD AF", String(v.af ?? "—")],
-          ["CADD", String(v.cadd)],
-          ["SIFT / PolyPhen", v.sift],
+          ["Effect", v.consequence ? annotationLabel(v.consequence) : "—"],
+          ["gnomAD AF", String(v.gnomad_af ?? "—")],
+          ["CADD", String(v.cadd ?? "—")],
+          ["SIFT / PolyPhen", `${v.sift ?? "—"} / ${v.polyphen ?? "—"}`],
         ].map(([k, val]) => (
           <div key={k} className="rounded-lg bg-slate-50 p-2.5">
             <p className="m-0 text-[10px] font-medium text-slate-600">{k}</p>
@@ -44,24 +67,24 @@ function Drawer({ v, jobId }: { v: Variant; jobId: string }) {
       </div>
 
       <section className="border-t border-slate-200 p-5">
-        <h3 className="m-0 mb-3 text-[15px] font-semibold">Why this score</h3>
+        <h3 className="m-0 mb-3 text-[15px] font-semibold">Research priority score</h3>
         <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-[13px]">
-          {v.breakdown.map((b) => (
-            <li key={b.label} className="flex justify-between">
-              <span className="text-slate-700">{b.label}</span>
+          {breakdown.map(([label, points]) => (
+            <li key={label} className="flex justify-between">
+              <span className="text-slate-700">{annotationLabel(label)}</span>
               <span className="font-mono font-semibold text-teal-700">
-                +{b.points}
+                {String(points)}
               </span>
             </li>
           ))}
           <li className="mt-1 flex justify-between border-t border-slate-200 pt-1.5 font-semibold">
-            <span>Research priority score</span>
-            <span className="font-mono">{v.score}</span>
+            <span>Score</span>
+            <span className="font-mono">{v.priority_score ?? "Pending"}</span>
           </li>
         </ul>
-        {v.flags.length > 0 && (
+        {flags.length > 0 && (
           <div className="mt-3 flex flex-wrap gap-1.5">
-            {v.flags.map((f) => (
+            {flags.map((f) => (
               <Pill key={f} tone="amber">
                 {f}
               </Pill>
@@ -70,103 +93,104 @@ function Drawer({ v, jobId }: { v: Variant; jobId: string }) {
         )}
       </section>
 
-      <section className="border-t border-slate-200 p-5">
-        <h3 className="m-0 mb-3 text-[15px] font-semibold">Explanation</h3>
-        {v.explanation.length === 0 && (
-          <p className="m-0 text-[13px] text-slate-600">No explanation is available for this variant.</p>
-        )}
-        <div className="flex flex-col gap-2.5">
-          {v.explanation.map((c, i) => (
-            <p key={i} className="m-0 text-sm leading-relaxed">
-              {c.text}{" "}
-              {c.sources.map((s) => (
-                <SourceChip key={s} id={s} />
-              ))}
-            </p>
-          ))}
-        </div>
-      </section>
-
-      <section className="border-t border-slate-200 p-5">
-        <h3 className="m-0 mb-3 text-[15px] font-semibold">Papers</h3>
-        {v.paperList.length === 0 && (
-          <p className="m-0 text-[13px] text-slate-600">
-            No papers found for this variant.
-          </p>
-        )}
-        <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
-          {v.paperList.map((p) => (
-            <li key={p.source} className="flex gap-3 text-[13px]">
-              <span className="w-9 flex-none font-mono font-bold text-teal-700">
-                {p.score.toFixed(2)}
-              </span>
-              <span>
-                <span className="block">{p.title}</span>
-                <SourceChip id={p.source} />{" "}
-                <span className="text-xs text-slate-600">{p.year}</span>
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
-
       <div className="border-t border-slate-200 p-5">
         <div className="mb-3 rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center">
           <p className="m-0 text-xs font-semibold">IGV.js viewer</p>
           <p className="m-0 mt-1 font-mono text-[11px] text-slate-600">
-            {v.region}
+            {position(v)}
           </p>
         </div>
-        <LinkButton
+        {showChat && <LinkButton
           href={`/jobs/${jobId}/chat`}
           variant="outline-teal"
           className="w-full"
         >
           Ask about this variant →
-        </LinkButton>
+        </LinkButton>}
       </div>
     </aside>
   );
 }
 
 export default function VariantsPage() {
-  const { id } = useParams<{ id: string }>();
+  const job = useJob();
+  const id = job.id;
   const [gene, setGene] = useState("");
-  const [consequence, setConsequence] = useState("all");
-  const [maxAf, setMaxAf] = useState("0.01");
-  const [clinvar, setClinvar] = useState("all");
-  const [shortOnly, setShortOnly] = useState(true);
+  const [consequence, setConsequence] = useState("");
+  const [maxAf, setMaxAf] = useState("");
+  const [clinvar, setClinvar] = useState("");
+  const [shortOnly, setShortOnly] = useState(false);
+  const [sort, setSort] = useState<"rank" | "position" | "score" | "gene" | "af">("rank");
+  const [page, setPage] = useState(1);
+  const [retry, setRetry] = useState(0);
+  const [selected, setSelected] = useState<string | null>();
   const fromUrl = useSearchParams().get("variant");
-  const [selected, setSelected] = useState<string | null>(null);
+  const linkedId = selected === undefined && fromUrl && UUID.test(fromUrl) ? fromUrl : undefined;
+  const af = maxAf.trim() === "" ? undefined : Number(maxAf);
+  const invalidAf = af !== undefined && (!Number.isFinite(af) || af < 0 || af > 1);
+  const query = useMemo<VariantQuery>(() => ({
+    gene: gene.trim() || undefined,
+    consequence: consequence || undefined,
+    max_af: af,
+    clinvar_sig: clinvar || undefined,
+    shortlisted: shortOnly,
+    sort,
+    order: sort === "score" ? "desc" : "asc",
+    page,
+    page_size: PAGE_SIZE,
+  }), [af, clinvar, consequence, gene, page, shortOnly, sort]);
+  const key = JSON.stringify([id, job.step, query, retry]);
+  const [result, setResult] = useState<{ key: string; data?: VariantPage; error?: string }>();
 
-  const rows = useMemo(() => {
-    const af = maxAf === "" ? Infinity : Number(maxAf);
-    return VARIANTS.filter(
-      (v) =>
-        (!gene || v.gene.toLowerCase().includes(gene.toLowerCase())) &&
-        (consequence === "all" || v.consequence === consequence) &&
-        (v.af === null || v.af <= af) &&
-        (clinvar === "all" || v.clinvar === clinvar) &&
-        (!shortOnly || v.score >= 7),
-    );
-  }, [gene, consequence, maxAf, clinvar, shortOnly]);
+  useEffect(() => {
+    if (invalidAf) return;
+    const request = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const data = unwrap(await api.GET("/api/jobs/{job_id}/variants", {
+          params: { path: { job_id: id }, query },
+          signal: request.signal,
+        }));
+        if (!request.signal.aborted) setResult({ key, data });
+      } catch (error) {
+        if (!request.signal.aborted) setResult({ key, error: describeError(error) });
+      }
+    }, 150);
+    return () => {
+      clearTimeout(timer);
+      request.abort();
+    };
+  }, [id, invalidAf, key, query]);
 
-  const current = visibleVariant(rows, selected ?? fromUrl);
+  const { data: stats } = useQuery(async () => unwrap(await api.GET("/api/jobs/{job_id}/stats", {
+    params: { path: { job_id: id } },
+  })), [id]);
+  const { data: linked } = useQuery(async () => unwrap(await api.GET("/api/jobs/{job_id}/variants/{variant_id}", {
+    params: { path: { job_id: id, variant_id: linkedId! } },
+  })), [id, linkedId], { enabled: !!linkedId });
+  const response = result?.key === key && !invalidAf ? result : undefined;
+  const rows = response?.data?.items ?? [];
+  const current = linkedId && linked?.id === linkedId ? linked : visibleVariant(rows, selected ?? linkedId ?? null);
+  const total = response?.data?.total;
+  const pageCount = Math.max(1, Math.ceil((total ?? result?.data?.total ?? 0) / PAGE_SIZE));
+  const terms = consequenceTerms(Object.keys(stats?.by_consequence ?? {}));
+
+  function changeFilter() {
+    setPage(1);
+    setSelected(null);
+  }
 
   function resetFilters() {
     setGene("");
-    setConsequence("all");
-    setMaxAf("0.01");
-    setClinvar("all");
-    setShortOnly(true);
-    setSelected(null);
+    setConsequence("");
+    setMaxAf("");
+    setClinvar("");
+    setShortOnly(false);
+    changeFilter();
   }
 
   return (
     <main className="mx-auto w-full max-w-352 px-8 py-8">
-      <Banner tone="info" className="mb-5">
-        Preview: this table uses sample data until the variants API is built.
-      </Banner>
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
         <div>
           <Card className="mb-0 overflow-hidden">
@@ -175,19 +199,20 @@ export default function VariantsPage() {
                 <Input
                   id="gene"
                   placeholder="e.g. BRCA1"
+                  maxLength={100}
                   value={gene}
-                  onChange={(e) => setGene(e.target.value)}
+                  onChange={(e) => { setGene(e.target.value); changeFilter(); }}
                 />
               </Field>
               <Field label="Consequence" htmlFor="cons" className="w-40">
                 <Select
                   id="cons"
                   value={consequence}
-                  onChange={(e) => setConsequence(e.target.value)}
+                  onChange={(e) => { setConsequence(e.target.value); changeFilter(); }}
                 >
-                  <option value="all">All</option>
-                  {[...new Set(VARIANTS.map((v) => v.consequence))].map((c) => (
-                    <option key={c}>{c}</option>
+                  <option value="">All</option>
+                  {terms.map((c) => (
+                    <option key={c} value={c}>{annotationLabel(c)}</option>
                   ))}
                 </Select>
               </Field>
@@ -195,24 +220,22 @@ export default function VariantsPage() {
                 <Input
                   id="af"
                   inputMode="decimal"
+                  placeholder="Any"
+                  aria-invalid={invalidAf}
+                  aria-describedby={invalidAf ? "af-error" : undefined}
                   value={maxAf}
-                  onChange={(e) => setMaxAf(e.target.value)}
+                  onChange={(e) => { setMaxAf(e.target.value); changeFilter(); }}
                 />
               </Field>
               <Field label="ClinVar" htmlFor="cv" className="w-44">
                 <Select
                   id="cv"
                   value={clinvar}
-                  onChange={(e) => setClinvar(e.target.value)}
+                  onChange={(e) => { setClinvar(e.target.value); changeFilter(); }}
                 >
-                  <option value="all">All</option>
-                  {[
-                    "Pathogenic",
-                    "Likely pathogenic",
-                    "Uncertain (VUS)",
-                    "Not in ClinVar",
-                  ].map((c) => (
-                    <option key={c}>{c}</option>
+                  <option value="">All</option>
+                  {CLINVAR_FILTERS.map((c) => (
+                    <option key={c} value={c}>{clinvarLabel(c, null)}</option>
                   ))}
                 </Select>
               </Field>
@@ -220,24 +243,45 @@ export default function VariantsPage() {
                 id="short"
                 className="min-h-11 items-center"
                 checked={shortOnly}
-                onChange={(e) => setShortOnly(e.target.checked)}
+                onChange={(e) => { setShortOnly(e.target.checked); changeFilter(); }}
                 label="Shortlist only"
               />
+              <Field label="Sort by" htmlFor="sort" className="w-36">
+                <Select id="sort" value={sort} onChange={(e) => {
+                  const value = e.target.value;
+                  if (value === "rank" || value === "position" || value === "score" || value === "gene" || value === "af") {
+                    setSort(value);
+                    changeFilter();
+                  }
+                }}>
+                  <option value="rank">Rank</option>
+                  <option value="position">Position</option>
+                  <option value="score">Research priority score</option>
+                  <option value="gene">Gene</option>
+                  <option value="af">gnomAD AF</option>
+                </Select>
+              </Field>
               <span className="ml-auto text-[13px] text-slate-600" role="status">
-                {rows.length} of {VARIANTS.length} sample variants
+                {total !== undefined && `${total} variants`}
               </span>
             </div>
-            <div className="overflow-x-auto">
+            {invalidAf && <p id="af-error" className="mx-5 text-sm text-red-700">Enter an allele frequency between 0 and 1.</p>}
+            {response?.error && (
+              <Banner tone="error" className="mx-5 mb-4">
+                {response.error} <Button size="sm" variant="outline" onClick={() => setRetry(retry + 1)}>Retry</Button>
+              </Banner>
+            )}
+            {!response && !invalidAf && <div className="px-5 pb-5"><Spinner label="Loading variants" /></div>}
+            {response?.data && <div className="overflow-x-auto">
               <table className="w-full min-w-160 border-collapse text-left">
                 <thead>
                   <tr className="border-y border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-600">
-                    <th className="px-5 py-3">Score</th>
+                    <th className="px-5 py-3">Research priority score</th>
                     <th className="px-3 py-3">Variant</th>
                     <th className="px-3 py-3">Gene</th>
                     <th className="px-3 py-3">Consequence</th>
                     <th className="px-3 py-3">gnomAD AF</th>
                     <th className="px-3 py-3">ClinVar</th>
-                    <th className="px-3 py-3">Papers</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -252,7 +296,7 @@ export default function VariantsPage() {
                       )}
                     >
                       <td className="px-5 py-3.5 text-sm font-bold text-teal-700">
-                        {v.score}
+                        {v.priority_score ?? "—"}
                       </td>
                       <td className="px-3 py-3.5 font-mono text-xs">
                         <button
@@ -261,54 +305,55 @@ export default function VariantsPage() {
                           onClick={() => setSelected(v.id)}
                           aria-pressed={v.id === current?.id}
                         >
-                          {v.position}
+                          {position(v)}
                         </button>
                       </td>
                       <td className="px-3 py-3.5 text-sm font-bold">
-                        {v.gene}
+                        {v.gene ?? "—"}
                       </td>
                       <td className="px-3 py-3.5 text-sm text-slate-700">
-                        {v.consequence}
+                        {v.consequence ? annotationLabel(v.consequence) : "—"}
                       </td>
                       <td className="px-3 py-3.5 font-mono text-xs">
-                        {v.af ?? "—"}
+                        {v.gnomad_af ?? "—"}
                       </td>
                       <td className="px-3 py-3.5">
-                        <ClinvarPill value={v.clinvar} stars={v.stars} />
-                      </td>
-                      <td className="px-3 py-3.5 text-sm text-slate-700">
-                        {v.papers}
+                        <VariantClinvar v={v} />
                       </td>
                     </tr>
                   ))}
                   {rows.length === 0 && (
                     <tr>
                       <td
-                        colSpan={7}
+                        colSpan={6}
                         className="px-5 py-10 text-center text-sm text-slate-600"
                       >
                         <p className="m-0 font-semibold text-slate-900">No variants match these filters</p>
-                        <p className="mb-4 mt-2">Try a higher Max AF or switch off Shortlist only.</p>
+                        <p className="mb-4 mt-2">Adjust a filter or reset the filters to see more variants.</p>
                         <Button size="sm" variant="outline" onClick={resetFilters}>Reset filters</Button>
                       </td>
                     </tr>
                   )}
                 </tbody>
               </table>
-            </div>
-            <div className="border-t border-slate-200 px-5 py-3">
-              <PreviewNote />
-            </div>
+            </div>}
+            {pageCount > 1 && (
+              <nav aria-label="Variants pagination" className="flex items-center justify-between gap-3 border-t border-slate-200 px-5 py-3">
+                <Button size="sm" variant="outline" disabled={!response?.data || page <= 1} onClick={() => { setPage(page - 1); setSelected(null); }}>Previous</Button>
+                <span className="text-sm text-slate-600">Page {page} of {pageCount}</span>
+                <Button size="sm" variant="outline" disabled={!response?.data || page >= pageCount} onClick={() => { setPage(page + 1); setSelected(null); }}>Next</Button>
+              </nav>
+            )}
           </Card>
         </div>
         {current ? (
-          <Drawer v={current} jobId={id} />
+          <Drawer v={current} jobId={id} showChat={job.state === "done"} />
         ) : (
           <aside aria-label="Variant details">
             <Card className="p-5">
               <h2 className="m-0 text-[17px] font-semibold">Variant details</h2>
               <p className="mb-0 mt-2 text-sm text-slate-600">
-                Change the filters to see variant details.
+                {response?.data ? "Change the filters to see variant details." : "Variant details appear when variants load."}
               </p>
             </Card>
           </aside>
