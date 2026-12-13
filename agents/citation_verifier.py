@@ -1,7 +1,7 @@
 """Citation verifier (T-25): deterministic checks only, no LLM calls, no database.
 
 A claim is verified only if all of this is true:
-  1. every source ID is in the evidence set
+  1. every source ID is in the evidence set, also an ID written inside the sentence
   2. what it says about a cited ``VCV:`` record matches the stored ClinVar record
   3. it overlaps with the saved abstract of every cited ``PMID:``
 When something cannot be checked the claim is rejected. Rejected claims never reach the report.
@@ -13,12 +13,16 @@ opposite can still pass check 3.
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable, Mapping
+from collections.abc import Awaitable, Callable, Iterable, Mapping
+from dataclasses import dataclass, field
 from typing import Any
 
 from agents.state import Claim
 
 MIN_SHARED_WORDS = 2
+
+# An ID in the prose, e.g. "see PMID: 1001". The report shows the prose, so it counts as a citation.
+_INLINE_ID = re.compile(r"\b(PMID|PMCID|VCV)[\s:]*(?:PMC)?(\d+)", re.IGNORECASE)
 
 # Longest names first: "likely pathogenic" must not also count as "pathogenic".
 _SIGNIFICANCE = (
@@ -75,6 +79,23 @@ _COMMON_WORD_LIST = """
 _COMMON_WORDS = frozenset(_COMMON_WORD_LIST.split())
 
 
+@dataclass(frozen=True)
+class Evidence:
+    """All sources that the claims about one variant may cite."""
+
+    clinvar: list[Any] = field(default_factory=list)
+    papers: list[Mapping[str, Any]] = field(default_factory=list)
+    gene: str | None = None
+    hgvs: str | None = None
+
+    @property
+    def source_ids(self) -> set[str]:
+        numbers = _clinvar_by_number(self.clinvar)
+        return {f"VCV:{int(number):09d}" for number in numbers} | {
+            f"PMID:{paper['pmid']}" for paper in self.papers
+        }
+
+
 def _field(record: Any, name: str) -> str:
     """Read one field of a ClinvarRecord or a database row; a missing value becomes ""."""
     value = record.get(name) if isinstance(record, Mapping) else getattr(record, name, None)
@@ -93,6 +114,10 @@ def _vcv_number(value: object) -> str | None:
 def _clinvar_by_number(records: Iterable[Any]) -> dict[str, Any]:
     numbered = ((_vcv_number(_field(record, "variation_id")), record) for record in records)
     return {number: record for number, record in numbered if number is not None}
+
+
+def _inline_ids(text: str) -> set[tuple[str, int]]:
+    return {(kind.upper(), int(number)) for kind, number in _INLINE_ID.findall(text)}
 
 
 def _term_pattern(term: str) -> re.Pattern:
@@ -239,10 +264,13 @@ def verify(
     ``abstract``.
     """
     evidence = set(evidence_ids)
+    known_ids = _inline_ids(" ".join(evidence))
     clinvar = _clinvar_by_number(clinvar_records)
     abstracts = {f"PMID:{paper['pmid']}": paper["abstract"] or "" for paper in papers}
 
     def reject_reason(claim: Claim) -> str | None:
+        for kind, number in sorted(_inline_ids(claim.sentence) - known_ids):
+            return f"{kind} {number} in the sentence is not in the evidence set"
         for source_id in claim.source_ids:
             if source_id not in evidence:
                 return f"{source_id} is not in the evidence set"
@@ -268,3 +296,40 @@ def verify(
             claim.model_copy(update={"verified": reason is None, "reject_reason": reason})
         )
     return checked
+
+
+def verify_evidence(claims: Iterable[Claim], evidence: Evidence) -> list[Claim]:
+    """``verify`` for claims about the variant that ``evidence`` belongs to."""
+    return verify(
+        claims,
+        evidence.source_ids,
+        evidence.clinvar,
+        evidence.papers,
+        gene=evidence.gene,
+        hgvs=evidence.hgvs,
+    )
+
+
+async def verify_with_retry(
+    generate: Callable[[list[Claim]], Awaitable[list[Claim]]],
+    evidence: Evidence,
+    max_retries: int = 2,
+) -> list[Claim]:
+    """Return only verified claims, giving ``generate`` up to ``max_retries`` more chances.
+
+    ``generate(feedback)`` writes claims. ``feedback`` is empty in the first call; in a retry it
+    holds the claims that just failed, each with its ``reject_reason``. Claims that passed are
+    kept and not asked for again. An empty answer ends the loop, so ``generate`` can return []
+    to refuse a retry.
+    """
+    kept: dict[str, Claim] = {}  # by sentence: a retry may repeat a claim that already passed
+    feedback: list[Claim] = []
+    for _ in range(1 + max_retries):
+        checked = verify_evidence(await generate(feedback), evidence)
+        for claim in checked:
+            if claim.verified:
+                kept.setdefault(claim.sentence, claim)
+        feedback = [claim for claim in checked if not claim.verified]
+        if not feedback:
+            break
+    return list(kept.values())

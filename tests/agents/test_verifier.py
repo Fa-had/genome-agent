@@ -1,11 +1,12 @@
 """Citation verifier (T-25). Must-always-pass: no claim citing outside the evidence set survives."""
 
+import asyncio
 import json
 from pathlib import Path
 
 import pytest
 
-from agents.citation_verifier import verify
+from agents.citation_verifier import Evidence, verify, verify_with_retry
 from agents.state import Claim
 from bio.clinvar import ClinvarRecord
 
@@ -192,3 +193,61 @@ def test_input_not_mutated():
     claim = _claim("PMID:1001")
     assert _verify(claim)[0].verified
     assert claim.verified is False
+
+
+@pytest.mark.parametrize("text", ["PMID:9999", "pmid 9999", "PMCID: PMC1", "VCV000099999"])
+def test_unknown_id_inside_the_sentence_rejected(text):
+    (result,) = _verify(_claim("PMID:1001", sentence=f"{SENTENCE[:-1]} ({text})."))
+    assert not result.verified and "in the sentence" in result.reject_reason
+
+
+def test_known_id_inside_the_sentence_passes():
+    claim = _claim("PMID:1001", sentence=f"{SENTENCE[:-1]} (PMID 1001, VCV000012345).")
+    assert _verify(claim)[0].verified
+
+
+RETRY_EVIDENCE = Evidence(clinvar=CLINVAR, papers=PAPERS, gene="GENE1", hgvs="c.1A>G")
+GOOD = _claim("PMID:1001")
+WRONG = _claim("VCV:000012345", sentence="GENE1 change is Benign.")
+FIXED = _claim("VCV:000012345", sentence="GENE1 change is Pathogenic.")
+
+
+def _retry(*answers, **kwargs):
+    """Run verify_with_retry on canned answers. Returns the kept sentences and the feedback."""
+    feedback, left = [], list(answers)
+
+    async def generate(rejected):
+        feedback.append([(claim.sentence, claim.reject_reason) for claim in rejected])
+        return left.pop(0)
+
+    claims = asyncio.run(verify_with_retry(generate, RETRY_EVIDENCE, **kwargs))
+    assert all(claim.verified for claim in claims)
+    return [claim.sentence for claim in claims], feedback
+
+
+def test_evidence_source_ids():
+    assert RETRY_EVIDENCE.source_ids == {"VCV:000012345", "PMID:1001", "PMID:2002"}
+    assert Evidence().source_ids == set()
+
+
+def test_no_retry_when_all_claims_pass():
+    assert _retry([GOOD]) == ([GOOD.sentence], [[]])
+
+
+def test_retry_gets_only_the_failed_claims_and_their_reasons():
+    kept, feedback = _retry([GOOD, WRONG], [GOOD, FIXED])  # the repeated claim is kept once
+    assert kept == [GOOD.sentence, FIXED.sentence]
+    assert feedback[0] == []
+    [(sentence, reason)] = feedback[1]
+    assert sentence == WRONG.sentence and "significance does not match" in reason
+
+
+def test_at_most_two_retries_then_the_failed_claims_are_dropped():
+    kept, feedback = _retry([GOOD, WRONG], [WRONG], [WRONG])
+    assert kept == [GOOD.sentence] and len(feedback) == 3
+
+
+def test_max_retries_zero_and_refused_retry():
+    assert _retry([GOOD, WRONG], max_retries=0)[0] == [GOOD.sentence]
+    kept, feedback = _retry([GOOD, WRONG], [])
+    assert kept == [GOOD.sentence] and len(feedback) == 2

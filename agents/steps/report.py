@@ -1,7 +1,8 @@
 """Placeholder report (Gate 1). FR-10 replaces it with the real Markdown + PDF report."""
+import re
 import uuid
 
-from agents.state import PipelineState
+from agents.state import Claim, PipelineState
 
 DISCLAIMER = "Research use only. Not a diagnostic tool. Use public or anonymised data only."
 
@@ -14,7 +15,28 @@ _REASONS = {
 }
 
 
-def dummy_report_markdown(state: PipelineState, filename: str) -> str:
+def _plain(text: str) -> str:
+    """LLM text as one line of plain Markdown: no links, images, HTML or code."""
+    return re.sub(r"([\\`\[\]<])", r"\\\1", " ".join(text.split()))
+
+
+def _findings(claims: list[Claim]) -> list[str]:
+    """One list of cited sentences per variant. Unverified claims are never shown."""
+    by_variant: dict[str, list[Claim]] = {}
+    for claim in claims:
+        if claim.verified:
+            by_variant.setdefault(claim.variant_key or "?", []).append(claim)
+    lines = ["", "## AI findings", ""]
+    if not by_variant:
+        return [*lines, "No finding passed the citation check."]
+    lines.append("Written by an AI model. Each citation was checked automatically, not by an expert.")
+    for key, items in by_variant.items():
+        lines += ["", f"### `{key}`", ""]
+        lines += [f"- {_plain(item.sentence)} ({', '.join(item.source_ids)})" for item in items]
+    return lines
+
+
+def dummy_report_markdown(state: PipelineState, filename: str, claims: list[Claim]) -> str:
     q = state.qc
     build = f"{state.build} (assumed: the data could not tell)" if state.build_assumed else (
         f"{state.build} ({state.build_method}, {state.build_confidence} confidence)"
@@ -25,8 +47,8 @@ def dummy_report_markdown(state: PipelineState, filename: str) -> str:
         f"> {DISCLAIMER}",
         "",
         (
-            "This placeholder shows what the early pipeline did. Annotation, ranking, literature "
-            "search and AI explanations come in later steps."
+            "This placeholder shows what the early pipeline did. The real ranking and the PDF "
+            "report come in later steps."
         ),
         "",
         "## File",
@@ -51,6 +73,7 @@ def dummy_report_markdown(state: PipelineState, filename: str) -> str:
     if state.shortlist:
         lines += ["", "## Shortlist (placeholder order: highest QUAL first)", ""]
         lines += [f"{i}. `{key}`" for i, key in enumerate(state.shortlist, 1)]
+    lines += _findings(claims)
     return "\n".join(lines) + "\n"
 
 
