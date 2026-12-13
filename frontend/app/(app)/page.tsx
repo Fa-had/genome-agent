@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
+import { DeleteJobButton } from "@/components/job/delete-job-button";
 import { StatusPill } from "@/components/job/status-pill";
 import { Button, LinkButton } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -16,6 +17,7 @@ import { api, unwrap, type Job } from "@/lib/api/client";
 import { describeError } from "@/lib/api/errors";
 import { useJobs } from "@/lib/api/hooks";
 import { formatNumber, formatWhen } from "@/lib/format";
+import { withoutDeleted } from "@/lib/job-delete";
 
 function useRunDemo() {
   const router = useRouter();
@@ -46,7 +48,13 @@ function rowAction(job: Job) {
 }
 
 export default function DashboardPage() {
-  const { data: jobs, error, loading } = useJobs();
+  const { data, error, loading } = useJobs();
+  // Kept here instead of reloading: a poll that started before the delete could bring the row back.
+  const [deletedIds, setDeletedIds] = useState<ReadonlySet<string>>(new Set());
+  const jobs = useMemo(
+    () => data && withoutDeleted(data, deletedIds),
+    [data, deletedIds],
+  );
   const demo = useRunDemo();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
@@ -200,13 +208,21 @@ export default function DashboardPage() {
                       {formatWhen(j.created_at)}
                     </td>
                     <td className="px-6 py-4 text-right">
-                      <LinkButton
-                        href={action.href}
-                        variant="outline"
-                        size="sm"
-                      >
-                        {action.label}
-                      </LinkButton>
+                      <div className="flex justify-end gap-2">
+                        <LinkButton
+                          href={action.href}
+                          variant="outline"
+                          size="sm"
+                        >
+                          {action.label}
+                        </LinkButton>
+                        <DeleteJobButton
+                          job={j}
+                          onDeleted={(id) =>
+                            setDeletedIds((prev) => new Set(prev).add(id))
+                          }
+                        />
+                      </div>
                     </td>
                   </tr>
                 );
