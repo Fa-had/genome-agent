@@ -1,3 +1,4 @@
+import datetime as dt
 import uuid
 from collections import Counter
 from typing import Annotated, Literal
@@ -63,8 +64,31 @@ class ResearchResult(BaseModel):
     disclaimer: Literal["Research use only"] = "Research use only"
 
 
+class VerifiedClaim(BaseModel):
+    id: uuid.UUID
+    variant_id: uuid.UUID | None
+    sentence: str
+    source_ids: list[str]
+    created_at: dt.datetime
+
+
+class ClaimList(ResearchResult):
+    items: list[VerifiedClaim]
+
+
+class VariantPaper(BaseModel):
+    pmid: str
+    title: str | None
+    journal: str | None
+    year: int | None
+    url: str | None
+    score: float | None
+    summary: str | None
+
+
 class VariantDetail(Variant, ResearchResult):
-    pass
+    papers: list[VariantPaper]
+    claims: list[VerifiedClaim]
 
 
 class VariantPage(ResearchResult):
@@ -122,12 +146,35 @@ def list_variants(job: OwnedJob, db: Database, query: Annotated[VariantQuery, Qu
     return VariantPage(items=items, page=query.page, page_size=query.page_size, total=total)
 
 
+def _verified_claims(db: Database, job_id: uuid.UUID, variant_id: uuid.UUID | None = None):
+    """Claims that passed the citation verifier. Rejected ones must never leave the API."""
+    return db.execute(
+        "SELECT id, variant_id, sentence, source_ids, created_at FROM claims "
+        "WHERE job_id = %s AND verified AND (%s::uuid IS NULL OR variant_id = %s) "
+        "ORDER BY created_at, id",
+        (job_id, variant_id, variant_id),
+    ).fetchall()
+
+
+@router.get("/claims", response_model=ClaimList)
+def list_claims(job: OwnedJob, db: Database):
+    """All verified claims of the job, in the order they were written."""
+    return ClaimList(items=_verified_claims(db, job["id"]))
+
+
 @router.get("/variants/{variant_id}", response_model=VariantDetail)
 def get_variant(job: OwnedJob, db: Database, variant_id: uuid.UUID):
+    """One variant with its papers (best match first) and verified claims."""
     row = db.execute(f"SELECT {COLUMNS} {FROM} AND v.id = %s", (job["id"], variant_id)).fetchone()
     if row is None:
         raise ApiError(404, "NOT_FOUND", "Variant not found in this job")
-    return row
+    papers = db.execute(
+        "SELECT p.pmid, p.title, p.journal, p.year, p.url, vp.score, vp.summary "
+        "FROM variant_papers vp JOIN papers p ON p.id = vp.paper_id WHERE vp.variant_id = %s "
+        "ORDER BY vp.score DESC NULLS LAST, p.pmid",
+        (variant_id,),
+    ).fetchall()
+    return {**row, "papers": papers, "claims": _verified_claims(db, job["id"], variant_id)}
 
 
 class ChromosomeCount(BaseModel):
