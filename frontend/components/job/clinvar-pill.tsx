@@ -1,25 +1,30 @@
 import { Pill, type Tone } from "@/components/ui/pill";
-import type { ClinvarClass } from "@/lib/mock/results";
+import { clinvarLabel } from "@/lib/variant-display";
 
-const TONE: Record<ClinvarClass, Tone> = {
-  Pathogenic: "red",
-  "Likely pathogenic": "amber",
-  "Uncertain (VUS)": "amber",
-  "Not in ClinVar": "slate",
-  Benign: "green",
-};
+const TONES = new Map<string, Tone>([
+  ["pathogenic", "red"],
+  ["likely_pathogenic", "amber"],
+  ["uncertain_significance", "amber"],
+  ["uncertain_(vus)", "amber"],
+  ["conflicting_classifications_of_pathogenicity", "amber"],
+  ["likely_benign", "green"],
+  ["benign", "green"],
+]);
 
-export function ClinvarPill({
-  value,
-  stars = 0,
-}: {
-  value: ClinvarClass;
+export function ClinvarPill({ value, accession = null, review, stars = 0 }: {
+  value: string | null;
+  accession?: string | null;
+  review?: string | null;
   stars?: number;
 }) {
+  const key = value?.trim().toLowerCase().replaceAll(" ", "_") ?? "";
+  const tone = TONES.get(key) ?? "slate";
   return (
-    <Pill tone={TONE[value]}>
-      {value}
-      {value === "Pathogenic" && stars > 0 ? ` ${"★".repeat(stars)}` : ""}
-    </Pill>
+    <span title={review?.replaceAll("_", " ")}>
+      <Pill tone={tone}>
+        {clinvarLabel(value, accession)}
+        {key === "pathogenic" && stars > 0 ? ` ${"★".repeat(stars)}` : ""}
+      </Pill>
+    </span>
   );
 }

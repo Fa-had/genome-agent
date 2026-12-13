@@ -9,6 +9,7 @@ from psycopg.types.json import Jsonb
 
 from bio.keys import myvariant_id
 from tools import myvariant, vep
+from worker.http_cache import cached_call
 
 log = logging.getLogger(__name__)
 
@@ -88,9 +89,9 @@ def _vep(hit, alt):
     }
 
 
-def _fetch(provider, ids, build):
+def _fetch(store, provider, ids, build):
     try:
-        return provider.annotate(ids, build)
+        return cached_call(store, provider, ids, build)
     except (OSError, ValueError) as exc:
         # HTTP exceptions can contain variant identifiers. Keep logs provider-level.
         log.warning("%s annotation request failed (%s)", provider.__name__, type(exc).__name__)
@@ -101,11 +102,11 @@ def _has_gene_and_consequence(values):
     return bool(values.get("gene") and values.get("consequence"))
 
 
-def _annotate_batch(rows, build):
+def _annotate_batch(store, rows, build):
     my_ids = {
         row["id"]: myvariant_id(row["chrom"], row["pos"], row["ref"], row["alt"]) for row in rows
     }
-    primary = _fetch(myvariant, list(dict.fromkeys(my_ids.values())), build)
+    primary = _fetch(store, myvariant, list(dict.fromkeys(my_ids.values())), build)
     parsed = {key: _myvariant(hit) for key, hit in primary.items()}
     fallback_ids = {}
     for row in rows:
@@ -115,7 +116,7 @@ def _annotate_batch(rows, build):
             fallback_ids[ident] = f"{row['chrom']} {row['pos']} . {row['ref']} {row['alt']} . . ."
     fallback = {}
     for batch in batched(fallback_ids.values(), vep.BATCH_SIZE):
-        fallback.update(_fetch(vep, list(batch), build))
+        fallback.update(_fetch(store, vep, list(batch), build))
 
     for row in rows:
         ident = row["id"]
@@ -160,7 +161,7 @@ def annotate_job(
     results = [
         result
         for batch in batched(eligible, myvariant.BATCH_SIZE)
-        for result in _annotate_batch(batch, build)
+        for result in _annotate_batch(store, batch, build)
     ]
     if results:
         with store.connect() as conn, conn.transaction(), conn.cursor() as cursor:
