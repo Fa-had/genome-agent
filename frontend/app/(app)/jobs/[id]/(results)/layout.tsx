@@ -12,6 +12,7 @@ import { buttonClass } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { api, unwrap } from "@/lib/api/client";
 import { formatDuration, formatNumber } from "@/lib/format";
+import { ANNOTATION_STEPS_DONE } from "@/lib/pipeline";
 import { useQuery } from "@/lib/use-query";
 import { cn } from "@/lib/utils";
 
@@ -30,6 +31,7 @@ export default function ResultsLayout({
   const { id } = useParams<{ id: string }>();
   const pathname = usePathname();
   const router = useRouter();
+  const variantsTab = pathname === `/jobs/${id}/variants`;
   const [retrying, setRetrying] = useState(false);
   const { data: job, error, reload } = useQuery(
     async () =>
@@ -38,12 +40,16 @@ export default function ResultsLayout({
           params: { path: { job_id: id } },
         }),
       ),
-    [id],
+    [id, variantsTab],
+    { pollWhile: ({ state }) => variantsTab && (state === "queued" || state === "running") },
   );
 
+  const variantsReady = variantsTab && job?.state === "running" &&
+    job.steps_done >= ANNOTATION_STEPS_DONE;
+  const waitingForAnnotation = variantsTab && (job?.state === "queued" || job?.state === "running");
   useEffect(() => {
-    if (job && job.state !== "done") router.replace(`/jobs/${id}`); // results exist only for finished jobs
-  }, [job, id, router]);
+    if (job && job.state !== "done" && !waitingForAnnotation) router.replace(`/jobs/${id}`);
+  }, [job, id, router, waitingForAnnotation]);
 
   async function retry() {
     setRetrying(true);
@@ -62,12 +68,11 @@ export default function ResultsLayout({
       />
     );
   }
-  if (!job || job.state !== "done" || retrying) {
-    const variantsTab = pathname === `/jobs/${id}/variants`;
+  if (!job || (job.state !== "done" && !variantsReady) || retrying) {
     const summaryTab = pathname === `/jobs/${id}/summary`;
     return (
       <main className="mx-auto w-full max-w-336 px-8 py-10" aria-busy="true">
-        <Spinner label={variantsTab ? "Loading variants" : "Loading results"} />
+        <Spinner label={waitingForAnnotation ? "Waiting for annotation" : variantsTab ? "Loading variants" : "Loading results"} />
         {(variantsTab || summaryTab) && (
           <div
             aria-hidden="true"
@@ -94,7 +99,7 @@ export default function ResultsLayout({
     job.n_passed_qc != null
       ? `${formatNumber(job.n_passed_qc)} variants passed QC`
       : null,
-    took ? `Done in ${took}` : null,
+    job.state === "running" ? "Analysis in progress" : took ? `Done in ${took}` : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -115,16 +120,16 @@ export default function ResultsLayout({
                 {meta}
               </p>
             </div>
-            <a
+            {job.state === "done" ? <a
               href={`/api/jobs/${job.id}/report?format=md`}
               download={`${job.name}.md`}
               className={buttonClass({})}
             >
               <Download className="size-4" aria-hidden /> Download report
-            </a>
+            </a> : <Link href={`/jobs/${id}`}>View progress</Link>}
           </div>
           <nav aria-label="Results" className="mt-5 flex gap-1">
-            {TABS.map((t) => {
+            {TABS.filter((t) => job.state === "done" || t.slug === "variants").map((t) => {
               const href = `/jobs/${id}/${t.slug}`;
               const active = pathname === href;
               return (
