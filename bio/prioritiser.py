@@ -139,15 +139,14 @@ def score_variant(row: Mapping[str, Any]) -> Priority:
     return Priority(sum(breakdown.values()), breakdown, flags)
 
 
+def tie_break_key(row: Mapping[str, Any]) -> tuple[Any, ...]:
+    """Order for equal scores: chrom, pos, ref, alt, so input order never matters."""
+    return tuple(row[field] for field in ("chrom", "pos", "ref", "alt"))
+
+
 def rank_variants(
     rows: Iterable[Mapping[str, Any]],
 ) -> list[tuple[Mapping[str, Any], Priority]]:
-    """Highest score first. Ties break by chrom, pos, ref, alt, so input order never matters."""
+    """Highest score first; ties break by tie_break_key."""
     scored = [(row, score_variant(row)) for row in rows]
-    return sorted(
-        scored,
-        key=lambda item: (
-            -item[1].score,
-            *(item[0][field] for field in ("chrom", "pos", "ref", "alt")),
-        ),
-    )
+    return sorted(scored, key=lambda item: (-item[1].score, *tie_break_key(item[0])))
