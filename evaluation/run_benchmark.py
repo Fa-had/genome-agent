@@ -75,6 +75,11 @@ def render(
             f"consequence {cov['consequence']} of {n_rows}. Missing AF ranks as "
             "rarest in `af_only`; missing CADD ranks last in `cadd_only`."
         ),
+        (
+            "- `cadd_only` is not yet fair: MyVariant gives CADD mostly for coding variants, so "
+            "having a CADD value at all favours them. CADD will be filled via VEP in T-34 "
+            "before the final numbers."
+        ),
         "",
     ]
     return "\n".join(lines)
