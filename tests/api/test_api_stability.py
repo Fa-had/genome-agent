@@ -48,6 +48,13 @@ def test_every_read_route_answers_without_5xx_on_a_finished_job(user, finished_j
         assert _no_5xx(user.get(f"{base}/variants/{v['id']}")).status_code == 200
 
 
+def test_openapi_documents_our_422_shape(client):
+    spec = client.get("/api/openapi.json").json()
+    ref = spec["paths"]["/api/jobs/{job_id}/variants"]["get"]["responses"]["422"]
+    assert ref["content"]["application/json"]["schema"]["$ref"].endswith("/ErrorResponse")
+    assert "HTTPValidationError" not in spec["components"]["schemas"]
+
+
 def test_bad_input_and_other_users_get_documented_error_codes(user, finished_job):
     base = f"/api/jobs/{finished_job}"
     missing = f"/api/jobs/{uuid.uuid4()}"
@@ -57,7 +64,11 @@ def test_bad_input_and_other_users_get_documented_error_codes(user, finished_job
     r = _no_5xx(user.get(f"{base}/variants/{uuid.uuid4()}"))
     assert r.status_code == 404 and r.json()["error"]["code"] == "NOT_FOUND"
     for path in ("/api/jobs/not-a-uuid", f"{base}/variants/not-an-id", f"{base}/variants?page=0"):
-        assert _no_5xx(user.get(path)).status_code == 422, path
+        r = _no_5xx(user.get(path))
+        assert r.status_code == 422 and r.json()["error"]["code"] == "VALIDATION_ERROR", path
+
+    r = user.get(f"{base}/variants?sort=<script>")
+    assert r.json() == {"error": {"code": "VALIDATION_ERROR", "message": "Invalid value for query.sort", "line": None}}
 
     r = user.get(f"{base}/report?format=pdf")  # 501 on purpose until T-27 adds the PDF
     assert r.status_code == 501 and r.json()["error"]["code"] == "NOT_IMPLEMENTED"
