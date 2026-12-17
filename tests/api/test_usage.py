@@ -35,6 +35,26 @@ def test_usage_today_reads_the_llm_client_counter(user, monkeypatch):
     }
 
 
+def test_usage_today_with_no_providers_is_an_empty_list(user, monkeypatch):
+    monkeypatch.setattr(llm, "_providers", lambda: iter([]))
+    r = user.get("/api/usage/today")
+    assert r.status_code == 200
+    assert r.json() == {"providers": []}
+
+
+def test_usage_today_is_503_when_llm_settings_are_invalid(user, monkeypatch):
+    def bad_settings():
+        raise llm.LLMError("LLM_1_BASE_URL must be an HTTPS API base URL")
+        yield  # makes this a generator, like the real _providers
+
+    monkeypatch.setattr(llm, "_providers", bad_settings)
+    r = user.get("/api/usage/today")
+    assert r.status_code == 503
+    error = r.json()["error"]
+    assert error["code"] == "LLM_CONFIG_INVALID"
+    assert "LLM_1_BASE_URL" not in error["message"]
+
+
 def test_usage_today_needs_login(client):
     r = client.get("/api/usage/today")
     assert r.status_code == 401
