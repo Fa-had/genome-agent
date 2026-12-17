@@ -2,7 +2,7 @@ import logging
 
 from fastapi import FastAPI
 
-from app.api import auth, health, jobs, variants
+from app.api import auth, health, jobs, usage, variants
 from app.core.config import settings
 from app.core.errors import install_error_handlers
 from app.core.limits import UploadSizeLimit
@@ -20,4 +20,5 @@ app.add_middleware(UploadSizeLimit, path="/api/jobs/build-check")
 app.include_router(health.router, prefix="/api")
 app.include_router(auth.router, prefix="/api")
 app.include_router(jobs.router, prefix="/api")
+app.include_router(usage.router, prefix="/api")
 app.include_router(variants.router, prefix="/api")

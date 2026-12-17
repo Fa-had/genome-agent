@@ -150,6 +150,15 @@ def test_get_job_returns_the_job(user):
     assert j["id"] == jid and j["state"] == "queued" and j["cost_usd"] == 0
 
 
+def test_get_job_returns_the_stored_llm_usage(user, db):
+    jid = upload(user, vcf_bytes()).json()["id"]
+    db.execute(
+        "UPDATE jobs SET llm_requests = 3, tokens_in = 1200, tokens_out = 345 WHERE id = %s", (jid,)
+    )
+    j = user.get(f"/api/jobs/{jid}").json()
+    assert (j["llm_requests"], j["tokens_in"], j["tokens_out"]) == (3, 1200, 345)
+
+
 def test_another_users_job_is_403_not_owner_on_every_job_route(user):
     jid = upload(user, vcf_bytes()).json()["id"]
     other = make_client("other@example.com")
