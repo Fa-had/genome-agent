@@ -52,7 +52,9 @@ def test_openapi_documents_our_422_shape(client):
     spec = client.get("/api/openapi.json").json()
     ref = spec["paths"]["/api/jobs/{job_id}/variants"]["get"]["responses"]["422"]
     assert ref["content"]["application/json"]["schema"]["$ref"].endswith("/ErrorResponse")
-    assert "HTTPValidationError" not in spec["components"]["schemas"]
+    schemas = spec["components"]["schemas"]
+    assert "ErrorResponse" in schemas and "HTTPValidationError" not in schemas
+    assert "422" not in spec["paths"]["/api/health"]["get"]["responses"]  # no input, no 422
 
 
 def test_bad_input_and_other_users_get_documented_error_codes(user, finished_job):
