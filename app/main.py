@@ -23,17 +23,24 @@ for module in (health, auth, jobs, usage, variants):
 _default_openapi = app.openapi
 
 
+_METHODS = {"get", "put", "post", "delete", "options", "head", "patch", "trace"}
+
+
 def _openapi() -> dict:
     # FastAPI documents 422 as HTTPValidationError on routes that take input; our handler
     # answers with ErrorResponse, so point those 422s at it (routes without input get none).
+    if app.openapi_schema:
+        return app.openapi_schema
     schema = _default_openapi()
     schemas = schema["components"]["schemas"]
-    if schemas.pop("HTTPValidationError", None) is not None:
-        schemas.pop("ValidationError", None)
-        ref = {"$ref": "#/components/schemas/ErrorResponse"}
-        for operation in (op for path in schema["paths"].values() for op in path.values()):
-            if "422" in operation.get("responses", {}):
+    schemas.pop("HTTPValidationError", None)
+    schemas.pop("ValidationError", None)
+    ref = {"$ref": "#/components/schemas/ErrorResponse"}
+    for path in schema["paths"].values():
+        for method, operation in path.items():
+            if method in _METHODS and "422" in operation.get("responses", {}):
                 operation["responses"]["422"]["content"] = {"application/json": {"schema": ref}}
+    app.openapi_schema = schema
     return schema
 
 

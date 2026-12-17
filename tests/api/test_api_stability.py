@@ -48,6 +48,20 @@ def test_every_read_route_answers_without_5xx_on_a_finished_job(user, finished_j
         assert _no_5xx(user.get(f"{base}/variants/{v['id']}")).status_code == 200
 
 
+def test_body_and_upload_validation_errors_use_our_shape_without_echoing_input(user):
+    secret = "leaky-value-123"
+    r = user.post("/api/auth/login", json={"email": secret})  # password missing
+    assert r.status_code == 422 and r.json()["error"]["code"] == "VALIDATION_ERROR"
+    assert secret not in r.text and "detail" not in r.json()
+
+    r = user.post("/api/auth/login", content=b'{"email": ', headers={"content-type": "application/json"})
+    assert r.status_code == 422 and r.json()["error"]["message"] == "Invalid JSON body"
+
+    r = user.post("/api/jobs", data={"no_patient_data": "true", "name": secret})  # no file
+    assert r.status_code == 422 and r.json()["error"] == {
+        "code": "VALIDATION_ERROR", "message": "Invalid value for body.file", "line": None}
+
+
 def test_openapi_documents_our_422_shape(client):
     spec = client.get("/api/openapi.json").json()
     ref = spec["paths"]["/api/jobs/{job_id}/variants"]["get"]["responses"]["422"]

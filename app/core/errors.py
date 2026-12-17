@@ -44,8 +44,13 @@ def install_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(RequestValidationError)
     async def _validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
-        # Name only the field: FastAPI's default body echoes the input and pydantic internals.
+        # Name only the first bad field: FastAPI's default body echoes the input and pydantic
+        # internals.
         errors = exc.errors()
-        field = ".".join(str(p) for p in errors[0].get("loc", ())) if errors else ""
-        message = f"Invalid value for {field}" if field else "Invalid request"
+        first = errors[0] if errors else {}
+        field = ".".join(str(p) for p in first.get("loc", ()))
+        if first.get("type") == "json_invalid":  # loc is a character offset, not a field
+            message = "Invalid JSON body"
+        else:
+            message = f"Invalid value for {field}" if field else "Invalid request"
         return error_response(422, "VALIDATION_ERROR", message)

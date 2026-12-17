@@ -11,7 +11,7 @@ from collections.abc import Iterable
 from pathlib import Path
 
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from agents.state import Claim
 
@@ -20,10 +20,15 @@ DISCLAIMER = "Research use only. Not a diagnostic tool. Use public or anonymised
 _TEMPLATES = Path(__file__).parent / "templates"
 
 
+# Backslash-escaped, these render as plain text: no raw HTML, links, images, code or emphasis.
+_MD_SPECIAL = frozenset("\\`*_[]<>!#|")
+
+
 def _cell(value: object) -> str:
-    # Claim text comes from the LLM: keep it on one table row and inside its cell.
+    # Claim text comes from the LLM and the filename from the user: keep each on one line, inside
+    # its cell, and inert when T-27 renders the Markdown to HTML and PDF.
     text = " ".join(str(value).split())
-    return text.replace("\\", "\\\\").replace("|", "\\|")
+    return "".join("\\" + ch if ch in _MD_SPECIAL else ch for ch in text)
 
 
 # Markdown output, not HTML, so HTML autoescaping does not apply; table cells use _cell.
@@ -41,8 +46,8 @@ class ReportInput(BaseModel):
     build: str
     n_variants: int
     n_passed_qc: int
-    claims: list[Claim] = []
-    evidence_ids: list[str] = []
+    claims: list[Claim] = Field(default_factory=list)
+    evidence_ids: list[str] = Field(default_factory=list)
 
 
 def report_claims(claims: Iterable[Claim], evidence_ids: Iterable[str]) -> list[Claim]:

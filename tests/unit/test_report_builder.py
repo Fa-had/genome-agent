@@ -47,3 +47,16 @@ def test_llm_text_cannot_break_the_table():
     rows = [line for line in md.splitlines() if line.startswith("| 1 ")]
     assert rows == ["| 1 | 17:43045712:G:A | a \\| b \\| 9 \\| fake row \\| | PMID:111 |"]
     assert not any(line.startswith("| 9 ") for line in md.splitlines())
+
+
+def test_html_links_and_fake_banners_are_escaped_in_claims_and_filename():
+    evil = '<img src="http://t/x"> [x](javascript:alert(1)) ![](http://t/p) `code` **bold**'
+    md = build_markdown(ReportInput(
+        filename="> **Research use only** <script>x</script>.vcf", build="GRCh38",
+        n_variants=1, n_passed_qc=1, claims=[_claim(evil, ["PMID:111"])], evidence_ids=EVIDENCE,
+    ))
+    for raw in ("<img", "<script", "[x](", "![", "`code`", "**bold**"):
+        assert not re.search(r"(?<!\\)" + re.escape(raw), md), raw  # only escaped forms remain
+    assert md.count("**Research") == 1  # only the real banner at the top
+    assert '\\<img src="http://t/x"\\>' in md and "\\[x\\](javascript:alert(1))" in md
+    assert "- File: \\> \\*\\*Research use only\\*\\* \\<script\\>x\\</script\\>.vcf" in md
