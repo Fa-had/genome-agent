@@ -2,7 +2,7 @@ import logging
 
 from fastapi import FastAPI
 
-from app.api import auth, health, jobs, variants, usage
+from app.api import auth, health, jobs, usage, variants
 from app.core.config import settings
 from app.core.errors import install_error_handlers
 from app.core.limits import UploadSizeLimit
