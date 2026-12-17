@@ -9,7 +9,7 @@ import math
 from collections.abc import Callable, Iterable, Mapping
 from typing import Any
 
-from bio.prioritiser import rank_variants, tie_break_key
+from bio.prioritiser import rank_variants, score_variant, tie_break_key
 
 Row = Mapping[str, Any]
 
@@ -27,7 +27,8 @@ def _without_clinvar(rows: Iterable[Row]) -> list[Row]:
 
 
 def _af_key(row: Row) -> float:
-    # Rarer first. No gnomAD AF counts as rarest, as the score treats "not in gnomAD".
+    # Rarer first. No gnomAD AF counts as rarest (ties with a real AF of 0.0). Simpler than
+    # the score, which gives "not in gnomAD" points only when QUAL >= 30.
     af = row.get("gnomad_af")
     return 0.0 if af is None else af
 
@@ -53,8 +54,26 @@ _RANKERS: dict[str, Callable[[Iterable[Row]], list[Row]]] = {
 }
 
 
-def rank(rows: Iterable[Row], mode: str) -> list[Row]:
-    """Rows in ranked order (best first) for one of MODES."""
+_PRIMARY: dict[str, Callable[[Row], float]] = {
+    "clinvar_on": lambda row: -score_variant(row).score,
+    "clinvar_off": lambda row: -score_variant({**row, "clinvar_sig": None}).score,
+    "af_only": _af_key,
+    "cadd_only": _cadd_key,
+}
+
+
+def _check(mode: str) -> None:
     if mode not in _RANKERS:
         raise ValueError(f"unknown mode {mode!r}; expected one of {MODES}")
+
+
+def rank(rows: Iterable[Row], mode: str) -> list[Row]:
+    """Rows in ranked order (best first) for one of MODES."""
+    _check(mode)
     return _RANKERS[mode](rows)
+
+
+def primary_key(row: Row, mode: str) -> float:
+    """The value a mode ranks by, lower first, before the tie-break. Equal values are ties."""
+    _check(mode)
+    return _PRIMARY[mode](row)

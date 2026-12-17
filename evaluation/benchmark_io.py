@@ -16,19 +16,28 @@ def _tsv(path: str | Path) -> Iterator[dict[str, str]]:
         yield from csv.DictReader((line for line in fh if not line.startswith("#")), delimiter="\t")
 
 
+def _by_key(path: str | Path) -> dict[str, dict[str, str]]:
+    out: dict[str, dict[str, str]] = {}
+    for row in _tsv(path):
+        if row["key"] in out:
+            raise ValueError(f"duplicate key {row['key']} in {path}")
+        out[row["key"]] = row
+    return out
+
+
 def read_truth(path: str | Path) -> dict[str, dict[str, str]]:
-    return {row["key"]: row for row in _tsv(path)}
+    return _by_key(path)
 
 
 def read_annotations(path: str | Path) -> dict[str, dict[str, Any]]:
     """Snapshot rows by key; empty cells become None, scores become floats."""
-    out = {}
-    for row in _tsv(path):
-        out[row["key"]] = {
+    return {
+        key: {
             name: (float(row[name]) if name in _NUMERIC else row[name]) if row[name] else None
             for name in ANNOTATION_FIELDS
         }
-    return out
+        for key, row in _by_key(path).items()
+    }
 
 
 def load_rows(
@@ -56,4 +65,7 @@ def load_rows(
                 "clinvar_review": label["review_status"] or None,
             }
         )
+    # A truth-only key would still count as a positive and quietly lower recall.
+    if missing := sorted(truth.keys() - {row["key"] for row in rows}):
+        raise ValueError(f"{len(missing)} truth keys are not in the VCF, e.g. {missing[0]}")
     return rows
