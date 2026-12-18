@@ -89,6 +89,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/jobs/build-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check Build */
+        post: operations["check_build_api_jobs_build_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/jobs": {
         parameters: {
             query?: never;
@@ -110,6 +127,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/jobs/demo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Demo Job
+         * @description 'Run demo job': queue the ~100-variant public demo VCF for this user.
+         */
+        post: operations["create_demo_job_api_jobs_demo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/jobs/{job_id}": {
         parameters: {
             query?: never;
@@ -121,6 +158,26 @@ export interface paths {
         get: operations["get_job_api_jobs__job_id__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/jobs/{job_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry Job
+         * @description Queue a failed job again. It resumes from the last saved step, nothing is re-uploaded.
+         */
+        post: operations["retry_job_api_jobs__job_id__retry_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -147,10 +204,111 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/jobs/{job_id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Report
+         * @description Markdown report (a placeholder until FR-10). PDF comes with T-27.
+         */
+        get: operations["get_report_api_jobs__job_id__report_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/usage/today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Usage Today
+         * @description Free LLM quota used today (UTC), shared by all users, in provider order.
+         */
+        get: operations["usage_today_api_usage_today_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/jobs/{job_id}/variants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Variants */
+        get: operations["list_variants_api_jobs__job_id__variants_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/jobs/{job_id}/variants/{variant_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Variant */
+        get: operations["get_variant_api_jobs__job_id__variants__variant_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/jobs/{job_id}/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Stats */
+        get: operations["get_stats_api_jobs__job_id__stats_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Body_check_build_api_jobs_build_check_post */
+        Body_check_build_api_jobs_build_check_post: {
+            /** File */
+            file: string;
+            /**
+             * No Patient Data
+             * @default false
+             */
+            no_patient_data: boolean;
+        };
         /** Body_create_job_api_jobs_post */
         Body_create_job_api_jobs_post: {
             /** File */
@@ -160,12 +318,34 @@ export interface components {
              * @default false
              */
             no_patient_data: boolean;
+            /** Name */
+            name?: string | null;
+            /** Shortlist Size */
+            shortlist_size?: number | null;
             /** Pass Only */
             pass_only?: boolean | null;
             /** Min Qual */
             min_qual?: number | null;
             /** Min Dp */
             min_dp?: number | null;
+            /** Confirmed Build */
+            confirmed_build?: ("GRCh37" | "GRCh38") | null;
+        };
+        /** BuildCheckOut */
+        BuildCheckOut: {
+            /** Build */
+            build: ("GRCh37" | "GRCh38") | null;
+            /** Evidence */
+            evidence: string;
+            /** Warnings */
+            warnings: string[];
+        };
+        /** ChromosomeCount */
+        ChromosomeCount: {
+            /** Count */
+            count: number;
+            /** Shortlisted */
+            shortlisted: number;
         };
         /** Credentials */
         Credentials: {
@@ -218,11 +398,6 @@ export interface components {
             /** Error */
             error: string | null;
         };
-        /** HTTPValidationError */
-        HTTPValidationError: {
-            /** Detail */
-            detail?: components["schemas"]["ValidationError"][];
-        };
         /** Health */
         Health: {
             /**
@@ -242,6 +417,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Name */
+            name: string;
             /** Filename */
             filename: string;
             /** State */
@@ -254,6 +431,12 @@ export interface components {
             steps_total: number;
             /** Genome Build */
             genome_build: string | null;
+            /** N Variants */
+            n_variants: number | null;
+            /** N Passed Qc */
+            n_passed_qc: number | null;
+            /** Queue Position */
+            queue_position: number | null;
             /** Error */
             error: string | null;
             /** Llm Requests */
@@ -274,6 +457,24 @@ export interface components {
             /** Finished At */
             finished_at: string | null;
         };
+        /** ProviderUsageOut */
+        ProviderUsageOut: {
+            /** Provider */
+            provider: string;
+            /** Requests */
+            requests: number;
+            /** Tokens */
+            tokens: number;
+            /** Daily Requests */
+            daily_requests: number | null;
+            /** Daily Tokens */
+            daily_tokens: number | null;
+        };
+        /** UsageTodayOut */
+        UsageTodayOut: {
+            /** Providers */
+            providers: components["schemas"]["ProviderUsageOut"][];
+        };
         /** UserOut */
         UserOut: {
             /**
@@ -284,18 +485,189 @@ export interface components {
             /** Email */
             email: string;
         };
-        /** ValidationError */
-        ValidationError: {
-            /** Location */
-            loc: (string | number)[];
-            /** Message */
-            msg: string;
-            /** Error Type */
-            type: string;
-            /** Input */
-            input?: unknown;
-            /** Context */
-            ctx?: Record<string, never>;
+        /** Variant */
+        Variant: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Chrom */
+            chrom: string;
+            /** Pos */
+            pos: number;
+            /** Ref */
+            ref: string;
+            /** Alt */
+            alt: string;
+            /** Qual */
+            qual: number | null;
+            /** Dp */
+            dp: number | null;
+            /** Filter */
+            filter: string | null;
+            /** Passed Qc */
+            passed_qc: boolean;
+            /**
+             * Priority Score
+             * @description Research priority score
+             */
+            priority_score: number | null;
+            /** Rank */
+            rank: number | null;
+            /** Shortlisted */
+            shortlisted: boolean;
+            /** Score Breakdown */
+            score_breakdown: {
+                [key: string]: unknown;
+            } | null;
+            /** Flags */
+            flags: {
+                [key: string]: unknown;
+            } | unknown[] | null;
+            /** Gene */
+            gene: string | null;
+            /** Consequence */
+            consequence: string | null;
+            /** Hgvs */
+            hgvs: string | null;
+            /** Gnomad Af */
+            gnomad_af: number | null;
+            /** Clinvar Id */
+            clinvar_id: string | null;
+            /** Clinvar Sig */
+            clinvar_sig: string | null;
+            /** Clinvar Review */
+            clinvar_review: string | null;
+            /** Sift */
+            sift: number | null;
+            /** Polyphen */
+            polyphen: number | null;
+            /** Cadd */
+            cadd: number | null;
+            /** Source */
+            source: string | null;
+        };
+        /** VariantDetail */
+        VariantDetail: {
+            /**
+             * Disclaimer
+             * @default Research use only
+             * @constant
+             */
+            disclaimer: "Research use only";
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Chrom */
+            chrom: string;
+            /** Pos */
+            pos: number;
+            /** Ref */
+            ref: string;
+            /** Alt */
+            alt: string;
+            /** Qual */
+            qual: number | null;
+            /** Dp */
+            dp: number | null;
+            /** Filter */
+            filter: string | null;
+            /** Passed Qc */
+            passed_qc: boolean;
+            /**
+             * Priority Score
+             * @description Research priority score
+             */
+            priority_score: number | null;
+            /** Rank */
+            rank: number | null;
+            /** Shortlisted */
+            shortlisted: boolean;
+            /** Score Breakdown */
+            score_breakdown: {
+                [key: string]: unknown;
+            } | null;
+            /** Flags */
+            flags: {
+                [key: string]: unknown;
+            } | unknown[] | null;
+            /** Gene */
+            gene: string | null;
+            /** Consequence */
+            consequence: string | null;
+            /** Hgvs */
+            hgvs: string | null;
+            /** Gnomad Af */
+            gnomad_af: number | null;
+            /** Clinvar Id */
+            clinvar_id: string | null;
+            /** Clinvar Sig */
+            clinvar_sig: string | null;
+            /** Clinvar Review */
+            clinvar_review: string | null;
+            /** Sift */
+            sift: number | null;
+            /** Polyphen */
+            polyphen: number | null;
+            /** Cadd */
+            cadd: number | null;
+            /** Source */
+            source: string | null;
+        };
+        /** VariantPage */
+        VariantPage: {
+            /**
+             * Disclaimer
+             * @default Research use only
+             * @constant
+             */
+            disclaimer: "Research use only";
+            /** Items */
+            items: components["schemas"]["Variant"][];
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Total */
+            total: number;
+        };
+        /** VariantStats */
+        VariantStats: {
+            /**
+             * Disclaimer
+             * @default Research use only
+             * @constant
+             */
+            disclaimer: "Research use only";
+            /** Total Variants */
+            total_variants: number;
+            /** Passed Qc */
+            passed_qc: number;
+            /** Shortlisted */
+            shortlisted: number;
+            /** Transitions */
+            transitions: number;
+            /** Transversions */
+            transversions: number;
+            /** Ti Tv Ratio */
+            ti_tv_ratio: number | null;
+            /** By Consequence */
+            by_consequence: {
+                [key: string]: number;
+            };
+            /** By Af */
+            by_af: {
+                [key: string]: number;
+            };
+            /** By Chromosome */
+            by_chromosome: {
+                [key: string]: components["schemas"]["ChromosomeCount"];
+            };
+            /** Top Variants */
+            top_variants: components["schemas"]["Variant"][];
         };
     };
     responses: never;
@@ -381,7 +753,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -423,7 +795,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -466,6 +838,66 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    check_build_api_jobs_build_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_check_build_api_jobs_build_check_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BuildCheckOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -559,7 +991,45 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_demo_job_api_jobs_demo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -617,7 +1087,83 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    retry_job_api_jobs__job_id__retry_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Gone */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -679,7 +1225,221 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_report_api_jobs__job_id__report_get: {
+        parameters: {
+            query?: {
+                format?: "md" | "pdf";
+            };
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                    "text/markdown": unknown;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Implemented */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    usage_today_api_usage_today_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsageTodayOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_variants_api_jobs__job_id__variants_get: {
+        parameters: {
+            query?: {
+                gene?: string | null;
+                chrom?: string | null;
+                consequence?: string | null;
+                clinvar_sig?: string | null;
+                max_af?: number | null;
+                shortlisted?: boolean;
+                include_failed_qc?: boolean;
+                sort?: "rank" | "score" | "position" | "gene" | "af" | "qual";
+                order?: "asc" | "desc";
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VariantPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_variant_api_jobs__job_id__variants__variant_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                variant_id: string;
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VariantDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_stats_api_jobs__job_id__stats_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VariantStats"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

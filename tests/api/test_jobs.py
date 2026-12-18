@@ -1,14 +1,13 @@
-import asyncio
 import gzip
 from pathlib import Path
 
 import pytest
 
-import agents.pipeline as pipeline
+from agents import pipeline
 from agents.state import STEPS
 from app.core.config import settings
-from tests.helpers_vcf import row
 from tests.api.conftest import make_client, upload, vcf_bytes
+from tests.helpers_vcf import row
 from worker.main import process_one
 from worker.store import JobStore
 
@@ -151,6 +150,15 @@ def test_get_job_returns_the_job(user):
     assert j["id"] == jid and j["state"] == "queued" and j["cost_usd"] == 0
 
 
+def test_get_job_returns_the_stored_llm_usage(user, db):
+    jid = upload(user, vcf_bytes()).json()["id"]
+    db.execute(
+        "UPDATE jobs SET llm_requests = 3, tokens_in = 1200, tokens_out = 345 WHERE id = %s", (jid,)
+    )
+    j = user.get(f"/api/jobs/{jid}").json()
+    assert (j["llm_requests"], j["tokens_in"], j["tokens_out"]) == (3, 1200, 345)
+
+
 def test_another_users_job_is_403_not_owner_on_every_job_route(user):
     jid = upload(user, vcf_bytes()).json()["id"]
     other = make_client("other@example.com")
@@ -208,3 +216,34 @@ def test_upload_then_worker_then_progress_end_to_end(user, monkeypatch):
     assert body["state"] == "done" and (body["steps_done"], body["steps_total"]) == (8, 8)
     assert {e["step"] for e in body["events"] if e["step"]} == set(STEPS)
     assert user.get(f"/api/jobs/{jid}").json()["state"] == "done"
+
+
+def test_build_preview_and_confirmation(user, monkeypatch):
+    monkeypatch.setattr(pipeline, "STUB_DELAY", 0)
+    data = vcf_bytes(n=0, extra_rows=[row(chrom="19", pos=45411941, ref="T", alt="C")])
+    preview = user.post(
+        "/api/jobs/build-check", data={"no_patient_data": "true"},
+        files={"file": ("marker.vcf", data, "text/plain")},
+    )
+    assert preview.status_code == 200 and preview.json()["build"] == "GRCh37"
+    assert user.get("/api/jobs").json() == []
+    queued = upload(user, data, confirmed_build="GRCh37")
+    assert queued.status_code == 202
+    assert process_one(JobStore(settings.database_url), pipeline.run_job)
+    job = user.get(f"/api/jobs/{queued.json()['id']}").json()
+    assert (job["state"], job["genome_build"]) == ("done", "GRCh37")
+
+
+def test_confirmation_cannot_choose_build_with_impossible_positions(user):
+    data = vcf_bytes(n=0, extra_rows=[row(chrom="1", pos=249_000_000)])
+    response = upload(user, data, confirmed_build="GRCh38")
+    assert response.status_code == 400 and error(response)["code"] == "UNSUPPORTED_BUILD"
+
+
+def test_build_preview_requires_consent_and_enforces_upload_limit(user, monkeypatch):
+    files = {"file": ("demo.vcf", vcf_bytes(), "text/plain")}
+    preview = user.post("/api/jobs/build-check", files=files)
+    assert preview.status_code == 400 and error(preview)["code"] == "CONFIRMATION_REQUIRED"
+    monkeypatch.setattr(settings, "max_upload_mb", 0.00001)
+    preview = user.post("/api/jobs/build-check", files=files, data={"no_patient_data": "true"})
+    assert preview.status_code == 413 and error(preview)["code"] == "FILE_TOO_LARGE"

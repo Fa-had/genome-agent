@@ -1,0 +1,56 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import { ApiClientError, toApiError } from "@/lib/api/errors";
+
+type Options<T> = {
+  /** poll every N ms while this returns true (checked on the latest data) */
+  pollWhile?: (data: T) => boolean;
+  intervalMs?: number;
+  enabled?: boolean;
+};
+
+/** Minimal data hook: load, optional polling, manual reload. */
+export function useQuery<T>(fetcher: () => Promise<T>, deps: unknown[], opts: Options<T> = {}) {
+  const { pollWhile, intervalMs = 2000, enabled = true } = opts;
+  const [data, setData] = useState<T | undefined>();
+  const [error, setError] = useState<ApiClientError | undefined>();
+  const [loading, setLoading] = useState(enabled);
+  const fetcherRef = useRef(fetcher);
+  useEffect(() => {
+    fetcherRef.current = fetcher;
+  });
+
+  const load = useCallback(async () => {
+    try {
+      const d = await fetcherRef.current();
+      setData(d);
+      setError(undefined);
+      return d;
+    } catch (e) {
+      setError(e instanceof ApiClientError ? e : toApiError(0, null));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!enabled) return;
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const tick = async () => {
+      const d = await load();
+      if (cancelled) return;
+      if (d !== undefined && pollWhile?.(d)) timer = setTimeout(tick, intervalMs);
+    };
+    tick();
+    return () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [...deps, enabled]);
+
+  return { data, error, loading, reload: load };
+}

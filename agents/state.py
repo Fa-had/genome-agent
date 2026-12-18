@@ -1,9 +1,10 @@
-"""Pipeline state and the Claim schema (T-07).
+"""Pipeline state and the Claim schema (T-07, extended in T-12).
 
 PipelineState is saved to jobs.state_json after EVERY step (X-06), so keep it small:
 counters, flags and variant keys only. Bulk data (variants, papers, claims) lives in
 its own tables.
 """
+
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, StringConstraints, field_validator
@@ -25,16 +26,26 @@ STEPS: list[str] = [
 SourceId = Annotated[str, StringConstraints(pattern=r"^[A-Z][A-Z0-9_]*:[A-Za-z0-9._-]+$")]
 
 
+class JobFailed(Exception):
+    """A failure the user should read: the job is marked failed and `user_message` is shown."""
+
+    def __init__(self, code: str, message: str, line: int | None = None):
+        location = f" (line {line})" if line is not None else ""
+        super().__init__(f"{code}: {message}{location}")
+        self.code, self.message = code, message
+        self.user_message = str(self)
+
+
 class Claim(BaseModel):
     """One sentence of the explanation, with the sources that back it.
 
-    A sentence may cite more than one source; the verifier (T-25) requires that every
-    ID is in the evidence set, otherwise the claim is rejected and never reaches the report.
+    A sentence may cite more than one source; the verifier (T-25) requires that every ID is in
+    the evidence set, otherwise the claim is rejected and never reaches the report.
     """
 
     sentence: str = Field(min_length=1)
     source_ids: list[SourceId] = Field(min_length=1)
-    variant_key: str | None = None  # "chr:pos:ref:alt"
+    variant_key: str | None = None  # "chrom:pos:ref:alt"
     verified: bool = False
     reject_reason: str | None = None
 
@@ -53,11 +64,27 @@ class QCParams(BaseModel):
 class PipelineState(BaseModel):
     job_id: str
     file_path: str
-    build: Literal["GRCh37", "GRCh38"] | None = None
     qc: QCParams = Field(default_factory=QCParams)
 
-    n_variants: int = 0
+    # read_vcf
+    n_records: int = 0  # records in the file
+    n_variants: int = 0  # variants stored (multiallelic records split, duplicates removed)
+    skipped: dict[str, int] = Field(default_factory=dict)  # unsupported alleles by reason
+    contigs: dict[str, int] = Field(default_factory=dict)  # from the VCF header
+    reference: str | None = None
+
+    # detect_build
+    build: Literal["GRCh37", "GRCh38"] | None = None
+    build_method: str | None = None
+    build_confidence: str | None = None
+    build_assumed: bool = False  # True when the data could not tell and we assumed GRCh38
+    build_warnings: list[str] = Field(default_factory=list)
+
+    # qc_filter
     n_passed_qc: int = 0
+    qc_fail_reasons: dict[str, int] = Field(default_factory=dict)
+
+    # later steps
     n_annotated: int = 0
     shortlist: list[str] = Field(default_factory=list)  # variant keys, best first
     n_papers: int = 0

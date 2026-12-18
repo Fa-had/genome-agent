@@ -13,8 +13,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from bio.clinvar import download  # noqa: E402
-from bio.demo import build_demo  # noqa: E402
+from bio.clinvar import download
+from bio.demo import build_demo
 
 
 def main() -> None:

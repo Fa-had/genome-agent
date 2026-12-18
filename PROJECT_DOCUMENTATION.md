@@ -263,7 +263,7 @@ All must exist by Gate 3, except FASTA compare (Week 11).
 | POST        | /api/tools/fasta-compare             | Compare two FASTA files                      |
 | GET         | /api/health                          | Database and uploads folder check            |
 
-Error codes: `FILE_TOO_LARGE`, `INVALID_VCF` (with the line number), `UNSUPPORTED_BUILD`, `NOT_OWNER` (403), `RATE_LIMITED` (429).
+Error codes: `FILE_TOO_LARGE`, `INVALID_VCF` (with the line number), `UNSUPPORTED_BUILD`, `NOT_OWNER` (403), `RATE_LIMITED` (429), `VALIDATION_ERROR` (422, a bad request field; the message names the field, never its value).
 
 ### External services
 

@@ -23,6 +23,12 @@ passed, stats = qc_filter(parsed.variants, pass_only=True, min_qual=30, min_dp=1
 
 `VcfError.code` is already an API error code: `INVALID_VCF` (with `.line`), `FILE_TOO_LARGE`, `UNSUPPORTED_BUILD`.
 
+Build detection checks VCF REF alleles against a small offline panel from UCSC. Shared rCRS
+mitochondrial alleles cannot distinguish the two NCBI builds. An upload with legacy hg19 chrM
+coordinates gets a warning about the different ClinVar reference.
+[UCSC reference sequence API](https://genome.ucsc.edu/goldenpath/help/api.html) ·
+[UCSC mitochondrial reference notes](https://genome.ucsc.edu/FAQ/FAQgenes.html)
+
 ## Rules
 
 - QC equals `bcftools view -f PASS -i 'QUAL>=30 && FMT/DP[0]>=10'`: a missing FILTER, QUAL or DP fails.

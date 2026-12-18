@@ -1,11 +1,4 @@
-// X-09: this text must be visible on every screen (it lives in the root layout).
-export const DISCLAIMER =
-  "Research use only. Not a diagnostic tool. Use public or anonymised data only.";
-
-export function Disclaimer() {
-  return (
-    <p role="note" className="text-center text-xs text-muted-foreground">
-      {DISCLAIMER}
-    </p>
-  );
-}
+// X-09: "Research use only" must be visible on every screen (footer of the app, left panel of login).
+export const DISCLAIMER = "Research use only. Not a medical diagnosis tool.";
+export const DATA_SOURCES =
+  "Data: MyVariant.info · ClinVar · PubMed · Europe PMC · UniProt";

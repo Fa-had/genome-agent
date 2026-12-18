@@ -57,6 +57,11 @@ class JobStore:
     def _conn(self) -> psycopg.Connection:
         return psycopg.connect(self.url, autocommit=True, row_factory=dict_row)
 
+    def connect(self) -> psycopg.Connection:
+        """A short-lived connection for pipeline steps: `with store.connect() as conn:`.
+        It is in autocommit mode; use `with conn.transaction():` when several writes must go together."""
+        return self._conn()
+
     def claim_next(self) -> dict[str, Any] | None:
         with self._conn() as c:
             return c.execute(

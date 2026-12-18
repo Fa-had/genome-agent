@@ -1,0 +1,46 @@
+import { formatBytes } from "@/lib/format";
+
+export class ApiClientError extends Error {
+  constructor(
+    public status: number,
+    public code: string,
+    message: string,
+    public line?: number | null,
+  ) {
+    super(message);
+  }
+}
+
+/** Turn whatever the API sent back into an ApiClientError. */
+export function toApiError(status: number, body: unknown): ApiClientError {
+  const e = (body as { error?: { code?: string; message?: string; line?: number | null } } | null)?.error;
+  if (e?.code) return new ApiClientError(status, e.code, e.message ?? e.code, e.line);
+  return new ApiClientError(status, "UNKNOWN", "Something went wrong. Try again in a moment.");
+}
+
+/** Plain-language message for an error code: what happened and what to do next. */
+export function describeError(err: unknown): string {
+  if (!(err instanceof ApiClientError)) return "Could not reach the server. Check your connection and try again.";
+  switch (err.code) {
+    case "INVALID_CREDENTIALS":
+      return "Email or password is wrong.";
+    case "EMAIL_TAKEN":
+      return "An account with this email already exists. Log in instead.";
+    case "FILE_TOO_LARGE":
+      return "This file is larger than 50 MB. Upload a smaller region, or filter it with bcftools first.";
+    case "RATE_LIMITED":
+      return err.message || "Too many requests. Wait a moment and try again.";
+    case "NOT_AUTHENTICATED":
+      return "Your session ended. Log in again.";
+    case "FILE_DELETED":
+      return err.message;
+    case "DEMO_NOT_AVAILABLE":
+      return "The demo file is not installed on this server.";
+    default:
+      return err.message;
+  }
+}
+
+export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
+export const tooLargeMessage = (bytes: number) =>
+  `This file is ${formatBytes(bytes)}. The limit is 50 MB. Upload a smaller region, or filter with bcftools first.`;

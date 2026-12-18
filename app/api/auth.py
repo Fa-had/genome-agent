@@ -2,12 +2,11 @@ import re
 import uuid
 
 import psycopg
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Response
 from pydantic import BaseModel
 
-from app.api.deps import current_user
+from app.api.deps import CurrentUser, Database
 from app.core.config import settings
-from app.core.db import get_db
 from app.core.errors import ApiError, ErrorResponse
 from app.core.security import MAX_PASSWORD_BYTES, create_token, hash_password, verify_password
 
@@ -43,7 +42,7 @@ def _set_cookie(response: Response, user_id: uuid.UUID) -> None:
     status_code=201,
     responses={400: {"model": ErrorResponse}, 409: {"model": ErrorResponse}},
 )
-def register(body: Credentials, response: Response, db: psycopg.Connection = Depends(get_db)):
+def register(body: Credentials, response: Response, db: Database):
     email = body.email.strip().lower()
     if not _EMAIL.match(email) or len(email) > 254:
         raise ApiError(400, "INVALID_INPUT", "Enter a valid email address")
@@ -63,7 +62,7 @@ def register(body: Credentials, response: Response, db: psycopg.Connection = Dep
 
 
 @router.post("/login", response_model=UserOut, responses={401: {"model": ErrorResponse}})
-def login(body: Credentials, response: Response, db: psycopg.Connection = Depends(get_db)):
+def login(body: Credentials, response: Response, db: Database):
     row = db.execute(
         "SELECT id, email, password_hash FROM users WHERE email = %s", (body.email.strip().lower(),)
     ).fetchone()
@@ -80,5 +79,5 @@ def logout(response: Response):
 
 
 @router.get("/me", response_model=UserOut, responses={401: {"model": ErrorResponse}})
-def me(user: dict = Depends(current_user)):
+def me(user: CurrentUser):
     return user

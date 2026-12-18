@@ -1,39 +1,68 @@
+import Link from "next/link";
 import * as React from "react";
-import { Slot } from "@radix-ui/react-slot";
-import { cva, type VariantProps } from "class-variance-authority";
 
 import { cn } from "@/lib/utils";
 
-const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
-  {
-    variants: {
-      variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/90",
-        outline: "border border-input bg-background hover:bg-accent hover:text-accent-foreground",
-        ghost: "hover:bg-accent hover:text-accent-foreground",
-        destructive: "bg-destructive text-white hover:bg-destructive/90",
-      },
-      size: {
-        default: "h-9 px-4 py-2",
-        sm: "h-8 px-3",
-        lg: "h-10 px-6",
-        icon: "size-9",
-      },
-    },
-    defaultVariants: { variant: "default", size: "default" },
-  },
-);
+type Variant = "primary" | "outline" | "outline-teal" | "ghost" | "danger";
+type Size = "md" | "sm";
 
-function Button({
+export function buttonClass({
+  variant = "primary",
+  size = "md",
   className,
-  variant,
-  size,
-  asChild = false,
-  ...props
-}: React.ComponentProps<"button"> & VariantProps<typeof buttonVariants> & { asChild?: boolean }) {
-  const Comp = asChild ? Slot : "button";
-  return <Comp data-slot="button" className={cn(buttonVariants({ variant, size, className }))} {...props} />;
+}: { variant?: Variant; size?: Size; className?: string } = {}) {
+  return cn(
+    "inline-flex items-center justify-center gap-2 rounded-lg font-semibold no-underline transition-colors disabled:opacity-50",
+    size === "md"
+      ? "min-h-11 px-[18px] text-sm"
+      : "min-h-10 px-3.5 text-[13px]",
+    variant === "primary" &&
+      "bg-teal-700 text-white hover:bg-teal-800 hover:text-white",
+    variant === "outline" &&
+      "border border-slate-300 bg-white text-slate-900 hover:bg-slate-50 hover:text-slate-900",
+    variant === "outline-teal" &&
+      "border border-teal-700 bg-white text-teal-700 hover:bg-teal-50 hover:text-teal-800",
+    variant === "ghost" &&
+      "text-slate-700 hover:bg-slate-100 hover:text-slate-900",
+    variant === "danger" &&
+      "border border-red-300 bg-white text-red-800 hover:bg-red-50 hover:text-red-800",
+    className,
+  );
 }
 
-export { Button, buttonVariants };
+type ButtonProps = React.ComponentProps<"button"> & {
+  variant?: Variant;
+  size?: Size;
+};
+
+export function Button({
+  variant,
+  size,
+  className,
+  type = "button",
+  ...props
+}: ButtonProps) {
+  return (
+    <button
+      type={type}
+      className={buttonClass({ variant, size, className })}
+      {...props}
+    />
+  );
+}
+
+type LinkButtonProps = React.ComponentProps<typeof Link> & {
+  variant?: Variant;
+  size?: Size;
+};
+
+export function LinkButton({
+  variant,
+  size,
+  className,
+  ...props
+}: LinkButtonProps) {
+  return (
+    <Link className={buttonClass({ variant, size, className })} {...props} />
+  );
+}

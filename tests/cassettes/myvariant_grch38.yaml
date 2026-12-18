@@ -1,0 +1,18 @@
+interactions:
+- request:
+    body: ids=chr11%3Ag.5227002T%3EA%2Cchr7%3Ag.140753336A%3ET&assembly=hg38&fields=snpeff.ann%2Cdbnsfp.genename%2Cdbnsfp.sift.score%2Cdbnsfp.polyphen2.hdiv.score%2Cclinvar.variant_id%2Cgnomad_genome.af.af%2Cgnomad_exome.af.af%2Ccadd.phred%2Cdbnsfp.cadd.phred
+    headers:
+      Content-Type:
+      - application/x-www-form-urlencoded
+    method: POST
+    uri: https://myvariant.info/v1/variant
+  response:
+    body:
+      string: '[{"query":"chr11:g.5227002T>A","_id":"chr11:g.5227002T>A","_version":2,"clinvar":{"_license":"http://bit.ly/2SQdcI0","variant_id":15333},"dbnsfp":{"_license":"http://bit.ly/2VLnQBz","cadd":{"phred":14.4},"genename":["HBB","HBB","HBB","HBB"],"polyphen2":{"hdiv":{"score":[0.001,0.001]}},"sift":{"score":[0.025,0.016]}},"gnomad_exome":{"_license":"http://bit.ly/2I1cl1I","af":{"af":0.00347958}},"gnomad_genome":{"_license":"http://bit.ly/2I1cl1I","af":{"af":0.0126564}},"snpeff":{"_license":"http://bit.ly/2suyRKt","ann":{"cdna":{"length":"626","position":"70"},"cds":{"length":"444","position":"20"},"effect":"missense_variant","feature_id":"NM_000518.4","feature_type":"transcript","gene_id":"HBB","genename":"HBB","hgvs_c":"c.20A>T","hgvs_p":"p.Glu7Val","protein":{"length":"147","position":"7"},"putative_impact":"MODERATE","rank":"1","total":"3","transcript_biotype":"protein_coding"}}},{"query":"chr7:g.140753336A>T","_id":"chr7:g.140753336A>T","_version":2,"clinvar":{"_license":"http://bit.ly/2SQdcI0","variant_id":13961},"dbnsfp":{"_license":"http://bit.ly/2VLnQBz","cadd":{"phred":29.8},"genename":["BRAF","BRAF","BRAF","BRAF"],"polyphen2":{"hdiv":{"score":0.971}}},"gnomad_exome":{"_license":"http://bit.ly/2I1cl1I","af":{"af":3.97994e-6}},"snpeff":{"_license":"http://bit.ly/2suyRKt","ann":{"cdna":{"length":"2946","position":"1860"},"cds":{"length":"2301","position":"1799"},"effect":"missense_variant","feature_id":"NM_004333.4","feature_type":"transcript","gene_id":"BRAF","genename":"BRAF","hgvs_c":"c.1799T>A","hgvs_p":"p.Val600Glu","protein":{"length":"766","position":"600"},"putative_impact":"MODERATE","rank":"15","total":"18","transcript_biotype":"protein_coding"}}}]'
+    headers:
+      Content-Type:
+      - application/json
+    status:
+      code: 200
+      message: OK
+version: 1

@@ -6,8 +6,8 @@ Output: a VCF plus a "truth" TSV (what each variant is) used by tests of FR-03/0
 """
 
 import random
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Iterable
 
 from bio.build import GRCH38_LENGTHS
 from bio.clinvar import ClinvarRecord, iter_records

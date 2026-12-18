@@ -7,6 +7,7 @@ class Settings(BaseSettings):
     database_url: str = "postgresql://genome:genome@postgres:5432/genome"
     upload_dir: str = "/data/uploads"
     max_upload_mb: float = 50.0  # FR-01
+    demo_vcf_path: str = "data/sample/demo_grch38.vcf"  # the "Run demo job" button
 
     # auth (X-01)
     jwt_secret: str = "change-me"  # set a long random value in .env
