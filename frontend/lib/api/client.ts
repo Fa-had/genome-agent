@@ -1,5 +1,7 @@
 import createClient from "openapi-fetch";
 
+import { isDeleted } from "@/lib/job-delete";
+
 import { toApiError } from "./errors";
 import type { components, paths } from "./types";
 
@@ -18,6 +20,12 @@ export type UsageToday = components["schemas"]["UsageTodayOut"];
 export function unwrap<T>(res: { data?: T; error?: unknown; response: Response }): T {
   if (res.error !== undefined || res.data === undefined) throw toApiError(res.response.status, res.error);
   return res.data;
+}
+
+/** Delete a job and its file. Success is 204 with no body, so `unwrap` cannot be used here. */
+export async function deleteJob(id: string): Promise<void> {
+  const { error, response } = await api.DELETE("/api/jobs/{job_id}", { params: { path: { job_id: id } } });
+  if (!isDeleted(response.status)) throw toApiError(response.status, error);
 }
 
 /** Upload a VCF with progress (fetch cannot report upload progress, XHR can). */

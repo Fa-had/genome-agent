@@ -184,3 +184,21 @@ def test_provider_pacing_and_job_caps(llm_job, monkeypatch):
     budget.max_tokens_per_job = 512
     with pytest.raises(client.LLMError, match="budget exhausted"):
         _complete(store, job, "different prompt")
+
+
+def test_kept_budget_blocks_new_requests_but_not_cached_answers(llm_job, monkeypatch):
+    store, job, _, budget = llm_job
+    monkeypatch.setattr(client, "_post", lambda *_: _reply())
+    budget.max_requests_per_job = 3
+
+    def ask(prompt, **keep):
+        return asyncio.run(client.complete_json(
+            store, job, Answer, system="Count", prompt=f"{prompt} {job}", **keep,
+        ))
+
+    assert ask("first", keep_requests=2).count == 2  # uses 1 of 3 and leaves 2
+    for keep in ({"keep_requests": 2}, {"keep_tokens": 59_900}):
+        with pytest.raises(client.LLMError, match="budget exhausted"):
+            ask("second", **keep)
+    assert ask("first", keep_requests=15, keep_tokens=60_000).count == 2
+    assert ask("second", keep_requests=1).count == 2

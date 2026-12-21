@@ -82,6 +82,7 @@ def _post(provider, messages, max_output):
         headers={
             "Authorization": f"Bearer {provider.api_key.get_secret_value()}",
             "Content-Type": "application/json",
+            "User-Agent": "llm-client/1.0",  # Groq's firewall blocks the urllib default with 403
         },
     )
     try:
@@ -180,7 +181,7 @@ def _answer(reply):
         return ""
 
 
-def _complete(store, job_id, schema, system, prompt, max_output):
+def _complete(store, job_id, schema, system, prompt, max_output, keep):
     instruction = f"{system}\nReturn JSON matching this schema:\n"
     instruction += json.dumps(schema.model_json_schema(), sort_keys=True)
     messages = [{"role": "system", "content": instruction}, {"role": "user", "content": prompt}]
@@ -195,11 +196,12 @@ def _complete(store, job_id, schema, system, prompt, max_output):
             except ValidationError:
                 pass
         _lock(conn, f"llm:job:{job_id}")
-        return _run_chain(conn, store, job_id, schema, messages, max_output, key)
+        return _run_chain(conn, store, job_id, schema, messages, max_output, key, keep)
 
 
-def _run_chain(conn, store, job_id, schema, messages, max_output, key):
+def _run_chain(conn, store, job_id, schema, messages, max_output, key, keep):
     budget = JobBudget()
+    keep_requests, keep_tokens = keep
     invalid = 0
     failures = []
     for provider in _providers():
@@ -214,8 +216,8 @@ def _run_chain(conn, store, job_id, schema, messages, max_output, key):
             if used is None:
                 raise LLMError("Job not found")
             if (
-                used["llm_requests"] >= budget.max_requests_per_job
-                or used["tokens"] + sum(reserved) > budget.max_tokens_per_job
+                used["llm_requests"] + keep_requests >= budget.max_requests_per_job
+                or used["tokens"] + sum(reserved) + keep_tokens > budget.max_tokens_per_job
             ):
                 raise LLMError("Job LLM budget exhausted")
             day = _reserve(conn, provider, sum(reserved))
@@ -274,10 +276,17 @@ def _run_chain(conn, store, job_id, schema, messages, max_output, key):
     raise LLMError("; ".join(failures) if failures else "No free LLM providers are configured")
 
 
-async def complete_json(store, job_id, schema, *, system, prompt, max_output_tokens=512):
-    """Return a Pydantic model validated against the supplied schema."""
+async def complete_json(
+    store, job_id, schema, *, system, prompt, max_output_tokens=512, keep_requests=0, keep_tokens=0
+):
+    """Return a Pydantic model validated against the supplied schema.
+
+    `keep_requests` and `keep_tokens` are the part of the job budget this call must leave unused,
+    so that optional work cannot starve the calls that follow. A cached answer ignores them.
+    """
     if max_output_tokens < 1:
         raise ValueError("max_output_tokens must be positive")
+    keep = keep_requests, keep_tokens
     return await asyncio.to_thread(
-        _complete, store, job_id, schema, system, prompt, max_output_tokens
+        _complete, store, job_id, schema, system, prompt, max_output_tokens, keep
     )

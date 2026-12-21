@@ -1,12 +1,12 @@
-"""The 8-step pipeline. Ingest and annotation run before the remaining stubs.
+"""The 8-step pipeline. Every step is real; the PDF report is still to come (T-27).
 
 The worker calls run_job(job, store). Rules for every step:
   - idempotent: running it twice gives the same result and no duplicate rows
   - after a step finishes, run_job saves jobs.step + jobs.state_json (resume after a crash)
   - a step returns a short message; run_job writes it to job_events for the UI
 
-To replace a stub: keep the signature, move the real code into its own module
-(bio/, tools/, agents/, llm/) and call it from the step function.
+A step keeps its signature; the real code lives in its own module (bio/, tools/, agents/, llm/)
+and the step function calls it.
 """
 
 import asyncio
@@ -15,17 +15,30 @@ import os
 import uuid
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
+from http.client import HTTPException
 
-from agents.state import STEPS, JobFailed, PipelineState, QCParams
+from psycopg.types.json import Jsonb
+
+from agents.citation_verifier import Evidence, verify_evidence, verify_with_retry
+from agents.explain import MAX_PAPERS, explain_variant
+from agents.literature_agent import RECENCY_WEIGHT, find_papers
+from agents.state import STEPS, Claim, JobFailed, PipelineState, QCParams
 from agents.steps import ingest, report
 from bio.annotation import annotate_job
+from bio.prioritiser import rank_variants
 from bio.vcf import VcfError
+from llm.client import LLMError
 from worker.store import JobStore
 
 log = logging.getLogger("pipeline")
 
 # Pause after each step so progress is visible in demos. Use 0 in tests and production.
 STUB_DELAY = float(os.environ.get("PIPELINE_STUB_DELAY", "1.0"))
+DEFAULT_SHORTLIST_SIZE = 10  # when the job has no shortlist_size param
+
+EXPLAIN_TOP = 10  # one LLM request each, which leaves 5 of the 15 per job for retries
+# Typical use of one explain call. A retry must leave this much for each variant still to come.
+TOKENS_PER_VARIANT = 4_500
 
 
 @dataclass
@@ -79,47 +92,300 @@ async def annotate(state: PipelineState, ctx: StepContext) -> str:
     return f"Annotated {state.n_annotated} of {total} QC-passing variants with gene and consequence"
 
 
-# stubs: replace one by one
-
-
-async def rank(state: PipelineState, ctx: StepContext) -> str:  # real: T-16 (Arif)
-    await _pause()
-    with ctx.store.connect() as conn:  # placeholder order: highest QUAL first, real variants
+async def rank(state: PipelineState, ctx: StepContext) -> str:  # T-16
+    job_id = uuid.UUID(state.job_id)
+    size = (ctx.job.get("params") or {}).get("shortlist_size") or DEFAULT_SHORTLIST_SIZE
+    with ctx.store.connect() as conn:
         rows = conn.execute(
-            "SELECT chrom, pos, ref, alt FROM variants WHERE job_id = %s AND passed_qc "
-            "ORDER BY qual DESC NULLS LAST, chrom, pos LIMIT 10",
-            (uuid.UUID(state.job_id),),
+            "SELECT v.id, v.chrom, v.pos, v.ref, v.alt, v.qual, a.consequence, a.gnomad_af, "
+            "a.clinvar_sig, a.clinvar_review, a.cadd, a.sift, a.polyphen "
+            "FROM variants v LEFT JOIN annotations a ON a.variant_id = v.id "
+            "WHERE v.job_id = %s AND v.passed_qc",
+            (job_id,),
         ).fetchall()
-    state.shortlist = [f"{r['chrom']}:{r['pos']}:{r['ref']}:{r['alt']}" for r in rows]
-    return f"Ranked variants, shortlist of {len(state.shortlist)} (stub)"
-
-
-async def papers(state: PipelineState, ctx: StepContext) -> str:  # real: T-18, T-20 (Rimon)
+    ranked = rank_variants(rows)
+    updates = [
+        (p.score, Jsonb(p.breakdown), Jsonb(p.flags), place, place <= size, row["id"])
+        for place, (row, p) in enumerate(ranked, 1)
+    ]
+    with ctx.store.connect() as conn, conn.transaction(), conn.cursor() as cursor:
+        # Clear the job first, so a retry leaves nothing from an earlier run.
+        cursor.execute(
+            "UPDATE variants SET priority_score = NULL, score_breakdown = NULL, flags = NULL, "
+            "rank = NULL, shortlisted = false WHERE job_id = %s",
+            (job_id,),
+        )
+        cursor.executemany(
+            "UPDATE variants SET priority_score = %s, score_breakdown = %s, flags = %s, "
+            "rank = %s, shortlisted = %s WHERE id = %s",
+            updates,
+        )
+    state.shortlist = [f"{r['chrom']}:{r['pos']}:{r['ref']}:{r['alt']}" for r, _ in ranked[:size]]
     await _pause()
-    state.n_papers = 3 * len(state.shortlist)
-    return f"Found {state.n_papers} papers (stub)"
+    return (
+        f"Ranked {len(ranked)} variants by research priority score, "
+        f"shortlist of {len(state.shortlist)}"
+    )
 
 
-async def explain(state: PipelineState, ctx: StepContext) -> str:  # real: L-01, T-24 (Rimon)
+def _shortlist_genes(store: JobStore, job_id: uuid.UUID, keys: list[str]) -> dict[str, dict]:
+    with store.connect() as conn:
+        rows = conn.execute(
+            "SELECT v.id, concat_ws(':', v.chrom, v.pos, v.ref, v.alt) AS key, a.gene, a.hgvs "
+            "FROM variants v LEFT JOIN annotations a ON a.variant_id = v.id "
+            "WHERE v.job_id = %s AND concat_ws(':', v.chrom, v.pos, v.ref, v.alt) = ANY(%s)",
+            (job_id, keys),
+        ).fetchall()
+    return {row["key"]: row for row in rows}
+
+
+def _save_papers(store: JobStore, job_id: uuid.UUID, found: list[tuple[uuid.UUID, dict]]) -> None:
+    """Replace this job's paper links. papers is shared by all jobs, so its rows are upserted."""
+    with store.connect() as conn, conn.transaction():
+        conn.execute(
+            "DELETE FROM variant_papers WHERE variant_id IN "
+            "(SELECT id FROM variants WHERE job_id = %s)",
+            (job_id,),
+        )
+        # One fixed order, so two jobs saving the same papers cannot deadlock.
+        for variant_id, paper in sorted(found, key=lambda item: item[1]["pmid"]):
+            paper_id = conn.execute(
+                "INSERT INTO papers (pmid, title, abstract, journal, year) VALUES "
+                "(%(pmid)s, %(title)s, NULLIF(%(abstract)s, ''), %(journal)s, %(year)s) "
+                "ON CONFLICT (pmid) DO UPDATE SET title = EXCLUDED.title, "
+                "abstract = COALESCE(EXCLUDED.abstract, papers.abstract), "
+                "journal = EXCLUDED.journal, year = EXCLUDED.year RETURNING id",
+                paper,
+            ).fetchone()["id"]
+            conn.execute(
+                "INSERT INTO variant_papers (variant_id, paper_id, score, summary) "
+                "VALUES (%s, %s, %s, %s)",
+                (variant_id, paper_id, paper["score"], paper["summary"]),
+            )
+
+
+async def papers(state: PipelineState, ctx: StepContext) -> str:
+    job_id = uuid.UUID(state.job_id)
+    variants = await asyncio.to_thread(_shortlist_genes, ctx.store, job_id, state.shortlist)
+    found = []
+    for key in state.shortlist:
+        if (variant := variants.get(key)) is None:
+            continue
+        try:
+            # No rsID: the annotations table does not store one yet.
+            results = await asyncio.to_thread(find_papers, variant["gene"], None, variant["hgvs"])
+        except (HTTPException, OSError, ValueError) as exc:  # no source answered
+            ctx.event("papers", f"Paper search failed for {key} ({type(exc).__name__})", "warning")
+            continue
+        # Without any match a paper scores at most the recency bonus: it is off-topic.
+        found += [(variant["id"], paper) for paper in results if paper["score"] > RECENCY_WEIGHT]
+    await asyncio.to_thread(_save_papers, ctx.store, job_id, found)
+    state.n_papers = len({paper["pmid"] for _, paper in found})
+    with_papers = len({variant_id for variant_id, _ in found})
     await _pause()
-    state.n_claims = 2 * len(state.shortlist)
-    return f"Wrote {state.n_claims} claims (stub)"
+    return f"Found {state.n_papers} papers for {with_papers} of {len(state.shortlist)} variants"
 
 
-async def verify_report(state: PipelineState, ctx: StepContext) -> str:  # real: T-25, T-27
+def _load_sources(store: JobStore, job_id: uuid.UUID, keys: list[str]) -> dict[str, dict]:
+    """Load what the LLM may see for each variant key: annotation, ClinVar record and papers."""
+    with store.connect() as conn:
+        rows = conn.execute(
+            "SELECT v.id, v.chrom, v.pos, v.ref, v.alt, a.gene, a.hgvs, a.consequence, "
+            "a.clinvar_id, a.clinvar_sig, a.clinvar_review "
+            "FROM variants v LEFT JOIN annotations a ON a.variant_id = v.id "
+            "WHERE v.job_id = %s AND concat_ws(':', v.chrom, v.pos, v.ref, v.alt) = ANY(%s)",
+            (job_id, keys),
+        ).fetchall()
+        # pmid breaks ties: the same order gives the same prompt, so a retry hits the LLM cache.
+        paper_rows = conn.execute(
+            "SELECT vp.variant_id, p.pmid, p.title, p.abstract FROM variant_papers vp "
+            "JOIN papers p ON p.id = vp.paper_id WHERE vp.variant_id = ANY(%s) "
+            "ORDER BY vp.score DESC, p.pmid",
+            ([row["id"] for row in rows],),
+        ).fetchall()
+    sources = {}
+    for row in rows:
+        clinvar = None
+        # MyVariant can give an ID without a significance. That is nothing to explain or cite.
+        if row["clinvar_id"] and row["clinvar_sig"]:
+            clinvar = {
+                "variation_id": row["clinvar_id"].removeprefix("VCV"),
+                "clnsig": row["clinvar_sig"],
+                "review_status": row["clinvar_review"],
+                "gene": row["gene"],
+            }
+        sources[f"{row['chrom']}:{row['pos']}:{row['ref']}:{row['alt']}"] = {
+            "row": row,
+            "clinvar": clinvar,
+            "papers": [paper for paper in paper_rows if paper["variant_id"] == row["id"]],
+        }
+    return sources
+
+
+def _evidence(source: dict | None) -> Evidence:
+    """What the verifier may accept for one variant: exactly the records the LLM was shown."""
+    if source is None:
+        return Evidence()
+    return Evidence(
+        clinvar=[source["clinvar"]] if source["clinvar"] else [],
+        papers=source["papers"][:MAX_PAPERS],
+        gene=source["row"]["gene"],
+        hgvs=source["row"]["hgvs"],
+    )
+
+
+def _save_claims(store: JobStore, job_id: uuid.UUID, found: list[tuple[uuid.UUID, Claim]]) -> None:
+    """Replace this job's claims in one transaction, so a retry never duplicates or loses them."""
+    with store.connect() as conn, conn.transaction():
+        conn.execute("DELETE FROM claims WHERE job_id = %s", (job_id,))
+        for variant_id, claim in found:
+            conn.execute(
+                # Only the verify step may set verified to true. clock_timestamp() keeps the
+                # order of the claims; now() is the same for the whole transaction.
+                "INSERT INTO claims (job_id, variant_id, sentence, source_ids, verified, "
+                "reject_reason, created_at) VALUES (%s, %s, %s, %s, false, %s, clock_timestamp())",
+                (job_id, variant_id, claim.sentence, Jsonb(claim.source_ids), claim.reject_reason),
+            )
+
+
+def _claim_writer(
+    ctx: StepContext, job_id: uuid.UUID, key: str, source: dict, variants_left: int
+) -> Callable[[list[Claim]], Awaitable[list[Claim]]]:
+    """Return the `generate` function of verify_with_retry for one variant."""
+    row = source["row"]
+
+    async def generate(feedback: list[Claim]) -> list[Claim]:
+        # The client checks the job budget before every request and answers from its cache first.
+        # A first answer for a later variant is worth more than a retry for this one.
+        keep = variants_left if feedback else 0
+        try:
+            return await explain_variant(
+                ctx.store, job_id, row, row, source["clinvar"], source["papers"],
+                feedback=feedback,
+                keep_requests=keep,
+                keep_tokens=keep * TOKENS_PER_VARIANT,
+            )
+        except LLMError as exc:
+            if not feedback:
+                raise
+            # The claims that already passed are kept, so a failed retry is not an error.
+            ctx.event("explain", f"No more retries for {key}: {exc}", "warning")
+            return []
+
+    return generate
+
+
+async def explain(state: PipelineState, ctx: StepContext) -> str:
+    """Write cited claims for the top variants of the shortlist (T-24, T-25).
+
+    The LLM gets up to two chances to correct the claims that the verifier rejects; claims that
+    still fail are saved with their reject_reason, for the audit. All are saved as unverified
+    until the verify step checks them.
+    LLM trouble never fails the job: the claims written so far are kept and the report can
+    still show the annotations.
+    """
+    job_id = uuid.UUID(state.job_id)
+    keys = state.shortlist[:EXPLAIN_TOP]
+    sources = await asyncio.to_thread(_load_sources, ctx.store, job_id, keys)
+    # A variant without any source needs no LLM call, so no budget is kept for it either.
+    keys_with_source = [
+        key for key in keys if key in sources and _evidence(sources[key]).source_ids
+    ]
+    found = []
+    for index, key in enumerate(keys_with_source):
+        source = sources[key]
+        row = source["row"]
+        variants_left = len(keys_with_source) - index - 1
+        rejected: list[Claim] = []
+        try:
+            claims = await verify_with_retry(
+                _claim_writer(ctx, job_id, key, source, variants_left), _evidence(source),
+                rejected=rejected,
+            )
+        except LLMError as exc:
+            # Invalid JSON is about this one variant. Any other error (job budget used up, no
+            # provider left) would hit the next variants too, after a long backoff each time.
+            stop = "invalid JSON" not in str(exc)
+            action = "Stopped explaining at" if stop else "Could not explain"
+            ctx.event("explain", f"{action} {key}: {exc}", "warning")
+            if stop:
+                break
+            continue
+        found += [(row["id"], claim) for claim in claims + rejected]
+    await asyncio.to_thread(_save_claims, ctx.store, job_id, found)
+    state.n_claims = len(found)
+    passed = [variant_id for variant_id, claim in found if claim.reject_reason is None]
+    explained = len(set(passed))
     await _pause()
-    state.n_claims_verified = state.n_claims
+    n_rejected = len(found) - len(passed)
+    rejected_text = f", {n_rejected} rejected" if n_rejected else ""
+    return f"Wrote {len(passed)} claims for {explained} of {len(keys)} variants{rejected_text}"
+
+
+def _load_claims(store: JobStore, job_id: uuid.UUID) -> list[dict]:
+    with store.connect() as conn:
+        return conn.execute(
+            "SELECT c.id, c.sentence, c.source_ids, c.reject_reason, "
+            "v.chrom || ':' || v.pos || ':' || v.ref || ':' || v.alt AS variant_key "
+            "FROM claims c LEFT JOIN variants v ON v.id = c.variant_id "
+            "WHERE c.job_id = %s ORDER BY c.created_at, c.id",
+            (job_id,),
+        ).fetchall()
+
+
+def _save_verdicts(store: JobStore, verdicts: list[tuple[uuid.UUID, Claim]]) -> None:
+    with store.connect() as conn, conn.transaction():
+        for claim_id, claim in verdicts:
+            conn.execute(
+                "UPDATE claims SET verified = %s, reject_reason = %s WHERE id = %s",
+                (claim.verified, claim.reject_reason, claim_id),
+            )
+
+
+async def verify_report(state: PipelineState, ctx: StepContext) -> str:  # PDF: T-27
+    """Check every saved claim against the database and build the report from verified ones (T-25).
+
+    The explain step already checked its claims, but this is the last gate before the report. Any
+    stored rejection (from explain or an earlier verify run) is final: it can only remove claims,
+    never add one. Claims not yet rejected are checked against the evidence stored now.
+    """
+    job_id = uuid.UUID(state.job_id)
+    rows = await asyncio.to_thread(_load_claims, ctx.store, job_id)
+    keys = list(dict.fromkeys(row["variant_key"] for row in rows if row["variant_key"]))
+    sources = await asyncio.to_thread(_load_sources, ctx.store, job_id, keys) if keys else {}
+    # All claims of one variant are checked together, so a repeated claim is found and kept once.
+    by_variant: dict[str | None, list[dict]] = {}
+    verdicts = []
+    for row in rows:
+        if row.get("reject_reason") is not None:
+            # Already rejected (explain or an earlier verify run): final, even if evidence changed.
+            claim = Claim(
+                sentence=row["sentence"], source_ids=row["source_ids"],
+                verified=False, reject_reason=row["reject_reason"],
+            )
+            verdicts.append((row["id"], claim))
+        else:
+            by_variant.setdefault(row["variant_key"], []).append(row)
+    for key, group in by_variant.items():
+        claims = [
+            Claim(sentence=row["sentence"], source_ids=row["source_ids"], variant_key=key)
+            for row in group
+        ]
+        checked = verify_evidence(claims, _evidence(sources.get(key)))
+        verdicts += [(row["id"], claim) for row, claim in zip(group, checked, strict=True)]
+    await asyncio.to_thread(_save_verdicts, ctx.store, verdicts)
+    verified = [claim for _, claim in verdicts if claim.verified]
+    state.n_claims_verified = len(verified)
     state.report_ready = True
     with ctx.store.connect() as conn:
-        row = conn.execute(
-            "SELECT filename FROM jobs WHERE id = %s", (uuid.UUID(state.job_id),)
-        ).fetchone()
+        job = conn.execute("SELECT filename FROM jobs WHERE id = %s", (job_id,)).fetchone()
     report.save_report(
         ctx.store,
         state.job_id,
-        report.dummy_report_markdown(state, row["filename"] if row else "?"),
+        report.dummy_report_markdown(state, job["filename"] if job else "?", verified),
     )
-    return f"Verified {state.n_claims_verified} claims, placeholder report ready (stub)"
+    await _pause()
+    return f"Verified {len(verified)} of {len(rows)} claims, placeholder report ready"
 
 
 STEP_FUNCS: dict[str, StepFn] = {

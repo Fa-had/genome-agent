@@ -5,6 +5,7 @@
 | `keys.py`    | Canonical variant key, trimming, MyVariant IDs                                  | T-08 |
 | `clinvar.py` | Parse and load ClinVar into `clinvar_local`                                   | T-08 |
 | `demo.py`    | Build the 100-variant demo VCF from ClinVar                                     | T-08 |
+| `benchmark.py` | AF-matched benchmark VCF and truth TSV from ClinVar                           | T-26 |
 | `vcf.py`     | Safe VCF reading: errors with line numbers, gzip-bomb guard, multiallelic split | T-10 |
 | `build.py`   | Detect GRCh37 / GRCh38                                                          | T-10 |
 | `qc.py`      | QC filter (PASS, QUAL, DP) with stats                                           | T-10 |
