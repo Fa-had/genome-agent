@@ -82,6 +82,7 @@ def _post(provider, messages, max_output):
         headers={
             "Authorization": f"Bearer {provider.api_key.get_secret_value()}",
             "Content-Type": "application/json",
+            "User-Agent": "llm-client/1.0",  # Groq's firewall blocks the urllib default with 403
         },
     )
     try:
