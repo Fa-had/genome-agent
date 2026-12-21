@@ -46,20 +46,3 @@ export const VARIANTS: Variant[] = [
   { id: "v7", score: 7, position: "13:32340301 A>C", rsid: "rs0000006", gene: "BRCA2", consequence: "missense", af: 0.0008, clinvar: "Uncertain (VUS)", stars: 1, papers: 2, cadd: 21.5, sift: "del / benign", explanation: [{ text: "BRCA2 helps repair double-strand DNA breaks.", sources: ["UNIPROT:P51587"] }],
     paperList: [], breakdown: [{ label: "Damaging consequence", points: 3 }, { label: "Rare in gnomAD", points: 3 }, { label: "High CADD", points: 1 }], flags: ["Variant of uncertain significance"], region: "chr13:32,340,251-32,340,351" },
 ];
-
-export const CONSEQUENCE = [
-  { label: "intron", n: 698, scored: false }, { label: "missense", n: 412, scored: true }, { label: "synonymous", n: 389, scored: false },
-  { label: "3' UTR", n: 201, scored: false }, { label: "splice region", n: 64, scored: true }, { label: "other", n: 63, scored: false },
-  { label: "frameshift", n: 9, scored: true }, { label: "stop gained", n: 6, scored: true },
-];
-export const AF_BINS = [
-  { label: "<0.01%", n: 38, rare: true }, { label: "0.01–0.1%", n: 57, rare: true }, { label: "0.1–1%", n: 142, rare: true },
-  { label: "1–5%", n: 311, rare: false }, { label: ">5%", n: 1294, rare: false },
-];
-export const CHROMS = [
-  { c: "1", n: 150, s: false }, { c: "2", n: 120, s: true }, { c: "3", n: 100, s: false }, { c: "4", n: 90, s: false }, { c: "5", n: 95, s: false },
-  { c: "6", n: 100, s: false }, { c: "7", n: 105, s: true }, { c: "8", n: 70, s: false }, { c: "9", n: 75, s: false }, { c: "10", n: 80, s: false },
-  { c: "11", n: 110, s: false }, { c: "12", n: 95, s: false }, { c: "13", n: 45, s: true }, { c: "14", n: 65, s: false }, { c: "15", n: 75, s: false },
-  { c: "16", n: 80, s: false }, { c: "17", n: 120, s: true }, { c: "18", n: 40, s: false }, { c: "19", n: 130, s: true }, { c: "20", n: 55, s: false },
-  { c: "21", n: 30, s: false }, { c: "22", n: 45, s: false }, { c: "X", n: 50, s: false },
-];

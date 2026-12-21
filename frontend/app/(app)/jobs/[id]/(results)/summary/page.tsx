@@ -1,16 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
 
 import { ClinvarPill } from "@/components/job/clinvar-pill";
 import { useJob } from "@/components/job/job-context";
-import { AF_BINS, CHROMS, CONSEQUENCE, VARIANTS } from "@/lib/mock/results";
+import { DISCLAIMER } from "@/components/disclaimer";
 import { BarList, ChromChart, Columns } from "@/components/charts/charts";
 import { Banner } from "@/components/ui/banner";
-import { Card, CardTitle, PreviewNote } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Card, CardTitle } from "@/components/ui/card";
 import { Pill } from "@/components/ui/pill";
+import { Spinner } from "@/components/ui/spinner";
+import { api, unwrap } from "@/lib/api/client";
+import { describeError } from "@/lib/api/errors";
 import { formatNumber } from "@/lib/format";
+import { afRows, chromRows, consequenceRows, OTHER_CONTIGS } from "@/lib/summary-stats";
+import { useQuery } from "@/lib/use-query";
+import { annotationLabel } from "@/lib/variant-display";
 
 function Stat({
   label,
@@ -32,87 +38,120 @@ function Stat({
   );
 }
 
+function ChartNote({ total, children }: { total: number; children: React.ReactNode }) {
+  return (
+    <p className="m-0 mt-4 text-xs text-slate-600">
+      Total: {formatNumber(total)} variants that passed QC. {children}
+    </p>
+  );
+}
+
 export default function SummaryPage() {
   const job = useJob();
-  const { id } = useParams<{ id: string }>();
-  const top = VARIANTS.slice(0, 5);
+  const id = job.id;
+  const { data: stats, error, reload } = useQuery(
+    async () =>
+      unwrap(
+        await api.GET("/api/jobs/{job_id}/stats", {
+          params: { path: { job_id: id } },
+        }),
+      ),
+    [id],
+  );
+
+  if (!stats) {
+    return (
+      <main className="mx-auto w-full max-w-336 px-8 py-8" aria-busy={!error}>
+        {error ? (
+          <Banner tone="error">
+            {describeError(error)}{" "}
+            <Button size="sm" variant="outline" onClick={() => void reload()}>
+              Retry
+            </Button>
+          </Banner>
+        ) : (
+          <Spinner label="Loading summary" />
+        )}
+      </main>
+    );
+  }
+
+  const top = stats.top_variants;
+  const chroms = chromRows(stats.by_chromosome);
+  const otherContigs = chroms.find((r) => r.c === OTHER_CONTIGS)?.n ?? 0;
 
   return (
     <main className="mx-auto w-full max-w-336 px-8 py-8">
-      <Banner tone="info" className="mb-6">
-        Preview: the first two numbers come from your job. The charts,
-        candidates and the other numbers are sample data until the variants API
-        is built.
-      </Banner>
       <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
         <Stat
           label="Total variants"
-          value={formatNumber(job.n_variants)}
+          value={formatNumber(stats.total_variants)}
           note={`in ${job.filename}`}
         />
         <Stat
           label="Passed QC"
-          value={formatNumber(job.n_passed_qc)}
+          value={formatNumber(stats.passed_qc)}
           note="PASS · QUAL ≥ 30 · DP ≥ 10"
         />
         <Stat
           label="Ti/Tv ratio"
-          value="2.08"
+          value={stats.ti_tv_ratio?.toFixed(2) ?? "—"}
           note="expected ~2.0–2.1 for WGS"
         />
-        <Stat label="Shortlisted" value="20" note="rare + damaging, scored" />
+        <Stat
+          label="Shortlisted"
+          value={formatNumber(stats.shortlisted)}
+          note="by research priority score"
+        />
       </div>
 
-      <div className="mt-5 grid gap-5 lg:grid-cols-3">
-        <Card className="p-6">
-          <CardTitle className="mb-5">Consequence</CardTitle>
-          <BarList
-            rows={CONSEQUENCE.map((c) => ({
-              label: c.label,
-              n: c.n,
-              highlight: c.scored,
-            }))}
-          />
-          <p className="m-0 mt-4 text-xs text-slate-600">
-            Teal marks consequences that count toward the priority score.
+      {stats.passed_qc === 0 ? (
+        <Card className="mt-5 p-6">
+          <p className="m-0 text-sm font-semibold">No variants passed QC</p>
+          <p className="m-0 mt-1 text-sm text-slate-600">
+            There is nothing to chart for this job.
           </p>
         </Card>
-        <Card className="p-6">
-          <CardTitle className="mb-5">gnomAD allele frequency</CardTitle>
-          <Columns
-            rows={AF_BINS.map((b) => ({
-              label: b.label,
-              n: b.n,
-              highlight: b.rare,
-            }))}
-          />
-          <p className="m-0 mt-4 text-xs text-slate-600">
-            Rare variants (teal, AF below 1%) are scored higher.
-          </p>
-        </Card>
-        <Card className="p-6">
-          <CardTitle className="mb-5">Variants per chromosome</CardTitle>
-          <ChromChart rows={CHROMS} />
-          <p className="m-0 mt-4 text-xs text-slate-600">
-            Darker bars hold at least one shortlisted variant.
-          </p>
-        </Card>
-      </div>
+      ) : (
+        <div className="mt-5 grid gap-5 lg:grid-cols-3">
+          <Card className="p-6">
+            <CardTitle className="mb-5">Consequence</CardTitle>
+            <BarList rows={consequenceRows(stats.by_consequence)} />
+            <ChartNote total={stats.passed_qc}>
+              Teal marks consequences that add to the research priority score.
+            </ChartNote>
+          </Card>
+          <Card className="p-6">
+            <CardTitle className="mb-5">gnomAD allele frequency</CardTitle>
+            <Columns rows={afRows(stats.by_af)} />
+            <ChartNote total={stats.passed_qc}>
+              Teal marks rare variants (AF below 1%). Unknown means no gnomAD frequency was found.
+            </ChartNote>
+          </Card>
+          <Card className="p-6">
+            <CardTitle className="mb-5">Variants per chromosome</CardTitle>
+            <ChromChart rows={chroms} />
+            <ChartNote total={stats.passed_qc}>
+              Darker bars hold at least one shortlisted variant.
+              {otherContigs > 0 &&
+                ` The last bar is MT and other contigs (${formatNumber(otherContigs)}).`}
+            </ChartNote>
+          </Card>
+        </div>
+      )}
 
       <div className="mb-3 mt-8 flex items-baseline justify-between">
         <h2 className="m-0 text-xl font-semibold">Top candidates</h2>
-        {top.length > 0 && (
-          <Link
-            href={`/jobs/${id}/variants`}
-            className="text-sm font-semibold underline"
-          >
-            Browse sample variants →
-          </Link>
-        )}
+        <Link
+          href={`/jobs/${id}/variants`}
+          className="text-sm font-semibold underline"
+        >
+          Browse all variants →
+        </Link>
       </div>
       {top.length === 0 && (
         <Card className="p-6">
-          <p className="m-0 text-sm text-slate-600">No candidates are available in this preview.</p>
+          <p className="m-0 text-sm text-slate-600">No variants were shortlisted for this job.</p>
         </Card>
       )}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
@@ -123,24 +162,24 @@ export default function SummaryPage() {
             className="block rounded-xl border border-slate-200 bg-white p-4 text-slate-900 no-underline hover:border-teal-700 hover:text-slate-900"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-lg font-bold">{v.gene}</span>
-              <Pill tone="teal">Score {v.score}</Pill>
+              <span className="text-lg font-bold">{v.gene ?? "—"}</span>
+              <Pill tone="teal">Score {v.priority_score ?? "—"}</Pill>
             </div>
-            <p className="m-0 mt-2 font-mono text-xs text-slate-700">
-              {v.position}
+            <p className="m-0 mt-2 break-all font-mono text-xs text-slate-700">
+              {`chr${v.chrom}:${v.pos} ${v.ref}>${v.alt}`}
             </p>
             <p className="m-0 mt-1.5 text-[13px] text-slate-700">
-              {v.consequence} · AF {v.af ?? "—"}
+              {v.consequence ? annotationLabel(v.consequence) : "—"} · AF {v.gnomad_af ?? "—"}
             </p>
             <div className="mt-3">
-              <ClinvarPill value={v.clinvar} stars={v.stars} />
+              <ClinvarPill value={v.clinvar_sig} accession={v.clinvar_id} review={v.clinvar_review} />
             </div>
           </Link>
         ))}
       </div>
-      <div className="mt-4">
-        <PreviewNote />
-      </div>
+      <p className="m-0 mt-4 text-xs text-slate-600">
+        {DISCLAIMER} Score is a research priority score.
+      </p>
     </main>
   );
 }
