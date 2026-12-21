@@ -323,12 +323,18 @@ async def verify_report(state: PipelineState, ctx: StepContext) -> str:  # PDF: 
     rows = await asyncio.to_thread(_load_claims, ctx.store, job_id)
     keys = list(dict.fromkeys(row["variant_key"] for row in rows if row["variant_key"]))
     sources = await asyncio.to_thread(_load_sources, ctx.store, job_id, keys) if keys else {}
-    verdicts = []
+    # All claims of one variant are checked together, so a repeated claim is found and kept once.
+    by_variant: dict[str | None, list[dict]] = {}
     for row in rows:
-        key = row["variant_key"]
-        claim = Claim(sentence=row["sentence"], source_ids=row["source_ids"], variant_key=key)
-        [checked] = verify_evidence([claim], _evidence(sources.get(key)))
-        verdicts.append((row["id"], checked))
+        by_variant.setdefault(row["variant_key"], []).append(row)
+    verdicts = []
+    for key, group in by_variant.items():
+        claims = [
+            Claim(sentence=row["sentence"], source_ids=row["source_ids"], variant_key=key)
+            for row in group
+        ]
+        checked = verify_evidence(claims, _evidence(sources.get(key)))
+        verdicts += [(row["id"], claim) for row, claim in zip(group, checked, strict=True)]
     await asyncio.to_thread(_save_verdicts, ctx.store, verdicts)
     verified = [claim for _, claim in verdicts if claim.verified]
     state.n_claims_verified = len(verified)

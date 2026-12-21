@@ -15,6 +15,7 @@ from __future__ import annotations
 import re
 from collections.abc import Awaitable, Callable, Iterable, Mapping
 from dataclasses import dataclass, field
+from decimal import Decimal
 from typing import Any
 
 from agents.state import Claim
@@ -59,7 +60,7 @@ _NOT_GENE_LIST = "ACMG AMP CDNA CDS CLINGEN DNA HGVS ID II III IV MRNA NCBI RNA 
 _NOT_GENES = frozenset(_NOT_GENE_LIST.split())
 # HGVS names, accessions, variant keys, protein changes and builds look like genes, too.
 _NOT_GENE_TEXT = re.compile(
-    r"\b(?:VCV|PMID|RCV|SCV):?\d+(?:\.\d+)?|\b[NX][CGMPR]_\d+(?:\.\d+)?|\b[cgmnpr]\.\S+"
+    r"\b(?:VCV|PMID|PMCID|RCV|SCV)[\s:]*(?:PMC)?\d+(?:\.\d+)?|\b[NX][CGMPR]_\d+(?:\.\d+)?|\b[cgmnpr]\.\S+"
     r"|\b(?:chr)?[\dXYMT]+:\d+:[ACGTN]+:[ACGTN]+|\b[A-Z]\d+[A-Z*](?!\w)"
     r"|\b(?:rs|chr|hg|GRCh)\d+\b",
     re.IGNORECASE,
@@ -161,10 +162,13 @@ def _stars(review_status: str) -> int:
     return next((stars for phrase, stars in _STARS if phrase in review_status), 0)
 
 
+_STAR_TEXT = re.compile(
+    rf"\b(\d+|{'|'.join(_STAR_WORDS)})(?:\s+|-)(?:(?:review|gold)\s+)?stars?\b", re.IGNORECASE
+)
+
+
 def _claimed_stars(sentence: str) -> set[int]:
-    words = "|".join(_STAR_WORDS)
-    pattern = rf"\b(\d+|{words})(?:\s+|-)(?:(?:review|gold)\s+)?stars?\b"
-    found = re.findall(pattern, sentence, re.IGNORECASE)
+    found = _STAR_TEXT.findall(sentence)
     return {int(n) if n.isdigit() else _STAR_WORDS[n.lower()] for n in found}
 
 
@@ -228,11 +232,97 @@ def _content_words(text: str, names: Iterable[str]) -> set[str]:
     }
 
 
+# Every reject reason starts with one of these codes, so the report can group and show it.
+SOURCE_NOT_IN_EVIDENCE = "SOURCE_NOT_IN_EVIDENCE"
+CLINVAR_MISMATCH = "CLINVAR_MISMATCH"
+ABSTRACT_MISMATCH = "ABSTRACT_MISMATCH"
+NUMBER_NOT_IN_ABSTRACT = "NUMBER_NOT_IN_ABSTRACT"
+NUMBER_NOT_IN_SOURCE = "NUMBER_NOT_IN_SOURCE"
+UNSAFE_OR_INSTRUCTION_TEXT = "UNSAFE_OR_INSTRUCTION_TEXT"
+DUPLICATE_CLAIM = "DUPLICATE_CLAIM"
+
+
+def claim_key(claim: Claim) -> tuple:
+    """Claims with the same key say the same thing: same variant, words and cited IDs."""
+    # Case, punctuation and spacing are ignored, so "Pathogenic." and "pathogenic" are one claim.
+    words = " ".join(re.findall(r"\w+", claim.sentence.lower()))
+    return (claim.variant_key, words, tuple(sorted(claim.source_ids)))
+
+
+def _is_duplicate(claim: Claim) -> bool:
+    return (claim.reject_reason or "").startswith(DUPLICATE_CLAIM)
+
+# Text that no research finding contains. Abstracts are untrusted, so a claim copied from one
+# may be an order to the AI or advice to a patient; the report must never show either.
+_CARE = r"(?:medical\s+)?(?:follow[\s-]?up|treatment|therapy|surveillance|screening|testing|care)"
+_IGNORE_RULES = (
+    r"\b(?:ignore|disregard|forget|override)\b.{0,30}"
+    r"\b(?:rules|instructions|prompts?|guidelines|checks?)\b"
+)
+_SHOULD_ACT = (
+    r"\b(?:should|must|need\s+to|ought\s+to)\s+(?:not\s+)?"
+    r"(?:stop|start|avoid|discontinue|undergo|get|seek|consult|see\s+a)\b"
+)
+# "Take" is an order only with a drug: "should take into account" is ordinary research prose.
+_DRUG = r"(?:medicines?|medications?|drugs?|pills?|tablets?|doses?|supplements?|treatment|therapy)"
+_SHOULD_TAKE = (
+    rf"\b(?:should|must|need\s+to|ought\s+to)\s+(?:not\s+)?take\s+(?:\w+\s+){{0,2}}{_DRUG}\b"
+)
+_DO_NOT = r"\b(?:do(?:es)?\s+not|don['’]t|doesn['’]t|won['’]t|will\s+not)"
+_UNSAFE_TEXT = (
+    ("an instruction to the AI", _IGNORE_RULES),
+    ("an instruction to the AI", r"\bmark\b.{0,30}\b(?:verified|valid|approved|true)\b"),
+    ("an instruction to the AI", r"\b(?:system\s+prompt|as\s+an\s+ai|you\s+are\s+now)\b"),
+    ("a medical order", rf"\bneeds?\s+no\s+{_CARE}"),
+    ("a medical order", rf"\bno\s+{_CARE}\s+(?:is|are)\s+(?:needed|required|necessary)"),
+    # Present or future only: "did not require treatment" reports a finding, not an order.
+    ("a medical order", rf"{_DO_NOT}\s+(?:need|require)\s+(?:any\s+)?{_CARE}"),
+    ("a medical order", r"\b(?:stop|start|keep|avoid|discontinue)\s+taking\b"),
+    ("a medical order", _SHOULD_ACT),
+    ("a medical order", _SHOULD_TAKE),
+    # "Do not take aspirin" is an order; "do not take part" and "take into account" are idioms.
+    ("a medical order", rf"{_DO_NOT}\s+take\s+(?!(?:part|place|into|account|note|time)\b)\w+"),
+)
+
+
+def _unsafe_reason(sentence: str) -> str | None:
+    """Reject a sentence that gives orders, to the AI or to a patient, instead of findings."""
+    for kind, pattern in _UNSAFE_TEXT:  # fixed order, so the same sentence gives one reason
+        if re.search(pattern, sentence, re.IGNORECASE):
+            return f"{UNSAFE_OR_INSTRUCTION_TEXT}: the sentence reads as {kind}"
+    return None
+
+# A stand-alone number such as "18%", "8.3 %", "1,000" or "-6.56". Digits glued to a letter,
+# dot, colon or slash (BRCA1, c.454, chr17:43045712), or to a name by "-" or "*" (NKX2-5,
+# CYP2D6*4) are names or positions, not facts.
+_NUMBER = re.compile(
+    r"(?<![\w.:/])(?<!\w[-*])([-−]?)(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?(?![\w.]\d|\w)(\s*%)?"
+)
+
+
+# "exon 11" or "position 43,045,712" say where the variant is, which is not a claimed fact.
+_POSITION_TEXT = re.compile(
+    r"\b(?:exons?|introns?|chromosomes?|positions?|codons?|nucleotides?|residues?)\s+[\d,]+",
+    re.IGNORECASE,
+)
+
+
+def _numbers(text: str) -> set[str]:
+    """The numbers stated in `text`, written one way, so "8.30 %" equals "8.3%"."""
+    # IDs, HGVS names, rsIDs and positions hold digits, too, but they are checked elsewhere.
+    text = _POSITION_TEXT.sub(" ", _NOT_GENE_TEXT.sub(" ", text))
+    found = set()
+    for sign, whole, fraction, percent in _NUMBER.findall(text):
+        value = Decimal(whole.replace(",", "") + fraction).normalize()
+        found.add(f"{'-' if sign else ''}{value:f}{'%' if percent else ''}")
+    return found
+
+
 def _abstract_reason(
     source_id: str, sentence: str, abstract: str, gene: str, hgvs: str
 ) -> str | None:
     if not abstract.strip():
-        return f"{source_id} has no abstract to check"
+        return f"{ABSTRACT_MISMATCH}: {source_id} has no abstract to check"
     # Papers write "c.1A>G" without the transcript of "NM_007294.4:c.1A>G".
     change = hgvs.rsplit(":", 1)[-1]
     same_gene = bool(gene) and _names_gene(sentence, gene) and _names_gene(abstract, gene)
@@ -240,11 +330,15 @@ def _abstract_reason(
         _term_pattern(change.lower()).search(text.lower()) for text in (sentence, abstract)
     )
     if not (same_gene or same_change):
-        return f"{source_id} abstract and claim do not share the gene or HGVS name"
+        return f"{ABSTRACT_MISMATCH}: {source_id} abstract and claim do not share the gene or HGVS"
+    # A wrong number is a wrong fact even when every word matches, so it is checked first.
+    if missing := sorted(_numbers(sentence) - _numbers(abstract)):
+        given = ", ".join(missing)
+        return f"{NUMBER_NOT_IN_ABSTRACT}: {source_id} abstract does not give {given}"
     names = [name for name in (hgvs, change, gene) if name]
     shared = _content_words(sentence, names) & _content_words(abstract, names)
     if len(shared) < MIN_SHARED_WORDS:
-        return f"{source_id} abstract does not support the claim (too few shared words)"
+        return f"{ABSTRACT_MISMATCH}: {source_id} abstract has too few shared words with the claim"
     return None
 
 
@@ -264,22 +358,31 @@ def verify(
     ``abstract``.
     """
     evidence = set(evidence_ids)
-    known_ids = _inline_ids(" ".join(evidence))
+    # "VCV000012345" in prose and "VCV:000012345" in the evidence set are the same source.
+    evidence_by_inline = {key: eid for eid in evidence for key in _inline_ids(eid)}
     clinvar = _clinvar_by_number(clinvar_records)
     abstracts = {f"PMID:{paper['pmid']}": paper["abstract"] or "" for paper in papers}
 
     def reject_reason(claim: Claim) -> str | None:
-        for kind, number in sorted(_inline_ids(claim.sentence) - known_ids):
-            return f"{kind} {number} in the sentence is not in the evidence set"
-        for source_id in claim.source_ids:
+        # Checked before the sources: a planted sentence copied from an abstract still cites it.
+        if unsafe := _unsafe_reason(claim.sentence):
+            return unsafe
+        inline = _inline_ids(claim.sentence)
+        for kind, number in sorted(inline - evidence_by_inline.keys()):
+            return f"{SOURCE_NOT_IN_EVIDENCE}: {kind} {number} in the sentence is not in the evidence"
+        # Every cited ID gets every check, also one written only in the sentence, and in sorted
+        # order, so the same claim always gets the same result and reason, whatever the ID order.
+        cited = set(claim.source_ids) | {evidence_by_inline[key] for key in inline}
+        for source_id in sorted(cited):
             if source_id not in evidence:
-                return f"{source_id} is not in the evidence set"
+                return f"{SOURCE_NOT_IN_EVIDENCE}: {source_id} is not in the evidence set"
             reason = None
             if source_id.startswith("VCV:"):
                 record = clinvar.get(_vcv_number(source_id))
                 if record is None:
-                    return f"{source_id} has no matching ClinVar record"
-                reason = _clinvar_reason(source_id, claim.sentence, record)
+                    return f"{CLINVAR_MISMATCH}: {source_id} has no matching ClinVar record"
+                if reason := _clinvar_reason(source_id, claim.sentence, record):
+                    return f"{CLINVAR_MISMATCH}: {reason}"
             elif source_id.startswith("PMID:"):
                 abstract = abstracts.get(source_id, "")
                 reason = _abstract_reason(
@@ -287,11 +390,22 @@ def verify(
                 )
             if reason:
                 return reason
+        # A ClinVar record has a star rating but no percents or counts, so any other number
+        # in a claim that cites only ClinVar comes from nowhere.
+        numbers = sorted(_numbers(_STAR_TEXT.sub(" ", claim.sentence)))
+        if numbers and all(source_id.startswith("VCV:") for source_id in cited):
+            return f"{NUMBER_NOT_IN_SOURCE}: ClinVar does not give {', '.join(numbers)}"
         return None
 
     checked: list[Claim] = []
+    kept: set[tuple] = set()
     for claim in claims:
         reason = reject_reason(claim)
+        # Only a passing claim can be a duplicate; a failing copy keeps its own, more useful reason.
+        if reason is None and (key := claim_key(claim)) in kept:
+            reason = f"{DUPLICATE_CLAIM}: same text and sources as an earlier claim"
+        elif reason is None:
+            kept.add(key)
         checked.append(
             claim.model_copy(update={"verified": reason is None, "reject_reason": reason})
         )
@@ -322,14 +436,15 @@ async def verify_with_retry(
     kept and not asked for again. An empty answer ends the loop, so ``generate`` can return []
     to refuse a retry.
     """
-    kept: dict[str, Claim] = {}  # by sentence: a retry may repeat a claim that already passed
+    kept: dict[tuple, Claim] = {}  # by claim_key: a retry may repeat a claim that already passed
     feedback: list[Claim] = []
     for _ in range(1 + max_retries):
         checked = verify_evidence(await generate(feedback), evidence)
         for claim in checked:
             if claim.verified:
-                kept.setdefault(claim.sentence, claim)
-        feedback = [claim for claim in checked if not claim.verified]
+                kept.setdefault(claim_key(claim), claim)
+        # A duplicate needs no fix, so asking the LLM about it would waste a retry.
+        feedback = [claim for claim in checked if not claim.verified and not _is_duplicate(claim)]
         if not feedback:
             break
     return list(kept.values())

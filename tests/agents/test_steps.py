@@ -474,6 +474,25 @@ def test_verify_step_saves_verdicts_and_reports_only_verified_claims(explain_job
         assert FINDING.format("BRCA1") in markdown and "Research use only" in markdown
 
 
+def test_verify_step_keeps_a_repeated_claim_once(explain_job, monkeypatch):
+    state, context = explain_job
+    fake_llm(monkeypatch)
+    run_step("explain", state, context)
+    copy = FINDING.format("BRCA1").replace(" ", "  ").replace(".", "!")  # same words
+    with context.store.connect() as conn:
+        conn.execute(
+            "INSERT INTO claims (job_id, variant_id, sentence, source_ids, verified) "
+            "SELECT job_id, variant_id, %s, source_ids, true FROM claims "
+            "WHERE job_id = %s AND sentence = %s",
+            (copy, context.job["id"], FINDING.format("BRCA1")),
+        )
+    run_step("verify_report", state, context)
+    verdicts, _ = saved_verdicts(context)
+    assert verdicts[FINDING.format("BRCA1")] == (True, None)
+    assert verdicts[copy][0] is False and verdicts[copy][1].startswith("DUPLICATE_CLAIM")
+    assert state.n_claims_verified == 2  # BRCA1 once, TP53 once
+
+
 def test_report_shows_llm_text_as_plain_text():
     claim = {"sentence": "See [this](http://x) <img> `c`.\n# Big", "source_ids": ["PMID:1"]}
     claims = [Claim(**claim, variant_key="1:1:A:G", verified=True), Claim(**claim)]
