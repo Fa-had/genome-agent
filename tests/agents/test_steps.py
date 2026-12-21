@@ -1,9 +1,12 @@
 import asyncio
+import os
 import re
 from unittest.mock import MagicMock, call
 from uuid import uuid4
 
 import pytest
+from alembic import command
+from alembic.config import Config
 
 from agents import pipeline
 from agents.state import PipelineState
@@ -75,7 +78,6 @@ def test_qc_filter_saves_counts_and_marks_failing_variants(step_job):
 @pytest.mark.parametrize(
     "step, inputs, output, expected",
     [
-        ("papers", {"shortlist": ["1:100:A:G", "1:101:C:T"]}, "n_papers", 6),
         ("explain", {"shortlist": ["1:100:A:G"]}, "n_claims", 2),
     ],
 )
@@ -120,3 +122,145 @@ def test_report_contains_no_source_id_outside_evidence_set(step_job, fixture_ai_
     assert "Research use only" in markdown
     assert set(re.findall(r"\b[A-Z][A-Z0-9_]*:[A-Za-z0-9._-]+", markdown)) <= evidence
     assert claims[1]["sentence"] not in markdown
+
+
+BRCA1, TP53 = "17:100:A:G", "17:200:C:T"
+
+
+def found_paper(pmid, score=0.5, abstract="One. Two. Three."):
+    return {
+        "pmid": pmid, "title": f"Title {pmid}", "year": 2020, "journal": "Test Journal",
+        "score": score, "summary": f"Summary {pmid}.",
+        "abstract": abstract,
+    }
+
+
+@pytest.fixture
+def papers_job(monkeypatch):
+    """A job with two annotated variants in a real Postgres; find_papers is always a fake."""
+    url = os.environ.get("TEST_DATABASE_URL")
+    if not url:
+        pytest.skip("TEST_DATABASE_URL not set")
+    monkeypatch.setattr(pipeline, "STUB_DELAY", 0)
+    monkeypatch.setenv("DATABASE_URL", url)
+    command.upgrade(Config("alembic.ini"), "head")
+    store = JobStore(url)
+    with store.connect() as conn:
+        user = conn.execute(
+            "INSERT INTO users (email, password_hash) VALUES (%s, 'fixture') RETURNING id",
+            (f"{uuid4().hex}@example.test",),
+        ).fetchone()["id"]
+        job = conn.execute(
+            "INSERT INTO jobs (user_id, filename, file_path) VALUES (%s, 'f', 'f') RETURNING id",
+            (user,),
+        ).fetchone()["id"]
+        for key, gene, hgvs in ((BRCA1, "BRCA1", "c.1A>G"), (TP53, "TP53", None)):
+            conn.execute(
+                "WITH v AS (INSERT INTO variants (job_id, chrom, pos, ref, alt) "
+                "VALUES (%s, %s, %s, %s, %s) RETURNING id) "
+                "INSERT INTO annotations (variant_id, gene, hgvs) SELECT id, %s, %s FROM v",
+                (job, *key.split(":"), gene, hgvs),
+            )
+    state = PipelineState(job_id=str(job), file_path="f", shortlist=[BRCA1, TP53])
+    yield state, pipeline.StepContext({"id": job}, store)
+    with store.connect() as conn:
+        conn.execute("DELETE FROM users WHERE id = %s", (user,))
+        conn.execute("DELETE FROM papers WHERE pmid LIKE '99000%'")
+
+
+def fake_search(monkeypatch, answers):
+    """Answer by gene; an exception as the answer is raised. Returns the arguments received."""
+    calls = []
+
+    def find(gene, rsid, hgvs):
+        calls.append((gene, rsid, hgvs))
+        answer = answers.get(gene, [])
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    monkeypatch.setattr(pipeline, "find_papers", find)
+    return calls
+
+
+def saved_papers(context):
+    with context.store.connect() as conn:
+        rows = conn.execute(
+            "SELECT a.gene, p.pmid, p.title, vp.score, vp.summary FROM variant_papers vp "
+            "JOIN papers p ON p.id = vp.paper_id JOIN variants v ON v.id = vp.variant_id "
+            "JOIN annotations a ON a.variant_id = v.id WHERE v.job_id = %s ORDER BY a.gene, p.pmid",
+            (context.job["id"],),
+        ).fetchall()
+    return [tuple(row.values()) for row in rows]
+
+
+def test_papers_step_twice_gives_the_same_rows(papers_job, monkeypatch):
+    state, context = papers_job
+    calls = fake_search(monkeypatch, {
+        "BRCA1": [found_paper("990002", 0.9), found_paper("990001")],
+        "TP53": [found_paper("990001", 0.4)],  # one paper may support two variants
+    })
+    expected = [
+        ("BRCA1", "990001", "Title 990001", 0.5, "Summary 990001."),
+        ("BRCA1", "990002", "Title 990002", 0.9, "Summary 990002."),
+        ("TP53", "990001", "Title 990001", 0.4, "Summary 990001."),
+    ]
+    for _ in range(2):
+        assert run_step("papers", state, context) == "Found 2 papers for 2 of 2 variants"
+        assert saved_papers(context) == expected
+        assert state.n_papers == 2
+    assert calls == [("BRCA1", None, "c.1A>G"), ("TP53", None, None)] * 2
+
+
+def test_papers_step_keeps_the_newest_non_empty_abstract(papers_job, monkeypatch):
+    state, context = papers_job
+    for found, saved in (
+        ("", None), ("Old. Full. Text.", "Old. Full. Text."),
+        ("New. Full. Text.", "New. Full. Text."), ("", "New. Full. Text."),
+    ):
+        fake_search(monkeypatch, {"BRCA1": [found_paper("990001", abstract=found)]})
+        run_step("papers", state, context)
+        with context.store.connect() as conn:
+            row = conn.execute("SELECT abstract FROM papers WHERE pmid = '990001'").fetchone()
+        assert row["abstract"] == saved
+
+
+def test_papers_step_retry_removes_links_that_are_gone(papers_job, monkeypatch):
+    state, context = papers_job
+    fake_search(monkeypatch, {"BRCA1": [found_paper("990001"), found_paper("990002")]})
+    run_step("papers", state, context)
+    fake_search(monkeypatch, {"BRCA1": [found_paper("990002")]})
+    run_step("papers", state, context)
+    assert [row[1] for row in saved_papers(context)] == ["990002"]
+
+
+def test_papers_step_accepts_variants_without_papers(papers_job, monkeypatch):
+    state, context = papers_job
+    fake_search(monkeypatch, {"BRCA1": [found_paper("990001")]})
+    assert run_step("papers", state, context) == "Found 1 papers for 1 of 2 variants"
+    fake_search(monkeypatch, {})
+    assert run_step("papers", state, context) == "Found 0 papers for 0 of 2 variants"
+    assert (state.n_papers, saved_papers(context)) == (0, [])
+
+
+def test_papers_step_does_not_save_off_topic_papers(papers_job, monkeypatch):
+    state, context = papers_job
+    # 0.1 is the highest score without a match: a paper from this year.
+    fake_search(monkeypatch, {"BRCA1": [found_paper("990001", 0.15), found_paper("990002", 0.1)]})
+    run_step("papers", state, context)
+    assert [row[1] for row in saved_papers(context)] == ["990001"]
+    assert state.n_papers == 1
+
+
+def test_papers_step_continues_after_a_source_failure(papers_job, monkeypatch):
+    state, context = papers_job
+    fake_search(monkeypatch, {"BRCA1": OSError("secret url"), "TP53": [found_paper("990001")]})
+    assert run_step("papers", state, context) == "Found 1 papers for 1 of 2 variants"
+    assert [row[0] for row in saved_papers(context)] == ["TP53"]
+    with context.store.connect() as conn:
+        events = conn.execute(
+            "SELECT step, level, message FROM job_events WHERE job_id = %s", (context.job["id"],)
+        ).fetchall()
+    assert [tuple(event.values()) for event in events] == [
+        ("papers", "warning", f"Paper search failed for {BRCA1} (OSError)"),
+    ]

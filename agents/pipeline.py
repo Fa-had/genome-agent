@@ -15,7 +15,9 @@ import os
 import uuid
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
+from http.client import HTTPException
 
+from agents.literature_agent import RECENCY_WEIGHT, find_papers
 from agents.state import STEPS, JobFailed, PipelineState, QCParams
 from agents.steps import ingest, report
 from bio.annotation import annotate_job
@@ -94,10 +96,62 @@ async def rank(state: PipelineState, ctx: StepContext) -> str:  # real: T-16 (Ar
     return f"Ranked variants, shortlist of {len(state.shortlist)} (stub)"
 
 
-async def papers(state: PipelineState, ctx: StepContext) -> str:  # real: T-18, T-20 (Rimon)
+def _shortlist_genes(store: JobStore, job_id: uuid.UUID, keys: list[str]) -> dict[str, dict]:
+    with store.connect() as conn:
+        rows = conn.execute(
+            "SELECT v.id, concat_ws(':', v.chrom, v.pos, v.ref, v.alt) AS key, a.gene, a.hgvs "
+            "FROM variants v LEFT JOIN annotations a ON a.variant_id = v.id "
+            "WHERE v.job_id = %s AND concat_ws(':', v.chrom, v.pos, v.ref, v.alt) = ANY(%s)",
+            (job_id, keys),
+        ).fetchall()
+    return {row["key"]: row for row in rows}
+
+
+def _save_papers(store: JobStore, job_id: uuid.UUID, found: list[tuple[uuid.UUID, dict]]) -> None:
+    """Replace this job's paper links. papers is shared by all jobs, so its rows are upserted."""
+    with store.connect() as conn, conn.transaction():
+        conn.execute(
+            "DELETE FROM variant_papers WHERE variant_id IN "
+            "(SELECT id FROM variants WHERE job_id = %s)",
+            (job_id,),
+        )
+        # One fixed order, so two jobs saving the same papers cannot deadlock.
+        for variant_id, paper in sorted(found, key=lambda item: item[1]["pmid"]):
+            paper_id = conn.execute(
+                "INSERT INTO papers (pmid, title, abstract, journal, year) VALUES "
+                "(%(pmid)s, %(title)s, NULLIF(%(abstract)s, ''), %(journal)s, %(year)s) "
+                "ON CONFLICT (pmid) DO UPDATE SET title = EXCLUDED.title, "
+                "abstract = COALESCE(EXCLUDED.abstract, papers.abstract), "
+                "journal = EXCLUDED.journal, year = EXCLUDED.year RETURNING id",
+                paper,
+            ).fetchone()["id"]
+            conn.execute(
+                "INSERT INTO variant_papers (variant_id, paper_id, score, summary) "
+                "VALUES (%s, %s, %s, %s)",
+                (variant_id, paper_id, paper["score"], paper["summary"]),
+            )
+
+
+async def papers(state: PipelineState, ctx: StepContext) -> str:
+    job_id = uuid.UUID(state.job_id)
+    variants = await asyncio.to_thread(_shortlist_genes, ctx.store, job_id, state.shortlist)
+    found = []
+    for key in state.shortlist:
+        if (variant := variants.get(key)) is None:
+            continue
+        try:
+            # No rsID: the annotations table does not store one yet.
+            results = await asyncio.to_thread(find_papers, variant["gene"], None, variant["hgvs"])
+        except (HTTPException, OSError, ValueError) as exc:  # no source answered
+            ctx.event("papers", f"Paper search failed for {key} ({type(exc).__name__})", "warning")
+            continue
+        # Without any match a paper scores at most the recency bonus: it is off-topic.
+        found += [(variant["id"], paper) for paper in results if paper["score"] > RECENCY_WEIGHT]
+    await asyncio.to_thread(_save_papers, ctx.store, job_id, found)
+    state.n_papers = len({paper["pmid"] for _, paper in found})
+    with_papers = len({variant_id for variant_id, _ in found})
     await _pause()
-    state.n_papers = 3 * len(state.shortlist)
-    return f"Found {state.n_papers} papers (stub)"
+    return f"Found {state.n_papers} papers for {with_papers} of {len(state.shortlist)} variants"
 
 
 async def explain(state: PipelineState, ctx: StepContext) -> str:  # real: L-01, T-24 (Rimon)
