@@ -83,6 +83,100 @@ def test_correct_clinvar_claim_passes(sentence, record):
     assert _clinvar_claim(sentence, **record).reject_reason is None
 
 
+MULTI = "criteria_provided,_multiple_submitters,_no_conflicts"
+SINGLE = "criteria_provided,_single_submitter"
+
+
+# Real answers of job f2350e73 (AVPR2, ERCC6) and of 18 Dec (PEX12): ClinVar's own spelling.
+@pytest.mark.parametrize("sentence, clnsig, review", [
+    ("The variant has review status criteria_provided, multiple_submitters, no_conflicts.",
+     "Benign", MULTI),
+    ("The ClinVar record for this variant lists a review status of " + SINGLE + ".",
+     "Likely_benign", SINGLE),
+    ("ClinVar reports this variant as Pathogenic with review status " + MULTI + ".",
+     "Pathogenic", MULTI),
+    ("It is likely_benign with one submitter.", "Likely_benign", SINGLE),
+    # A plain comma still ends the clause, so this "not" does not negate "Pathogenic".
+    ("Not seen in gnomAD, ClinVar lists it as Pathogenic.", "Pathogenic", MULTI),
+])
+def test_review_status_with_underscores_and_commas_passes(sentence, clnsig, review):
+    assert _clinvar_claim(sentence, clnsig=clnsig, review=review).reject_reason is None
+
+
+def test_wrong_review_status_with_underscores_fails():
+    result = _clinvar_claim("Review status: criteria_provided,_single_submitter.", review=MULTI)
+    assert "review status does not match" in result.reject_reason
+
+
+PEX12_RECORD = {**_record(review=MULTI, gene="PEX12"), "variation_id": "999999901"}
+
+
+def _pex12(*sentences):
+    claims = [
+        Claim(sentence=s, source_ids=["VCV:999999901"], variant_key="17:1:G:A") for s in sentences
+    ]
+    result = verify(claims, ["VCV:999999901"], [PEX12_RECORD], gene="PEX12", hgvs="c.625C>T")
+    return [claim.reject_reason for claim in result]
+
+
+def test_reworded_duplicate_is_marked():
+    # The 3 PEX12 claims of 18 Dec, with a fake ID: the two review-status ones say the same.
+    reasons = _pex12(
+        "ClinVar reports this variant as Pathogenic with review status " + MULTI + ".",
+        "The variant c.625C>T in PEX12 is classified as Pathogenic according to ClinVar "
+        "record VCV:999999901.",
+        "The ClinVar record VCV:999999901 reports the variant as Pathogenic with review status "
+        + MULTI + ".",
+    )
+    assert reasons[:2] == [None, None] and reasons[2].startswith("DUPLICATE_CLAIM")
+
+
+def test_different_facts_with_the_same_id_are_not_merged():
+    reasons = _pex12(
+        "ClinVar classifies the PEX12 variant as Pathogenic.",
+        "ClinVar classifies the PEX12 variant with two stars.",
+    )
+    assert reasons == [None, None]
+
+
+def test_claims_about_different_hgvs_are_not_merged():
+    reasons = _pex12(
+        "ClinVar classifies PEX12 c.625C>T as Pathogenic.",
+        "ClinVar classifies PEX12 c.626C>T as Pathogenic.",
+    )
+    assert reasons == [None, None]
+
+
+@pytest.mark.parametrize("first, second", [
+    ("In GENE1 c.1A>G is pathogenic in families with breast tumours.",
+     "In GENE1 c.1A>G is pathogenic in families with ovarian tumours."),
+    ("In GENE1 c.1A>G is pathogenic in families with breast tumours.",
+     "In GENE1 c.1A>G is pathogenic in families with breast tumours, exon 5."),
+    ("In GENE1 c.1A>G is pathogenic in families with breast tumours.",
+     "In GENE1 c.1A>G is pathogenic in families without breast tumours."),
+    ("GENE1 c.1A>G gave high risk of breast tumours in families.",
+     "GENE1 c.1A>G gave low risk of breast tumours in families."),
+])
+def test_claims_that_differ_by_one_fact_are_not_merged(first, second):
+    claims = [_claim("PMID:1001", sentence=s) for s in (first, second)]
+    assert [c.reject_reason for c in _verify(*claims)] == [None, None]
+
+
+def test_added_review_fact_is_not_merged():
+    reasons = _pex12(
+        "ClinVar classifies the PEX12 variant as Pathogenic.",
+        "ClinVar classifies the PEX12 variant as Pathogenic with two stars.",
+    )
+    assert reasons == [None, None]
+
+
+def test_negated_claim_is_not_merged_with_the_claim_it_denies():
+    # The abstract check compares words, not meaning, so both pass it; neither may hide the other.
+    said = "In GENE1 c.1A>G is {}pathogenic in families with breast tumours."
+    claims = [_claim("PMID:1001", sentence=said.format(n)) for n in ("", "not ")]
+    assert [c.reject_reason for c in _verify(*claims)] == [None, None]
+
+
 @pytest.mark.parametrize("sentence, record, reason", [
     ("ClinVar classifies it as benign.", {}, "significance"),
     ("It is likely pathogenic.", {}, "significance"),

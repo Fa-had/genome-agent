@@ -220,8 +220,8 @@ def _save_claims(store: JobStore, job_id: uuid.UUID, found: list[tuple[uuid.UUID
                 # Only the verify step may set verified to true. clock_timestamp() keeps the
                 # order of the claims; now() is the same for the whole transaction.
                 "INSERT INTO claims (job_id, variant_id, sentence, source_ids, verified, "
-                "created_at) VALUES (%s, %s, %s, %s, false, clock_timestamp())",
-                (job_id, variant_id, claim.sentence, Jsonb(claim.source_ids)),
+                "reject_reason, created_at) VALUES (%s, %s, %s, %s, false, %s, clock_timestamp())",
+                (job_id, variant_id, claim.sentence, Jsonb(claim.source_ids), claim.reject_reason),
             )
 
 
@@ -256,7 +256,8 @@ async def explain(state: PipelineState, ctx: StepContext) -> str:
     """Write cited claims for the top variants of the shortlist (T-24, T-25).
 
     The LLM gets up to two chances to correct the claims that the verifier rejects; claims that
-    still fail are dropped. The rest is saved as unverified until the verify step checks it.
+    still fail are saved with their reject_reason, for the audit. All are saved as unverified
+    until the verify step checks them.
     LLM trouble never fails the job: the claims written so far are kept and the report can
     still show the annotations.
     """
@@ -272,9 +273,11 @@ async def explain(state: PipelineState, ctx: StepContext) -> str:
         source = sources[key]
         row = source["row"]
         variants_left = len(keys_with_source) - index - 1
+        rejected: list[Claim] = []
         try:
             claims = await verify_with_retry(
-                _claim_writer(ctx, job_id, key, source, variants_left), _evidence(source)
+                _claim_writer(ctx, job_id, key, source, variants_left), _evidence(source),
+                rejected=rejected,
             )
         except LLMError as exc:
             # Invalid JSON is about this one variant. Any other error (job budget used up, no
@@ -285,12 +288,15 @@ async def explain(state: PipelineState, ctx: StepContext) -> str:
             if stop:
                 break
             continue
-        found += [(row["id"], claim) for claim in claims]
+        found += [(row["id"], claim) for claim in claims + rejected]
     await asyncio.to_thread(_save_claims, ctx.store, job_id, found)
     state.n_claims = len(found)
-    explained = len({variant_id for variant_id, _ in found})
+    passed = [variant_id for variant_id, claim in found if claim.reject_reason is None]
+    explained = len(set(passed))
     await _pause()
-    return f"Wrote {state.n_claims} claims for {explained} of {len(keys)} variants"
+    n_rejected = len(found) - len(passed)
+    rejected_text = f", {n_rejected} rejected" if n_rejected else ""
+    return f"Wrote {len(passed)} claims for {explained} of {len(keys)} variants{rejected_text}"
 
 
 def _load_claims(store: JobStore, job_id: uuid.UUID) -> list[dict]:

@@ -88,6 +88,6 @@ class PipelineState(BaseModel):
     n_annotated: int = 0
     shortlist: list[str] = Field(default_factory=list)  # variant keys, best first
     n_papers: int = 0
-    n_claims: int = 0
+    n_claims: int = 0  # all claims saved by explain, also the rejected ones (with reject_reason)
     n_claims_verified: int = 0
     report_ready: bool = False

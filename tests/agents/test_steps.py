@@ -423,8 +423,16 @@ def test_explain_step_retries_rejected_claims_and_leaves_budget_for_the_rest(
 def test_explain_step_keeps_verified_claims_when_a_retry_has_no_budget(explain_job, monkeypatch):
     state, context = explain_job
     fake_llm(monkeypatch, {BRCA1: BUDGET_ERROR}, wrong=[BRCA1])
-    run_step("explain", state, context)
-    assert saved_claims(context) == [BRCA1_CLAIM, TP53_CLAIM]  # and TP53 is still explained
+    assert run_step("explain", state, context).endswith("variants, 1 rejected")
+    # TP53 is still explained, and the claim that kept failing is saved with its reason.
+    with context.store.connect() as conn:
+        rows = conn.execute(
+            "SELECT sentence, reject_reason FROM claims WHERE job_id = %s ORDER BY created_at",
+            (context.job["id"],),
+        ).fetchall()
+    reasons = {row["sentence"]: row["reject_reason"] for row in rows}
+    assert reasons.pop("Made up.").startswith("SOURCE_NOT_IN_EVIDENCE: PMID:999")
+    assert set(reasons.values()) == {None} and len(reasons) == 2
     assert warnings(context) == [
         ("explain", f"No more retries for {BRCA1}: Job LLM budget exhausted"),
     ]
@@ -491,6 +499,20 @@ def test_verify_step_keeps_a_repeated_claim_once(explain_job, monkeypatch):
     assert verdicts[FINDING.format("BRCA1")] == (True, None)
     assert verdicts[copy][0] is False and verdicts[copy][1].startswith("DUPLICATE_CLAIM")
     assert state.n_claims_verified == 2  # BRCA1 once, TP53 once
+
+
+def test_claim_rejected_in_explain_is_saved_but_never_reported(explain_job, monkeypatch):
+    state, context = explain_job
+    fake_llm(monkeypatch, {BRCA1: BUDGET_ERROR}, wrong=[BRCA1])  # "Made up." is never fixed
+    run_step("explain", state, context)
+    assert state.n_claims == 3
+    assert run_step("verify_report", state, context) == (
+        "Verified 2 of 3 claims, placeholder report ready"
+    )
+    verdicts, markdown = saved_verdicts(context)
+    assert verdicts["Made up."][0] is False
+    assert verdicts["Made up."][1].startswith("SOURCE_NOT_IN_EVIDENCE")
+    assert "Made up." not in markdown and state.n_claims_verified == 2
 
 
 def test_report_shows_llm_text_as_plain_text():

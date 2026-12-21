@@ -185,18 +185,27 @@ def _other_gene(sentence: str, gene: str) -> str | None:
     return None
 
 
+def _plain(text: str) -> str:
+    """ClinVar writes "criteria_provided,_single_submitter"; its "_" and ",_" become spaces.
+
+    Other commas stay: they end the clause that a "not" can negate.
+    """
+    return re.sub(r",?_+", " ", text)
+
+
 def _clinvar_reason(source_id: str, sentence: str, record: Any) -> str | None:
     """Compare every ClinVar fact in `sentence` with the stored record."""
     stored = _field(record, "clnsig").replace("_", " ")
+    raw, sentence = sentence, _plain(sentence)
     claimed_sig, negated = _significances(sentence)
     stored_sig, _ = _significances(stored)
     if negated or (claimed_sig and claimed_sig != stored_sig):
         return f"{source_id} significance does not match ClinVar ({stored or 'not given'})"
 
-    if other := _other_gene(sentence, _field(record, "gene")):
+    if other := _other_gene(raw, _field(record, "gene")):  # raw: "NM_..." must stay one name
         return f"{source_id} gene {other} does not match the ClinVar record"
 
-    review = _field(record, "review_status").replace("_", " ").lower()
+    review = _plain(_field(record, "review_status")).lower()
     stars = _claimed_stars(sentence)
     phrases = {
         name: match.start()
@@ -247,6 +256,51 @@ def claim_key(claim: Claim) -> tuple:
     # Case, punctuation and spacing are ignored, so "Pathogenic." and "pathogenic" are one claim.
     words = " ".join(re.findall(r"\w+", claim.sentence.lower()))
     return (claim.variant_key, words, tuple(sorted(claim.source_ids)))
+
+
+# Share of words two claims must have in common (Jaccard) to count as one claim reworded.
+DUPLICATE_OVERLAP = 0.6
+
+
+# Words that only phrase a claim. Any other word that just one of two claims has is a fact
+# ("ovarian", "without", "low", "two"), so the claims are not duplicates however similar.
+_WORDING = frozenset({
+    "a", "an", "the", "this", "that", "is", "was", "as", "of", "in", "to", "by", "for", "it",
+    "variant", "record", "entry", "according", "reports", "reported", "lists", "listed",
+    "classifies", "classified", "indicates", "states", "stated", "has", "have", "assigns",
+})
+
+
+def _words(sentence: str) -> set[str]:
+    """Every word, without the cited source IDs."""
+    return set(re.findall(r"[^\W_]+", _plain(_INLINE_ID.sub(" ", sentence)).lower()))
+
+
+def _digits(sentence: str) -> set[str]:
+    """Every number, also "exon 5" (which _numbers skips), but not the cited source IDs."""
+    return set(re.findall(r"\d+(?:\.\d+)?", _INLINE_ID.sub(" ", sentence)))
+
+
+def _names(sentence: str) -> set[str]:
+    """HGVS names, accessions and rsIDs, without the source IDs (those are compared apart)."""
+    found = (name.lower().rstrip(".,;:)") for name in _NOT_GENE_TEXT.findall(sentence))
+    return {name for name in found if not _INLINE_ID.fullmatch(name)}
+
+
+def _same_claim(a: Claim, b: Claim) -> bool:
+    """A reworded copy: same variant and cited IDs, same numbers, names, significance (and
+    negation), and similar words."""
+    if (a.variant_key, set(a.source_ids)) != (b.variant_key, set(b.source_ids)):
+        return False
+    if _digits(a.sentence) != _digits(b.sentence) or _names(a.sentence) != _names(b.sentence):
+        return False
+    # "is pathogenic" and "is not pathogenic" share almost every word but say the opposite.
+    if _significances(_plain(a.sentence)) != _significances(_plain(b.sentence)):
+        return False
+    words_a, words_b = _words(a.sentence), _words(b.sentence)
+    if not (words_a ^ words_b) <= _WORDING:
+        return False
+    return len(words_a & words_b) >= DUPLICATE_OVERLAP * max(len(words_a | words_b), 1)
 
 
 def _is_duplicate(claim: Claim) -> bool:
@@ -398,14 +452,14 @@ def verify(
         return None
 
     checked: list[Claim] = []
-    kept: set[tuple] = set()
+    kept: list[Claim] = []
     for claim in claims:
         reason = reject_reason(claim)
         # Only a passing claim can be a duplicate; a failing copy keeps its own, more useful reason.
-        if reason is None and (key := claim_key(claim)) in kept:
-            reason = f"{DUPLICATE_CLAIM}: same text and sources as an earlier claim"
+        if reason is None and any(_same_claim(claim, earlier) for earlier in kept):
+            reason = f"{DUPLICATE_CLAIM}: says the same as an earlier claim with the same sources"
         elif reason is None:
-            kept.add(key)
+            kept.append(claim)
         checked.append(
             claim.model_copy(update={"verified": reason is None, "reject_reason": reason})
         )
@@ -428,18 +482,21 @@ async def verify_with_retry(
     generate: Callable[[list[Claim]], Awaitable[list[Claim]]],
     evidence: Evidence,
     max_retries: int = 2,
+    rejected: list[Claim] | None = None,
 ) -> list[Claim]:
     """Return only verified claims, giving ``generate`` up to ``max_retries`` more chances.
 
     ``generate(feedback)`` writes claims. ``feedback`` is empty in the first call; in a retry it
     holds the claims that just failed, each with its ``reject_reason``. Claims that passed are
     kept and not asked for again. An empty answer ends the loop, so ``generate`` can return []
-    to refuse a retry.
+    to refuse a retry. If ``rejected`` is given, it gets the claims of the last answer that failed.
     """
     kept: dict[tuple, Claim] = {}  # by claim_key: a retry may repeat a claim that already passed
     feedback: list[Claim] = []
     for _ in range(1 + max_retries):
         checked = verify_evidence(await generate(feedback), evidence)
+        if checked and rejected is not None:
+            rejected[:] = [claim for claim in checked if not claim.verified]
         for claim in checked:
             if claim.verified:
                 kept.setdefault(claim_key(claim), claim)
