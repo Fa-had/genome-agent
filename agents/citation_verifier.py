@@ -265,7 +265,8 @@ DUPLICATE_OVERLAP = 0.6
 # Words that only phrase a claim. Any other word that just one of two claims has is a fact
 # ("ovarian", "without", "low", "two"), so the claims are not duplicates however similar.
 _WORDING = frozenset({
-    "a", "an", "the", "this", "that", "is", "was", "as", "of", "in", "to", "by", "for", "it",
+    # Not "was": "was classified" is a past classification, "is classified" the current one.
+    "a", "an", "the", "this", "that", "is", "as", "of", "in", "to", "by", "for", "it",
     "variant", "record", "entry", "according", "reports", "reported", "lists", "listed",
     "classifies", "classified", "indicates", "states", "stated", "has", "have", "assigns",
 })

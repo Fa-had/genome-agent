@@ -162,6 +162,14 @@ def test_claims_that_differ_by_one_fact_are_not_merged(first, second):
     assert [c.reject_reason for c in _verify(*claims)] == [None, None]
 
 
+def test_past_and_present_classification_are_not_merged():
+    reasons = _pex12(
+        "The PEX12 variant is classified as Pathogenic in ClinVar.",
+        "The PEX12 variant was classified as Pathogenic in ClinVar.",
+    )
+    assert reasons == [None, None]
+
+
 def test_added_review_fact_is_not_merged():
     reasons = _pex12(
         "ClinVar classifies the PEX12 variant as Pathogenic.",
