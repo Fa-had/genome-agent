@@ -119,7 +119,9 @@ def test_report_contains_no_source_id_outside_evidence_set(
     }
     monkeypatch.setattr(pipeline, "_load_claims", lambda *_: rows)
     monkeypatch.setattr(pipeline, "_load_sources", lambda *_: {"1:100:A:G": source})
-    conn.execute.return_value.fetchone.return_value = {"filename": "synthetic.vcf"}
+    conn.execute.return_value.fetchone.return_value = {
+        "filename": "synthetic.vcf", "llm_requests": 0, "tokens_in": 0, "tokens_out": 0,
+    }
 
     run_step("verify_report", state, context)
 
@@ -477,7 +479,7 @@ def test_verify_step_saves_verdicts_and_reports_only_verified_claims(explain_job
             )
     for _ in range(2):  # idempotent
         message = run_step("verify_report", state, context)
-        assert message == "Verified 2 of 5 claims, placeholder report ready"
+        assert message == "Verified 2 of 5 claims, report ready"
         assert state.n_claims_verified == 2
         verdicts, markdown = saved_verdicts(context)
         assert verdicts[FINDING.format("BRCA1")] == verdicts[FINDING.format("TP53")] == (True, None)
@@ -514,7 +516,7 @@ def test_claim_rejected_in_explain_is_saved_but_never_reported(explain_job, monk
     run_step("explain", state, context)
     assert state.n_claims == 3
     assert run_step("verify_report", state, context) == (
-        "Verified 2 of 3 claims, placeholder report ready"
+        "Verified 2 of 3 claims, report ready"
     )
     verdicts, markdown = saved_verdicts(context)
     assert verdicts["Made up."][0] is False
@@ -573,6 +575,6 @@ def test_claim_rejected_by_verify_stays_rejected_on_a_rerun(explain_job, monkeyp
 def test_report_shows_llm_text_as_plain_text():
     claim = {"sentence": "See [this](http://x) <img> `c`.\n# Big", "source_ids": ["PMID:1"]}
     claims = [Claim(**claim, variant_key="1:1:A:G", verified=True), Claim(**claim)]
-    markdown = report.dummy_report_markdown(PipelineState(job_id="j", file_path="f"), "f", claims)
-    assert "- See \\[this\\](http://x) \\<img> \\`c\\`. # Big (PMID:1)\n" in markdown
+    markdown = report.report_markdown(PipelineState(job_id="j", file_path="f"), "f", claims)
+    assert "- See \\[this\\](http://x) \\<img\\> \\`c\\`. \\# Big (PMID:1)\n" in markdown
     assert markdown.count("PMID:1") == 1  # the second claim is not verified
