@@ -1,6 +1,6 @@
 import pytest
 
-from evaluation.rankings import MODES, rank
+from evaluation.rankings import MODES, primary_key, rank
 
 
 def _row(name, chrom, pos, consequence, af, clinvar, cadd):
@@ -67,3 +67,11 @@ def test_clinvar_off_leaves_input_rows_unchanged():
 def test_unknown_mode_is_rejected():
     with pytest.raises(ValueError, match="unknown mode"):
         rank(ROWS, "random")
+    with pytest.raises(ValueError, match="unknown mode"):
+        primary_key(ROWS[0], "random")
+
+
+@pytest.mark.parametrize("mode", MODES)
+def test_ranking_follows_primary_key(mode):
+    keys = [primary_key(row, mode) for row in rank(ROWS, mode)]
+    assert keys == sorted(keys)
