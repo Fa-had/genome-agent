@@ -10,7 +10,7 @@ def offline_annotations(monkeypatch):
     monkeypatch.setattr(vep, "annotate", lambda ids, build: {})
     monkeypatch.setattr(pipeline, "find_papers", lambda gene, rsid, hgvs: [])
 
-    async def no_claims(*_args):
+    async def no_claims(*_args, **_kwargs):
         return []
 
     # Without this, a developer's .env would send these full pipeline runs to a live LLM.

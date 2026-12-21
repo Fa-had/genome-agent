@@ -10,7 +10,8 @@ from alembic import command
 from alembic.config import Config
 
 from agents import explain, pipeline
-from agents.state import PipelineState
+from agents.state import Claim, PipelineState
+from agents.steps import report
 from llm.client import LLMError
 from tests.helpers_vcf import HEADER_META, row, write_vcf
 from worker.store import JobStore
@@ -91,7 +92,10 @@ def test_rank_keeps_database_order_in_canonical_variant_keys(step_job):
     assert state.shortlist == ["2:42:C:T", "1:100:A:G"]
 
 
-def test_report_contains_no_source_id_outside_evidence_set(step_job, fixture_ai_answer):
+def test_report_contains_no_source_id_outside_evidence_set(
+    step_job, fixture_ai_answer, monkeypatch,
+):
+    """Must always pass. Runs without Postgres; tests/integration has the full pipeline run."""
     state, context, conn = step_job
     claims = fixture_ai_answer["answer"]["claims"]
     evidence = set(fixture_ai_answer["evidence_ids"])
@@ -99,8 +103,16 @@ def test_report_contains_no_source_id_outside_evidence_set(step_job, fixture_ai_
     assert source_ids - evidence  # The fixture includes an unsupported source.
     state.n_records, state.n_variants, state.n_passed_qc = 3, 2, 1
     state.n_claims = len(claims)
+    rows = [{"id": uuid4(), **claim} for claim in claims]
+    abstract = "GENE1 had a single nucleotide substitution."
+    source = {
+        "row": {"gene": "GENE1", "hgvs": None},
+        "clinvar": None,
+        "papers": [{"pmid": "1001", "title": "T", "abstract": abstract}],
+    }
+    monkeypatch.setattr(pipeline, "_load_claims", lambda *_: rows)
+    monkeypatch.setattr(pipeline, "_load_sources", lambda *_: {"1:100:A:G": source})
     conn.execute.return_value.fetchone.return_value = {"filename": "synthetic.vcf"}
-    conn.execute.return_value.fetchall.return_value = claims
 
     run_step("verify_report", state, context)
 
@@ -108,8 +120,10 @@ def test_report_contains_no_source_id_outside_evidence_set(step_job, fixture_ai_
     assert "INSERT INTO reports" in sql and job_id == context.job["id"]
     assert state.report_ready and "| Passed QC | 1 |" in markdown
     assert "Research use only" in markdown
-    assert set(re.findall(r"\b[A-Z][A-Z0-9_]*:[A-Za-z0-9._-]+", markdown)) <= evidence
-    assert claims[1]["sentence"] not in markdown
+    assert state.n_claims_verified == 1
+    # (?<!:) skips the alleles of a variant key such as 1:100:A:G.
+    assert set(re.findall(r"(?<!:)\b[A-Z][A-Z0-9_]*:[A-Za-z0-9._-]+", markdown)) <= evidence
+    assert claims[0]["sentence"] in markdown and claims[1]["sentence"] not in markdown
 
 
 BRCA1, TP53 = "17:100:A:G", "17:200:C:T"
@@ -255,14 +269,18 @@ def test_papers_step_continues_after_a_source_failure(papers_job, monkeypatch):
 
 
 BUDGET_ERROR = LLMError("Job LLM budget exhausted")
+FINDING = "The pathogenic {} change was seen in breast tumours."
+FIXED = "A pathogenic {} change was seen in some breast tumours."
 
 
 @pytest.fixture
 def explain_job(papers_job, monkeypatch):
     """The papers_job variants with evidence: BRCA1 has a ClinVar record, both have one paper."""
     state, context = papers_job
+    abstract = "BRCA1 and TP53 changes were seen in breast tumours."
     fake_search(monkeypatch, {
-        "BRCA1": [found_paper("990001")], "TP53": [found_paper("990002")],
+        "BRCA1": [found_paper("990001", abstract=abstract)],
+        "TP53": [found_paper("990002", abstract=abstract)],
     })
     run_step("papers", state, context)
     with context.store.connect() as conn:
@@ -274,21 +292,29 @@ def explain_job(papers_job, monkeypatch):
     return state, context
 
 
-def fake_llm(monkeypatch, errors=None):
-    """Cite every record of the prompt in one claim, or raise the error set for that variant key.
+def fake_llm(monkeypatch, errors=None, wrong=(), keeps=None):
+    """Cite every record of the prompt in one true claim, or raise the error set for that key.
 
-    Returns the prompts received."""
+    For a variant key in `wrong` the first answer also has a claim with a source that does not
+    exist. `keeps` collects the budget each call must leave. Returns the prompts received."""
     prompts = []
 
-    async def complete_json(_store, _job_id, schema, *, prompt, **_kwargs):
+    async def complete_json(_store, _job_id, schema, *, prompt, keep_requests=0, **_kwargs):
         prompts.append(prompt)
+        if keeps is not None:
+            keeps.append(keep_requests)
+        retry = "<rejected>" in prompt
         for key, error in (errors or {}).items():
-            if key in prompt:
+            if key in prompt and (retry or key not in wrong):
                 raise error
         ids = re.findall(r"^\[(\w+:\d+)\]", prompt, re.MULTILINE)
+        gene = re.search(r"gene: (\w+)", prompt)[1]
+        sentence = FIXED if retry else FINDING
         # The model claims its sentence is verified: the step must not believe it.
-        answer = {"claims": [{"sentence": "A finding.", "source_ids": ids, "verified": True}]}
-        return schema.model_validate_json(json.dumps(answer), strict=True)
+        claims = [{"sentence": sentence.format(gene), "source_ids": ids, "verified": True}]
+        if not retry and any(key in prompt for key in wrong):
+            claims.append({"sentence": "Made up.", "source_ids": ["PMID:999"], "verified": True})
+        return schema.model_validate_json(json.dumps({"claims": claims}), strict=True)
 
     monkeypatch.setattr(explain.client, "complete_json", complete_json)
     return prompts
@@ -313,8 +339,8 @@ def warnings(context):
     return [tuple(row.values()) for row in rows]
 
 
-BRCA1_CLAIM = ("BRCA1", "A finding.", ["VCV:000012345", "PMID:990001"], False)
-TP53_CLAIM = ("TP53", "A finding.", ["PMID:990002"], False)
+BRCA1_CLAIM = ("BRCA1", FINDING.format("BRCA1"), ["VCV:000012345", "PMID:990001"], False)
+TP53_CLAIM = ("TP53", FINDING.format("TP53"), ["PMID:990002"], False)
 
 
 def test_explain_step_twice_gives_the_same_unverified_claims(explain_job, monkeypatch):
@@ -378,3 +404,79 @@ def test_explain_step_takes_only_the_top_of_the_shortlist(explain_job, monkeypat
     monkeypatch.setattr(pipeline, "EXPLAIN_TOP", 1)
     run_step("explain", state, context)
     assert len(prompts) == 1 and BRCA1 in prompts[0]
+
+
+def test_explain_step_retries_rejected_claims_and_leaves_budget_for_the_rest(
+    explain_job, monkeypatch,
+):
+    state, context = explain_job
+    keeps = []
+    prompts = fake_llm(monkeypatch, wrong=[BRCA1, TP53], keeps=keeps)
+    assert run_step("explain", state, context) == "Wrote 4 claims for 2 of 2 variants"
+    assert len(prompts) == 4 and "Made up." in prompts[1]
+    assert "PMID:999 is not in the evidence set" in prompts[1]
+    assert keeps == [0, 1, 0, 0]  # only BRCA1's retry has a variant after it
+    sentences = [row[1] for row in saved_claims(context)]
+    assert "Made up." not in sentences and FIXED.format("BRCA1") in sentences
+
+
+def test_explain_step_keeps_verified_claims_when_a_retry_has_no_budget(explain_job, monkeypatch):
+    state, context = explain_job
+    fake_llm(monkeypatch, {BRCA1: BUDGET_ERROR}, wrong=[BRCA1])
+    run_step("explain", state, context)
+    assert saved_claims(context) == [BRCA1_CLAIM, TP53_CLAIM]  # and TP53 is still explained
+    assert warnings(context) == [
+        ("explain", f"No more retries for {BRCA1}: Job LLM budget exhausted"),
+    ]
+
+
+def saved_verdicts(context):
+    with context.store.connect() as conn:
+        rows = conn.execute(
+            "SELECT sentence, verified, reject_reason FROM claims WHERE job_id = %s",
+            (context.job["id"],),
+        ).fetchall()
+        markdown = conn.execute(
+            "SELECT markdown FROM reports WHERE job_id = %s", (context.job["id"],)
+        ).fetchone()["markdown"]
+    return {row["sentence"]: (row["verified"], row["reject_reason"]) for row in rows}, markdown
+
+
+def test_verify_step_saves_verdicts_and_reports_only_verified_claims(explain_job, monkeypatch):
+    state, context = explain_job
+    fake_llm(monkeypatch)
+    run_step("explain", state, context)
+    with context.store.connect() as conn:
+        variant = conn.execute(
+            "SELECT id FROM variants WHERE job_id = %s AND pos = 100", (context.job["id"],)
+        ).fetchone()["id"]
+        for sentence, source, variant_id in (
+            ("BRCA1 change is benign.", "VCV:000012345", variant),
+            ("BRCA1 and breast tumours.", "PMID:990002", variant),  # a paper of TP53 only
+            ("No variant.", "PMID:990001", None),
+        ):
+            conn.execute(
+                "INSERT INTO claims (job_id, variant_id, sentence, source_ids, verified) "
+                "VALUES (%s, %s, %s, %s, true)",  # a wrong "verified" must be corrected
+                (context.job["id"], variant_id, sentence, json.dumps([source])),
+            )
+    for _ in range(2):  # idempotent
+        message = run_step("verify_report", state, context)
+        assert message == "Verified 2 of 5 claims, placeholder report ready"
+        assert state.n_claims_verified == 2
+        verdicts, markdown = saved_verdicts(context)
+        assert verdicts[FINDING.format("BRCA1")] == verdicts[FINDING.format("TP53")] == (True, None)
+        rejected = {s: reason for s, (ok, reason) in verdicts.items() if not ok}
+        assert "significance" in rejected["BRCA1 change is benign."]
+        assert "not in the evidence set" in rejected["BRCA1 and breast tumours."]
+        assert "not in the evidence set" in rejected["No variant."]
+        assert all(sentence not in markdown for sentence in rejected)
+        assert FINDING.format("BRCA1") in markdown and "Research use only" in markdown
+
+
+def test_report_shows_llm_text_as_plain_text():
+    claim = {"sentence": "See [this](http://x) <img> `c`.\n# Big", "source_ids": ["PMID:1"]}
+    claims = [Claim(**claim, variant_key="1:1:A:G", verified=True), Claim(**claim)]
+    markdown = report.dummy_report_markdown(PipelineState(job_id="j", file_path="f"), "f", claims)
+    assert "- See \\[this\\](http://x) \\<img> \\`c\\`. # Big (PMID:1)\n" in markdown
+    assert markdown.count("PMID:1") == 1  # the second claim is not verified
