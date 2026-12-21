@@ -15,22 +15,45 @@ from app.report.builder import PDF_FOOTER, ReportInput, build_markdown
 # escapes any tag instead of passing it through, on top of the builder's own escaping.
 _md = MarkdownIt("commonmark", {"html": False}).enable("table")
 
+_FONT = '"DejaVu Sans", sans-serif'
+
+
+def _column_css(k: int, width: int) -> str:
+    # nth-child(k):nth-last-child(9-k) is column k of an 8-column row, so the 2-column QC
+    # table is not touched.
+    col = f"nth-child({k}):nth-last-child({9 - k})"
+    css = f"th:{col}, td:{col} {{ width: {width}%; }}"
+    if k in (5, 7):
+        return css + f"\ntd:{col} {{ overflow-wrap: anywhere; }}"
+    if k != 3:  # the variant may break only at its space: "chr1:94103131 G>A"
+        css += f"\ntd:{col} {{ white-space: nowrap; }}"
+    return css
+
+
+# Evidence table: fixed widths in percent, with the extra room for score breakdown (5) and
+# PMIDs (7), the only columns that may wrap anywhere. Gene, #, score and ClinVar ID never break.
+_EVIDENCE_COLUMNS = "\n".join(
+    _column_css(k, w) for k, w in {1: 4, 2: 10, 3: 18, 4: 8, 5: 24, 6: 12, 7: 16, 8: 8}.items()
+)
+
 # Fixed CSS: no user or AI text in here, so it needs no escaping.
 _CSS = f"""
 @page {{
   size: A4;
   margin: 2cm 1.8cm 2.2cm;
-  @bottom-left {{ content: "{PDF_FOOTER}"; font-size: 8pt; color: #555; }}
-  @bottom-right {{ content: "Page " counter(page) " of " counter(pages); font-size: 8pt; }}
+  /* Margin boxes do not inherit the body font, so name it again. */
+  @bottom-left {{ content: "{PDF_FOOTER}"; font: 8pt {_FONT}; color: #555; }}
+  @bottom-right {{ content: "Page " counter(page) " of " counter(pages); font: 8pt {_FONT}; }}
 }}
-body {{ font-family: "DejaVu Sans", sans-serif; font-size: 10pt; line-height: 1.4; }}
-/* The evidence table has 8 columns: small text, and long values wrap anywhere instead of
-   pushing columns off the page. */
+body {{ font-family: {_FONT}; font-size: 10pt; line-height: 1.4; }}
+/* The report's only blockquote is the disclaimer on the first line. */
+blockquote {{ font-weight: bold; background: #f2f4f7; border: 1px solid #c8ccd2;
+              padding: 6px 10px; margin: 0 0 12px; }}
 table {{ border-collapse: collapse; width: 100%; font-size: 7.5pt; }}
-th, td {{ border: 1px solid #999; padding: 3px; vertical-align: top; text-align: left;
-          overflow-wrap: anywhere; }}
+th, td {{ border: 1px solid #999; padding: 3px; vertical-align: top; text-align: left; }}
 thead {{ display: table-header-group; }}
 tr {{ page-break-inside: avoid; }}
+{_EVIDENCE_COLUMNS}
 """
 
 

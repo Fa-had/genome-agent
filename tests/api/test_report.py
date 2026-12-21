@@ -1,4 +1,3 @@
-import re
 import uuid
 
 import pytest
@@ -6,7 +5,7 @@ import pytest
 from agents import pipeline
 from app.api.jobs import report_filename
 from app.core.config import settings
-from tests.api.conftest import make_client, upload, vcf_bytes
+from tests.api.conftest import UPLOAD, make_client, upload, vcf_bytes
 from worker.main import process_one
 from worker.store import JobStore
 
@@ -27,7 +26,11 @@ def test_report_is_404_until_the_job_has_finished_then_markdown(user, monkeypatc
 
 def test_owner_gets_the_pdf_of_a_finished_job(user, monkeypatch):
     monkeypatch.setattr(pipeline, "STUB_DELAY", 0)
-    jid = upload(user, vcf_bytes(n=4)).json()["id"]
+    # upload() uses `name` for the file name, so the job name goes in the form directly.
+    jid = user.post(
+        "/api/jobs", files={"file": ("sample.vcf", vcf_bytes(n=4), "text/plain")},
+        data={**UPLOAD, "name": "My run #1"},
+    ).json()["id"]
     r = user.get(f"/api/jobs/{jid}/report?format=pdf")
     error = r.json()["error"]
     assert r.status_code == 404 and error["code"] == "NOT_FOUND"
@@ -37,8 +40,8 @@ def test_owner_gets_the_pdf_of_a_finished_job(user, monkeypatch):
     r = user.get(f"/api/jobs/{jid}/report?format=pdf")
     assert r.status_code == 200 and r.headers["content-type"] == "application/pdf"
     assert r.content.startswith(b"%PDF")
-    assert re.fullmatch(r'attachment; filename="[A-Za-z0-9._-]+-report\.pdf"',
-                        r.headers["content-disposition"])
+    # The job name wins over the uploaded file name.
+    assert r.headers["content-disposition"] == 'attachment; filename="My_run_1-report.pdf"'
 
 
 def test_other_user_and_unknown_job_are_refused(user):
@@ -49,15 +52,17 @@ def test_other_user_and_unknown_job_are_refused(user):
     assert r.status_code == 404 and r.json()["error"]["code"] == "NOT_FOUND"
 
 
-@pytest.mark.parametrize("upload_name, expected", [
-    ("demo.vcf.gz", "demo-report.pdf"),
-    ("My Sample (1).VCF", "My_Sample_1-report.pdf"),
-    ('../../x";.vcf', "x-report.pdf"),
-    ("", "job-report.pdf"),
-    (None, "job-report.pdf"),
+@pytest.mark.parametrize("job_name, upload_name, expected", [
+    (None, "demo.vcf.gz", "demo-report.pdf"),
+    (None, "My Sample (1).VCF", "My_Sample_1-report.pdf"),
+    (None, '../../x";.vcf', "x-report.pdf"),
+    ("t27 manual test", "demo.vcf", "t27_manual_test-report.pdf"),  # job name first
+    ('"; /// ', "demo.vcf", "demo-report.pdf"),  # nothing safe in the name: the file name
+    ("", "", "job-report.pdf"),
+    (None, None, "job-report.pdf"),
 ])
-def test_report_filename_has_safe_characters_only(upload_name, expected):
-    assert report_filename(upload_name) == expected
+def test_report_filename_has_safe_characters_only(job_name, upload_name, expected):
+    assert report_filename(job_name, upload_name) == expected
 
 
 def test_a_failed_job_shows_its_error_through_the_api(user, monkeypatch):

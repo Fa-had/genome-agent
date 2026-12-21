@@ -36,7 +36,15 @@ _BREAKDOWN = ("cadd", "sift", "rarity", "clinvar", "polyphen", "consequence")
 def _locus(v: dict) -> str:
     chrom = str(v["chrom"])
     chrom = chrom if chrom.lower().startswith("chr") else f"chr{chrom}"
-    return f"{escape_md(chrom)}:{v['pos']} {escape_md(v['ref'])}>{escape_md(v['alt'])}"
+    return f"{escape_md(chrom)}:{escape_md(v['pos'])} {escape_md(v['ref'])}>{escape_md(v['alt'])}"
+
+
+def _key_locus(key: str) -> str:
+    """'1:94103131:G:A' -> 'chr1:94103131 G>A', as in the shortlist; other keys stay as they are."""
+    parts = key.split(":")
+    if len(parts) != 4:
+        return escape_md(key)
+    return _locus(dict(zip(("chrom", "pos", "ref", "alt"), parts, strict=True)))
 
 
 def _cell(value: object) -> str:
@@ -105,7 +113,7 @@ def _findings(claims: list[Claim]) -> list[str]:
         return [*lines, "No finding passed the citation check."]
     lines.append("Written by an AI model. Each citation was checked automatically, not by an expert.")
     for key, items in by_variant.items():
-        lines += ["", f"### {escape_md(key)}", ""]
+        lines += ["", f"### {_key_locus(key)}", ""]
         lines += [
             f"- {escape_md(item.sentence)} ({escape_md(', '.join(item.source_ids))})"
             for item in items
@@ -127,7 +135,7 @@ def report_markdown(
         f"{state.build} ({state.build_method}, {state.build_confidence} confidence)"
     )
     lines = [
-        f"> {DISCLAIMER}",  # first line, so no reader can miss it
+        f"> **{DISCLAIMER}**",  # first line and bold, so no reader can miss it
         "",
         "# Variant research report",
         "",

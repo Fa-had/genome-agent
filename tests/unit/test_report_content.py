@@ -95,9 +95,33 @@ ROW_2 = ["2", "<b>BRCA1</b>", "chr17:43045712 G>A", "9.5", "–", "–", "–", 
 
 def test_disclaimer_is_first_and_rejected_claims_note_is_in_methods():
     disclaimer = "Research use only. Not a diagnostic tool. Use public or anonymised data only."
-    assert _markdown().startswith(f"> {disclaimer}\n")
+    assert _markdown().startswith(f"> **{disclaimer}**\n")
     assert _pdf_text().startswith(disclaimer)
     assert "rejected claims are not shown" in _markdown().split("## Methods")[1]
+    # In the PDF it is bold, and the footer uses the same font family as the body.
+    fonts = _fonts_by_text(PdfReader(io.BytesIO(markdown_to_pdf(_markdown()))).pages[0])
+    disclaimer_fonts = [f for t, f in fonts if "Not a diagnostic tool" in t]
+    # Font names look like "/UWGIWA+DejaVu-Sans-Bold": compare without hyphens.
+    assert disclaimer_fonts and all("DejaVuSansBold" in f.replace("-", "") for f in disclaimer_fonts)
+    assert any("Not for clinical use" in t for t, _ in fonts)
+    assert all("DejaVuSans" in f.replace("-", "") for _, f in fonts)
+
+
+def _fonts_by_text(page) -> list[tuple[str, str]]:
+    """(text, font name) for every text run on a page."""
+    runs = []
+
+    def visit(text, _cm, _tm, font, _size):
+        if text.strip() and font:
+            runs.append((text, str(font.get("/BaseFont", ""))))
+
+    page.extract_text(visitor_text=visit)
+    return runs
+
+
+def test_ai_findings_headings_use_the_same_variant_form_as_the_table():
+    md = _markdown()
+    assert "### chr1:94103131 G>A" in md and "### 1:94103131" not in md
 
 
 def test_evidence_table_has_one_row_per_variant_in_score_order_in_markdown():
@@ -128,13 +152,17 @@ def _text_x(page) -> list[float]:
     return xs
 
 
-def test_ten_variant_table_fits_the_page():
+def _ten_variant_pdf() -> PdfReader:
+    # Long but real-sized values: 12-character gene and ClinVar ID, 9-digit position.
     state = PipelineState(job_id="j", file_path="f", build="GRCh38")
-    long_row = {**SHORTLIST[0], "gene": "VERYLONGGENENAME" * 3,
-                "pmids": [str(30000000 + i) for i in range(12)],
-                "clinvar_id": "VCV" + "0" * 30}
-    rows = [{**long_row, "pos": 1000 + i, "priority_score": 20.0 - i} for i in range(10)]
-    reader = PdfReader(io.BytesIO(markdown_to_pdf(report_markdown(state, "f.vcf", [], rows))))
+    long_row = {**SHORTLIST[0], "chrom": "17", "gene": "ADAMTSL4-AS1",
+                "pmids": [str(30000000 + i) for i in range(12)], "clinvar_id": "VCV003068531"}
+    rows = [{**long_row, "pos": 143092560 + i, "priority_score": 20.0 - i} for i in range(10)]
+    return PdfReader(io.BytesIO(markdown_to_pdf(report_markdown(state, "f.vcf", [], rows))))
+
+
+def test_ten_variant_table_fits_the_page():
+    reader = _ten_variant_pdf()
     right_edge = 595.28 - 1.8 / 2.54 * 72  # A4 width minus the 1.8 cm right margin, in points
     for page in reader.pages:
         xs = _text_x(page)
@@ -142,3 +170,12 @@ def test_ten_variant_table_fits_the_page():
         assert max(xs) > 595.28 / 2  # the positions are real: right-hand columns were seen
     # Limit: this sees where text starts, not where it ends. It fails when columns are pushed
     # off the page (the old 10pt CSS put "Verified claims" at x=877), not on a nowrap cell.
+
+
+def test_evidence_table_never_breaks_inside_gene_rank_variant_or_clinvar_id():
+    text = " ".join(page.extract_text() for page in _ten_variant_pdf().pages)
+    words = text.split("Evidence table", 1)[1].split("AI findings")[0].split()
+    # A value broken inside a word shows up as two pieces, so the whole word would be missing.
+    assert words.count("ADAMTSL4-AS1") == 10 and words.count("VCV003068531") == 10
+    assert all(f"chr17:{143092560 + i}" in words for i in range(10))
+    assert "10" in words and "Gene" in words

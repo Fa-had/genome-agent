@@ -360,7 +360,8 @@ def get_report(
     # download, not every job route.
     from app.report.pdf import markdown_to_pdf
 
-    name = report_filename(job.get("filename"))
+    # The job name the user typed lives in params (see create_job); JobOut falls back the same way.
+    name = report_filename((job.get("params") or {}).get("name"), job.get("filename"))
     return Response(
         content=markdown_to_pdf(row["markdown"]),
         media_type="application/pdf",
@@ -368,8 +369,15 @@ def get_report(
     )
 
 
-def report_filename(upload_name: str | None) -> str:
-    """'<job-name>-report.pdf' with safe characters only (the upload name comes from the user)."""
-    stem = re.sub(r"\.vcf(\.gz)?$", "", upload_name or "", flags=re.IGNORECASE)
-    stem = re.sub(r"[^A-Za-z0-9._-]+", "_", stem).strip("._-")[:80]
-    return f"{stem or 'job'}-report.pdf"
+def report_filename(*names: str | None) -> str:
+    """'<name>-report.pdf' from the first name with a safe character in it, else 'job'.
+
+    Pass the job name, then the uploaded file name. Both come from the user: keep only safe
+    characters, so the Content-Disposition header cannot be broken.
+    """
+    for name in names:
+        stem = re.sub(r"\.vcf(\.gz)?$", "", name or "", flags=re.IGNORECASE)
+        stem = re.sub(r"[^A-Za-z0-9._-]+", "_", stem).strip("._-")[:80]
+        if stem:
+            return f"{stem}-report.pdf"
+    return "job-report.pdf"
