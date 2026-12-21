@@ -25,6 +25,7 @@ from agents.literature_agent import RECENCY_WEIGHT, find_papers
 from agents.state import STEPS, Claim, JobFailed, PipelineState, QCParams
 from agents.steps import ingest, report
 from bio.annotation import annotate_job
+from bio.prioritiser import rank_variants
 from bio.vcf import VcfError
 from llm.client import LLMError
 from worker.store import JobStore
@@ -33,6 +34,7 @@ log = logging.getLogger("pipeline")
 
 # Pause after each step so progress is visible in demos. Use 0 in tests and production.
 STUB_DELAY = float(os.environ.get("PIPELINE_STUB_DELAY", "1.0"))
+DEFAULT_SHORTLIST_SIZE = 10  # when the job has no shortlist_size param
 
 EXPLAIN_TOP = 10  # one LLM request each, which leaves 5 of the 15 per job for retries
 # Typical use of one explain call. A retry must leave this much for each variant still to come.
@@ -90,19 +92,40 @@ async def annotate(state: PipelineState, ctx: StepContext) -> str:
     return f"Annotated {state.n_annotated} of {total} QC-passing variants with gene and consequence"
 
 
-# stubs: replace one by one
-
-
-async def rank(state: PipelineState, ctx: StepContext) -> str:  # real: T-16 (Arif)
-    await _pause()
-    with ctx.store.connect() as conn:  # placeholder order: highest QUAL first, real variants
+async def rank(state: PipelineState, ctx: StepContext) -> str:  # T-16
+    job_id = uuid.UUID(state.job_id)
+    size = (ctx.job.get("params") or {}).get("shortlist_size") or DEFAULT_SHORTLIST_SIZE
+    with ctx.store.connect() as conn:
         rows = conn.execute(
-            "SELECT chrom, pos, ref, alt FROM variants WHERE job_id = %s AND passed_qc "
-            "ORDER BY qual DESC NULLS LAST, chrom, pos LIMIT 10",
-            (uuid.UUID(state.job_id),),
+            "SELECT v.id, v.chrom, v.pos, v.ref, v.alt, v.qual, a.consequence, a.gnomad_af, "
+            "a.clinvar_sig, a.clinvar_review, a.cadd, a.sift, a.polyphen "
+            "FROM variants v LEFT JOIN annotations a ON a.variant_id = v.id "
+            "WHERE v.job_id = %s AND v.passed_qc",
+            (job_id,),
         ).fetchall()
-    state.shortlist = [f"{r['chrom']}:{r['pos']}:{r['ref']}:{r['alt']}" for r in rows]
-    return f"Ranked variants, shortlist of {len(state.shortlist)} (stub)"
+    ranked = rank_variants(rows)
+    updates = [
+        (p.score, Jsonb(p.breakdown), Jsonb(p.flags), place, place <= size, row["id"])
+        for place, (row, p) in enumerate(ranked, 1)
+    ]
+    with ctx.store.connect() as conn, conn.transaction(), conn.cursor() as cursor:
+        # Clear the job first, so a retry leaves nothing from an earlier run.
+        cursor.execute(
+            "UPDATE variants SET priority_score = NULL, score_breakdown = NULL, flags = NULL, "
+            "rank = NULL, shortlisted = false WHERE job_id = %s",
+            (job_id,),
+        )
+        cursor.executemany(
+            "UPDATE variants SET priority_score = %s, score_breakdown = %s, flags = %s, "
+            "rank = %s, shortlisted = %s WHERE id = %s",
+            updates,
+        )
+    state.shortlist = [f"{r['chrom']}:{r['pos']}:{r['ref']}:{r['alt']}" for r, _ in ranked[:size]]
+    await _pause()
+    return (
+        f"Ranked {len(ranked)} variants by research priority score, "
+        f"shortlist of {len(state.shortlist)}"
+    )
 
 
 def _shortlist_genes(store: JobStore, job_id: uuid.UUID, keys: list[str]) -> dict[str, dict]:
