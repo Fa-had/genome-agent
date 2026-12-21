@@ -1,8 +1,10 @@
-"""Placeholder report (Gate 1). FR-10 replaces it with the real Markdown + PDF report."""
-import re
+"""The job's Markdown report (FR-10). The PDF download is made from this same Markdown (T-27)."""
 import uuid
+from collections import Counter
+from datetime import UTC, date, datetime
 
 from agents.state import Claim, PipelineState
+from app.report.builder import escape_md
 
 DISCLAIMER = "Research use only. Not a diagnostic tool. Use public or anonymised data only."
 
@@ -15,9 +17,81 @@ _REASONS = {
 }
 
 
-def _plain(text: str) -> str:
-    """LLM text as one line of plain Markdown: no links, images, HTML or code."""
-    return re.sub(r"([\\`\[\]<])", r"\\\1", " ".join(text.split()))
+CHECK_NOTE = (
+    "Each AI claim was checked automatically against its cited source; "
+    "rejected claims are not shown."
+)
+
+
+def review_words(status: str | None) -> str:
+    """ClinVar review status in plain words: 'criteria_provided,_single_submitter' -> 'single submitter'."""
+    text = " ".join((status or "").replace("_", " ").split())
+    return text.removeprefix("criteria provided, ")
+
+
+DASH = "–"  # shown for a missing value, never "None"
+_BREAKDOWN = ("cadd", "sift", "rarity", "clinvar", "polyphen", "consequence")
+
+
+def _locus(v: dict) -> str:
+    chrom = str(v["chrom"])
+    chrom = chrom if chrom.lower().startswith("chr") else f"chr{chrom}"
+    return f"{escape_md(chrom)}:{v['pos']} {escape_md(v['ref'])}>{escape_md(v['alt'])}"
+
+
+def _cell(value: object) -> str:
+    return DASH if value is None or value == "" else escape_md(value)
+
+
+def _variant_line(rank: int, v: dict) -> str:
+    """'1. ABCA4 · score 15 · chr1:94103131 G>A', plus ClinVar when there is a record."""
+    score = "-" if v.get("priority_score") is None else f"{v['priority_score']:g}"
+    line = f"{rank}. {escape_md(v.get('gene') or 'no gene')} · score {score} · {_locus(v)}"
+    if v.get("clinvar_sig"):
+        sig = escape_md(v["clinvar_sig"].replace("_", " "))
+        review = review_words(v.get("clinvar_review"))
+        line += f" · ClinVar: {sig}" + (f" ({escape_md(review)})" if review else "")
+    return line
+
+
+def _evidence_table(shortlist: list[dict], claims: list[Claim]) -> list[str]:
+    """One row per shortlisted variant, in rank order. Every value goes through escape_md."""
+    verified = Counter(c.variant_key for c in claims if c.verified)
+    lines = [
+        "", "## Evidence table", "",
+        (
+            "| # | Gene | Variant | Research priority score | Score breakdown | ClinVar ID "
+            "| PMIDs | Verified claims |"
+        ),
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    for rank, v in enumerate(shortlist, 1):
+        parts = v.get("score_breakdown") or {}
+        breakdown = ", ".join(f"{k} {parts[k]:g}" for k in _BREAKDOWN if parts.get(k) is not None)
+        score = v.get("priority_score")
+        key = f"{v['chrom']}:{v['pos']}:{v['ref']}:{v['alt']}"  # same form as Claim.variant_key
+        cells = [
+            str(rank), _cell(v.get("gene")), _locus(v),
+            _cell(None if score is None else f"{score:g}"), _cell(breakdown),
+            _cell(v.get("clinvar_id")), _cell(", ".join(map(str, v.get("pmids") or []))),
+            _cell(verified[key]),
+        ]
+        lines.append("| " + " | ".join(cells) + " |")
+    return lines
+
+
+def _methods(state: PipelineState, rule: str, usage: dict, today: date) -> list[str]:
+    models = ", ".join(escape_md(m) for m in usage.get("models", [])) or "none used"
+    tokens = usage.get("tokens_in", 0) + usage.get("tokens_out", 0)
+    return [
+        "", "## Methods", "",
+        f"- Report date: {today.isoformat()} (UTC)",
+        f"- Genome build: {escape_md(state.build or 'unknown')}",
+        f"- QC rule: {rule}",
+        f"- AI provider (model): {models}",
+        f"- AI use: {usage.get('requests', 0)} requests, {tokens} tokens",
+        f"- {CHECK_NOTE}",
+    ]
 
 
 def _findings(claims: list[Claim]) -> list[str]:
@@ -31,29 +105,35 @@ def _findings(claims: list[Claim]) -> list[str]:
         return [*lines, "No finding passed the citation check."]
     lines.append("Written by an AI model. Each citation was checked automatically, not by an expert.")
     for key, items in by_variant.items():
-        lines += ["", f"### `{key}`", ""]
-        lines += [f"- {_plain(item.sentence)} ({', '.join(item.source_ids)})" for item in items]
+        lines += ["", f"### {escape_md(key)}", ""]
+        lines += [
+            f"- {escape_md(item.sentence)} ({escape_md(', '.join(item.source_ids))})"
+            for item in items
+        ]
     return lines
 
 
-def dummy_report_markdown(state: PipelineState, filename: str, claims: list[Claim]) -> str:
+def report_markdown(
+    state: PipelineState,
+    filename: str,
+    claims: list[Claim],
+    shortlist: list[dict] | None = None,
+    usage: dict | None = None,
+    today: date | None = None,
+) -> str:
+    """The report. `shortlist` rows come in rank order (research priority score, best first)."""
     q = state.qc
     build = f"{state.build} (assumed: the data could not tell)" if state.build_assumed else (
         f"{state.build} ({state.build_method}, {state.build_confidence} confidence)"
     )
     lines = [
-        "# Variant report (placeholder)",
+        f"> {DISCLAIMER}",  # first line, so no reader can miss it
         "",
-        f"> {DISCLAIMER}",
-        "",
-        (
-            "This placeholder shows what the early pipeline did. The real ranking and the PDF "
-            "report come in later steps."
-        ),
+        "# Variant research report",
         "",
         "## File",
-        f"- File: {filename}",
-        f"- Genome build: {build}",
+        f"- File: {escape_md(filename)}",
+        f"- Genome build: {escape_md(build)}",
         "",
         "## QC summary",
         "",
@@ -67,13 +147,15 @@ def dummy_report_markdown(state: PipelineState, filename: str, claims: list[Clai
     for key, count in sorted(state.qc_fail_reasons.items()):
         lines.append(f"| - {_REASONS.get(key, key)} | {count} |")
     rule = ("FILTER=PASS, " if q.pass_only else "") + f"QUAL >= {q.min_qual:g}, DP >= {q.min_dp}"
-    lines += ["", f"QC rule: {rule}."]
     if state.skipped:
-        lines += ["", "Skipped alleles (outside the project scope): " + ", ".join(f"{k} {v}" for k, v in sorted(state.skipped.items())) + "."]
-    if state.shortlist:
-        lines += ["", "## Shortlist (placeholder order: highest QUAL first)", ""]
-        lines += [f"{i}. `{key}`" for i, key in enumerate(state.shortlist, 1)]
+        skipped = ", ".join(f"{escape_md(k)} {v}" for k, v in sorted(state.skipped.items()))
+        lines += ["", f"Skipped alleles (outside the project scope): {skipped}."]
+    if shortlist:
+        lines += ["", "## Shortlist (by research priority score)", ""]
+        lines += [_variant_line(i, v) for i, v in enumerate(shortlist, 1)]
+        lines += _evidence_table(shortlist, claims)
     lines += _findings(claims)
+    lines += _methods(state, rule, usage or {}, today or datetime.now(UTC).date())
     return "\n".join(lines) + "\n"
 
 

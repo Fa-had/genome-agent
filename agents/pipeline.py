@@ -1,4 +1,4 @@
-"""The 8-step pipeline. Every step is real; the PDF report is still to come (T-27).
+"""The 8-step pipeline. Every step is real; the report is Markdown and PDF (T-27).
 
 The worker calls run_job(job, store). Rules for every step:
   - idempotent: running it twice gives the same result and no duplicate rows
@@ -377,15 +377,50 @@ async def verify_report(state: PipelineState, ctx: StepContext) -> str:  # PDF: 
     verified = [claim for _, claim in verdicts if claim.verified]
     state.n_claims_verified = len(verified)
     state.report_ready = True
-    with ctx.store.connect() as conn:
-        job = conn.execute("SELECT filename FROM jobs WHERE id = %s", (job_id,)).fetchone()
-    report.save_report(
-        ctx.store,
-        state.job_id,
-        report.dummy_report_markdown(state, job["filename"] if job else "?", verified),
+    job, shortlist, usage = await asyncio.to_thread(_report_data, ctx.store, job_id)
+    markdown = report.report_markdown(
+        state, job["filename"] if job else "?", verified, shortlist, usage
     )
+    report.save_report(ctx.store, state.job_id, markdown)
     await _pause()
-    return f"Verified {len(verified)} of {len(rows)} claims, placeholder report ready"
+    return f"Verified {len(verified)} of {len(rows)} claims, report ready"
+
+
+# Written by llm/client.py after a valid answer, so a provider that failed is not named.
+# Like jobs.llm_requests, it counts every run of a retried job.
+_PROVIDER_EVENT = "LLM answer from: "
+
+
+def _report_data(store: JobStore, job_id: uuid.UUID) -> tuple[dict | None, list[dict], dict]:
+    """Filename, the shortlist in rank order (as the Variants tab) and the job's AI usage."""
+    with store.connect() as conn:
+        job = conn.execute(
+            "SELECT filename, llm_requests, tokens_in, tokens_out FROM jobs WHERE id = %s",
+            (job_id,),
+        ).fetchone()
+        shortlist = conn.execute(
+            "SELECT v.chrom, v.pos, v.ref, v.alt, v.priority_score, v.score_breakdown, a.gene, "
+            "a.clinvar_id, a.clinvar_sig, a.clinvar_review, "
+            # Same paper order as the explain prompt: best paper first.
+            "(SELECT array_agg(p.pmid ORDER BY vp.score DESC, p.pmid) FROM variant_papers vp "
+            " JOIN papers p ON p.id = vp.paper_id WHERE vp.variant_id = v.id) AS pmids "
+            "FROM variants v LEFT JOIN annotations a ON a.variant_id = v.id "
+            "WHERE v.job_id = %s AND v.shortlisted ORDER BY v.rank",
+            (job_id,),
+        ).fetchall()
+        # The model is only recorded in these events; one line per distinct provider and model.
+        events = conn.execute(
+            "SELECT DISTINCT message FROM job_events WHERE job_id = %s AND message LIKE %s "
+            "ORDER BY message",
+            (job_id, _PROVIDER_EVENT + "%"),
+        ).fetchall()
+    usage = {
+        "requests": job["llm_requests"] if job else 0,
+        "tokens_in": job["tokens_in"] if job else 0,
+        "tokens_out": job["tokens_out"] if job else 0,
+        "models": [row["message"].removeprefix(_PROVIDER_EVENT) for row in events],
+    }
+    return job, shortlist, usage
 
 
 STEP_FUNCS: dict[str, StepFn] = {

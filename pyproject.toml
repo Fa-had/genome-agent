@@ -14,6 +14,8 @@ dependencies = [
   "bcrypt>=4.1",
   "python-multipart>=0.0.9",
   "jinja2>=3.1",
+  "markdown-it-py>=3.0",
+  "weasyprint>=62",
 ]
 
 [dependency-groups]
@@ -23,6 +25,7 @@ dev = [
     "ruff",
     "httpx",
     "vcrpy>=9.4.2",
+    "pypdf>=5",
 ]
 
 [tool.pytest.ini_options]

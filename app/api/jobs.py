@@ -1,4 +1,5 @@
 import datetime as dt
+import re
 import shutil
 import uuid
 from decimal import Decimal
@@ -339,9 +340,8 @@ def get_events(
 @router.get(
     "/{job_id}/report",
     responses={
-        200: {"content": {"text/markdown": {}}},
+        200: {"content": {"text/markdown": {}, "application/pdf": {}}},
         **_JOB_ERRORS,
-        501: {"model": ErrorResponse},
     },
 )
 def get_report(
@@ -349,10 +349,27 @@ def get_report(
     db: Database,
     format: Literal["md", "pdf"] = Query("md"),
 ):
-    """Markdown report (a placeholder until FR-10). PDF comes with T-27."""
-    if format == "pdf":
-        raise ApiError(501, "NOT_IMPLEMENTED", "PDF reports are not available yet")
+    """Report download (FR-10, T-27). The PDF is made from the saved Markdown, so both match."""
     row = db.execute("SELECT markdown FROM reports WHERE job_id = %s", (job["id"],)).fetchone()
-    if not row or not row["markdown"]:
+    # A retried job can still hold the report of an earlier run: only a finished job has one.
+    if job["state"] != "done" or not row or not row["markdown"]:
         raise ApiError(404, "NOT_FOUND", "The report is not ready yet")
-    return Response(content=row["markdown"], media_type="text/markdown; charset=utf-8")
+    if format == "md":
+        return Response(content=row["markdown"], media_type="text/markdown; charset=utf-8")
+    # Imported here: WeasyPrint needs Pango, and a machine without it should lose only the PDF
+    # download, not every job route.
+    from app.report.pdf import markdown_to_pdf
+
+    name = report_filename(job.get("filename"))
+    return Response(
+        content=markdown_to_pdf(row["markdown"]),
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{name}"'},
+    )
+
+
+def report_filename(upload_name: str | None) -> str:
+    """'<job-name>-report.pdf' with safe characters only (the upload name comes from the user)."""
+    stem = re.sub(r"\.vcf(\.gz)?$", "", upload_name or "", flags=re.IGNORECASE)
+    stem = re.sub(r"[^A-Za-z0-9._-]+", "_", stem).strip("._-")[:80]
+    return f"{stem or 'job'}-report.pdf"

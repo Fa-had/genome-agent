@@ -265,6 +265,8 @@ All must exist by Gate 3, except FASTA compare (Week 11).
 
 Error codes: `FILE_TOO_LARGE`, `INVALID_VCF` (with the line number), `UNSUPPORTED_BUILD`, `NOT_OWNER` (403), `RATE_LIMITED` (429), `VALIDATION_ERROR` (422, a bad request field; the message names the field, never its value).
 
+Report download: `format=pdf` returns `application/pdf` (`<job-name>-report.pdf`), made from the same Markdown as `format=md`. Unfinished job or no report: 404 `NOT_FOUND` "The report is not ready yet". Unknown job: 404 `NOT_FOUND`. Another user's job: 403 `NOT_OWNER`.
+
 ### External services
 
 | Service                  | Used for                                                             | Watch out                                                                         |
