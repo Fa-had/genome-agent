@@ -21,3 +21,12 @@ export function clinvarLabel(value: string | null, accession: string | null): st
 export function consequenceTerms(values: string[]): string[] {
   return [...new Set(values.flatMap((value) => value.split("&")).filter((value) => value && value !== "unknown"))].sort();
 }
+
+/** Score flags come as a list of names, or as an object of name -> on/off. */
+export function flagLabels(flags: unknown): string[] {
+  if (!flags || typeof flags !== "object") return [];
+  const names = Array.isArray(flags)
+    ? flags.filter((flag) => typeof flag === "string")
+    : Object.entries(flags).filter(([, on]) => on).map(([name]) => name);
+  return names.map(annotationLabel);
+}

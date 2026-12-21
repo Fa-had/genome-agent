@@ -16,11 +16,12 @@ import { api, unwrap } from "@/lib/api/client";
 import { describeError } from "@/lib/api/errors";
 import type { components, paths } from "@/lib/api/types";
 import { useQuery } from "@/lib/use-query";
-import { annotationLabel, CLINVAR_FILTERS, clinvarLabel, consequenceTerms } from "@/lib/variant-display";
+import { annotationLabel, CLINVAR_FILTERS, clinvarLabel, consequenceTerms, flagLabels } from "@/lib/variant-display";
 import { cn } from "@/lib/utils";
 import { visibleVariant } from "@/lib/variant-selection";
 
 type Variant = components["schemas"]["Variant"];
+type VariantDetail = components["schemas"]["VariantDetail"];
 type VariantPage = components["schemas"]["VariantPage"];
 type VariantQuery = NonNullable<paths["/api/jobs/{job_id}/variants"]["get"]["parameters"]["query"]>;
 const PAGE_SIZE = 25;
@@ -34,8 +35,65 @@ function VariantClinvar({ v }: { v: Variant }) {
   return <ClinvarPill value={v.clinvar_sig} accession={v.clinvar_id} review={v.clinvar_review} />;
 }
 
-function Drawer({ v, jobId, showChat }: { v: Variant; jobId: string; showChat: boolean }) {
-  const flags = Array.isArray(v.flags) ? v.flags.filter((flag) => typeof flag === "string") : [];
+function ClaimList({ claims }: { claims: VariantDetail["claims"] }) {
+  if (claims.length === 0) {
+    return <p className="m-0 text-[13px] text-slate-600">No verified claims for this variant.</p>;
+  }
+  return (
+    <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
+      {claims.map((claim) => (
+        <li key={claim.id} className="text-sm leading-relaxed">
+          {claim.sentence}{" "}
+          <span className="inline-flex flex-wrap gap-1 align-middle">
+            {claim.source_ids.map((source) => <SourceChip key={source} id={source} />)}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function PaperList({ papers }: { papers: VariantDetail["papers"] }) {
+  if (papers.length === 0) {
+    return <p className="m-0 text-[13px] text-slate-600">No papers found for this variant.</p>;
+  }
+  // The paper summary is not shown: unlike claims, it has not passed the citation verifier.
+  return (
+    <ul className="m-0 flex list-none flex-col gap-3 p-0">
+      {papers.map((paper) => (
+        <li key={paper.pmid}>
+          <p className="m-0 text-sm font-medium leading-snug">{paper.title ?? "Untitled paper"}</p>
+          <p className="m-0 mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-600">
+            {[paper.journal, paper.year].filter(Boolean).join(" · ")}
+            <SourceChip id={`PMID:${paper.pmid}`} />
+          </p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * Loads the full variant. `row` is the table row, if it is on this page: it fills the drawer at
+ * once while papers and claims load. Mount with key={variantId} so state never leaks between variants.
+ */
+function Drawer({ variantId, row }: { variantId: string; row?: Variant }) {
+  const job = useJob();
+  // Papers and claims arrive in later pipeline steps, so load again when the job moves on.
+  const { data: detail, error, reload } = useQuery(async () => unwrap(await api.GET("/api/jobs/{job_id}/variants/{variant_id}", {
+    params: { path: { job_id: job.id, variant_id: variantId } },
+  })), [job.id, job.step, job.state]);
+  const v = detail ?? row;
+  const status = detail ? null : error ? (
+    <Banner tone="error">
+      {describeError(error)} <Button size="sm" variant="outline" onClick={() => reload()}>Retry</Button>
+    </Banner>
+  ) : (
+    <Spinner label="Loading variant details" />
+  );
+  if (!v) return <aside aria-label="Variant details"><Card className="p-5">{status}</Card></aside>;
+
+  const flags = flagLabels(v.flags);
   const breakdown = Object.entries(v.score_breakdown ?? {}).filter(([, points]) => typeof points === "number");
   return (
     <aside
@@ -48,7 +106,8 @@ function Drawer({ v, jobId, showChat }: { v: Variant; jobId: string; showChat: b
           <p className="m-0 mt-1 font-mono text-xs text-slate-600">
             {position(v)}{v.hgvs && ` · ${v.hgvs}`}
           </p>
-          {v.clinvar_id && <SourceChip id={v.clinvar_id.replace(/^VCV(?=\d)/, "VCV:")} />}
+          {v.clinvar_id && <SourceChip id={v.clinvar_id} />}
+          <p className="m-0 mt-2 text-xs font-semibold text-slate-600">Research use only</p>
         </div>
         <VariantClinvar v={v} />
       </div>
@@ -68,6 +127,9 @@ function Drawer({ v, jobId, showChat }: { v: Variant; jobId: string; showChat: b
 
       <section className="border-t border-slate-200 p-5">
         <h3 className="m-0 mb-3 text-[15px] font-semibold">Research priority score</h3>
+        {breakdown.length === 0 && (
+          <p className="m-0 mb-2 text-[13px] text-slate-600">No score breakdown is available yet.</p>
+        )}
         <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-[13px]">
           {breakdown.map(([label, points]) => (
             <li key={label} className="flex justify-between">
@@ -93,6 +155,21 @@ function Drawer({ v, jobId, showChat }: { v: Variant; jobId: string; showChat: b
         )}
       </section>
 
+      {detail ? (
+        <>
+          <section className="border-t border-slate-200 p-5">
+            <h3 className="m-0 mb-3 text-[15px] font-semibold">Verified claims</h3>
+            <ClaimList claims={detail.claims} />
+          </section>
+          <section className="border-t border-slate-200 p-5">
+            <h3 className="m-0 mb-3 text-[15px] font-semibold">Papers</h3>
+            <PaperList papers={detail.papers} />
+          </section>
+        </>
+      ) : (
+        <div className="border-t border-slate-200 p-5">{status}</div>
+      )}
+
       <div className="border-t border-slate-200 p-5">
         <div className="mb-3 rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center">
           <p className="m-0 text-xs font-semibold">IGV.js viewer</p>
@@ -100,8 +177,8 @@ function Drawer({ v, jobId, showChat }: { v: Variant; jobId: string; showChat: b
             {position(v)}
           </p>
         </div>
-        {showChat && <LinkButton
-          href={`/jobs/${jobId}/chat`}
+        {job.state === "done" && <LinkButton
+          href={`/jobs/${job.id}/chat`}
           variant="outline-teal"
           className="w-full"
         >
@@ -165,12 +242,10 @@ export default function VariantsPage() {
   const { data: stats } = useQuery(async () => unwrap(await api.GET("/api/jobs/{job_id}/stats", {
     params: { path: { job_id: id } },
   })), [id]);
-  const { data: linked } = useQuery(async () => unwrap(await api.GET("/api/jobs/{job_id}/variants/{variant_id}", {
-    params: { path: { job_id: id, variant_id: linkedId! } },
-  })), [id, linkedId], { enabled: !!linkedId });
   const response = result?.key === key && !invalidAf ? result : undefined;
   const rows = response?.data?.items ?? [];
-  const current = linkedId && linked?.id === linkedId ? linked : visibleVariant(rows, selected ?? linkedId ?? null);
+  // A variant from the URL may be on another page of the table; the drawer loads it by ID.
+  const currentId = linkedId ?? visibleVariant(rows, selected ?? null)?.id;
   const total = response?.data?.total;
   const pageCount = Math.max(1, Math.ceil((total ?? result?.data?.total ?? 0) / PAGE_SIZE));
   const terms = consequenceTerms(Object.keys(stats?.by_consequence ?? {}));
@@ -291,7 +366,7 @@ export default function VariantsPage() {
                       onClick={() => setSelected(v.id)}
                       className={cn(
                         "cursor-pointer border-b border-slate-200 last:border-0 hover:bg-slate-50",
-                        v.id === current?.id &&
+                        v.id === currentId &&
                           "bg-teal-50 shadow-[inset_3px_0_0_#0f766e] hover:bg-teal-50",
                       )}
                     >
@@ -303,7 +378,7 @@ export default function VariantsPage() {
                           type="button"
                           className="text-left font-mono text-xs text-slate-900"
                           onClick={() => setSelected(v.id)}
-                          aria-pressed={v.id === current?.id}
+                          aria-pressed={v.id === currentId}
                         >
                           {position(v)}
                         </button>
@@ -346,8 +421,8 @@ export default function VariantsPage() {
             )}
           </Card>
         </div>
-        {current ? (
-          <Drawer v={current} jobId={id} showChat={job.state === "done"} />
+        {currentId ? (
+          <Drawer key={currentId} variantId={currentId} row={rows.find((v) => v.id === currentId)} />
         ) : (
           <aside aria-label="Variant details">
             <Card className="p-5">
