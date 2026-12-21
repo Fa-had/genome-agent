@@ -262,6 +262,29 @@ def get_job(job: OwnedJob, db: Database):
     return job_out(job, _queue_position(db, job))
 
 
+@router.delete(
+    "/{job_id}", status_code=204, responses={**_JOB_ERRORS, 409: {"model": ErrorResponse}}
+)
+def delete_job(job: OwnedJob, db: Database) -> None:
+    """Delete a finished or failed job, everything stored for it, and its uploaded file."""
+    # One transaction: if the file cannot be removed, the row stays and the user can try again.
+    with db.transaction():
+        # The state is checked in the DELETE itself, because a retry may have queued the job
+        # again after it was loaded. Variants, claims, events etc. go by ON DELETE CASCADE.
+        deleted = db.execute(
+            "DELETE FROM jobs WHERE id = %s AND state NOT IN ('queued', 'running') RETURNING id",
+            (job["id"],),
+        ).fetchone()
+        if deleted is None:
+            raise ApiError(
+                409,
+                "JOB_RUNNING",
+                "This job is still queued or running. Wait until it finishes, then delete it.",
+            )
+        # The file may already be gone: uploads are removed after 7 days.
+        Path(job["file_path"]).unlink(missing_ok=True)
+
+
 @router.post(
     "/{job_id}/retry",
     response_model=JobOut,

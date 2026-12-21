@@ -158,7 +158,11 @@ export interface paths {
         get: operations["get_job_api_jobs__job_id__get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete Job
+         * @description Delete a finished or failed job, everything stored for it, and its uploaded file.
+         */
+        delete: operations["delete_job_api_jobs__job_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -261,6 +265,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/jobs/{job_id}/claims": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Claims
+         * @description All verified claims of the job, in the order they were written.
+         */
+        get: operations["list_claims_api_jobs__job_id__claims_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/jobs/{job_id}/variants/{variant_id}": {
         parameters: {
             query?: never;
@@ -268,7 +292,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Variant */
+        /**
+         * Get Variant
+         * @description One variant with its papers (best match first) and verified claims.
+         */
         get: operations["get_variant_api_jobs__job_id__variants__variant_id__get"];
         put?: never;
         post?: never;
@@ -346,6 +373,17 @@ export interface components {
             count: number;
             /** Shortlisted */
             shortlisted: number;
+        };
+        /** ClaimList */
+        ClaimList: {
+            /**
+             * Disclaimer
+             * @default Research use only
+             * @constant
+             */
+            disclaimer: "Research use only";
+            /** Items */
+            items: components["schemas"]["VerifiedClaim"][];
         };
         /** Credentials */
         Credentials: {
@@ -616,6 +654,10 @@ export interface components {
             cadd: number | null;
             /** Source */
             source: string | null;
+            /** Papers */
+            papers: components["schemas"]["VariantPaper"][];
+            /** Claims */
+            claims: components["schemas"]["VerifiedClaim"][];
         };
         /** VariantPage */
         VariantPage: {
@@ -633,6 +675,23 @@ export interface components {
             page_size: number;
             /** Total */
             total: number;
+        };
+        /** VariantPaper */
+        VariantPaper: {
+            /** Pmid */
+            pmid: string;
+            /** Title */
+            title: string | null;
+            /** Journal */
+            journal: string | null;
+            /** Year */
+            year: number | null;
+            /** Url */
+            url: string | null;
+            /** Score */
+            score: number | null;
+            /** Summary */
+            summary: string | null;
         };
         /** VariantStats */
         VariantStats: {
@@ -668,6 +727,25 @@ export interface components {
             };
             /** Top Variants */
             top_variants: components["schemas"]["Variant"][];
+        };
+        /** VerifiedClaim */
+        VerifiedClaim: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Variant Id */
+            variant_id: string | null;
+            /** Sentence */
+            sentence: string;
+            /** Source Ids */
+            source_ids: string[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
     };
     responses: never;
@@ -1092,6 +1170,71 @@ export interface operations {
             };
         };
     };
+    delete_job_api_jobs__job_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     retry_job_api_jobs__job_id__retry_post: {
         parameters: {
             query?: never;
@@ -1377,6 +1520,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_claims_api_jobs__job_id__claims_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClaimList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
