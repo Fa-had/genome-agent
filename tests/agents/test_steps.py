@@ -1,4 +1,5 @@
 import asyncio
+import json
 import os
 import re
 from unittest.mock import MagicMock, call
@@ -8,8 +9,9 @@ import pytest
 from alembic import command
 from alembic.config import Config
 
-from agents import pipeline
+from agents import explain, pipeline
 from agents.state import PipelineState
+from llm.client import LLMError
 from tests.helpers_vcf import HEADER_META, row, write_vcf
 from worker.store import JobStore
 
@@ -73,20 +75,6 @@ def test_qc_filter_saves_counts_and_marks_failing_variants(step_job):
     assert run_step("qc_filter", state, context) == "1 of 2 variants passed QC"
     assert state.n_passed_qc == 1 and state.qc_fail_reasons == {"low_qual": 1}
     assert conn.execute.call_args.args[1] == ([failing], context.job["id"])
-
-
-@pytest.mark.parametrize(
-    "step, inputs, output, expected",
-    [
-        ("explain", {"shortlist": ["1:100:A:G"]}, "n_claims", 2),
-    ],
-)
-def test_placeholder_step_updates_its_result(step_job, step, inputs, output, expected):
-    state, context, _ = step_job
-    state = state.model_copy(update=inputs)
-    assert "(stub)" in run_step(step, state, context)
-    assert getattr(state, output) == expected
-    context.store.connect.assert_not_called()
 
 
 def test_rank_keeps_database_order_in_canonical_variant_keys(step_job):
@@ -264,3 +252,129 @@ def test_papers_step_continues_after_a_source_failure(papers_job, monkeypatch):
     assert [tuple(event.values()) for event in events] == [
         ("papers", "warning", f"Paper search failed for {BRCA1} (OSError)"),
     ]
+
+
+BUDGET_ERROR = LLMError("Job LLM budget exhausted")
+
+
+@pytest.fixture
+def explain_job(papers_job, monkeypatch):
+    """The papers_job variants with evidence: BRCA1 has a ClinVar record, both have one paper."""
+    state, context = papers_job
+    fake_search(monkeypatch, {
+        "BRCA1": [found_paper("990001")], "TP53": [found_paper("990002")],
+    })
+    run_step("papers", state, context)
+    with context.store.connect() as conn:
+        conn.execute(
+            "UPDATE annotations SET clinvar_id = 'VCV000012345', clinvar_sig = 'Pathogenic' "
+            "WHERE gene = 'BRCA1' AND variant_id IN (SELECT id FROM variants WHERE job_id = %s)",
+            (context.job["id"],),
+        )
+    return state, context
+
+
+def fake_llm(monkeypatch, errors=None):
+    """Cite every record of the prompt in one claim, or raise the error set for that variant key.
+
+    Returns the prompts received."""
+    prompts = []
+
+    async def complete_json(_store, _job_id, schema, *, prompt, **_kwargs):
+        prompts.append(prompt)
+        for key, error in (errors or {}).items():
+            if key in prompt:
+                raise error
+        ids = re.findall(r"^\[(\w+:\d+)\]", prompt, re.MULTILINE)
+        # The model claims its sentence is verified: the step must not believe it.
+        answer = {"claims": [{"sentence": "A finding.", "source_ids": ids, "verified": True}]}
+        return schema.model_validate_json(json.dumps(answer), strict=True)
+
+    monkeypatch.setattr(explain.client, "complete_json", complete_json)
+    return prompts
+
+
+def saved_claims(context):
+    with context.store.connect() as conn:
+        rows = conn.execute(
+            "SELECT a.gene, c.sentence, c.source_ids, c.verified FROM claims c "
+            "JOIN annotations a ON a.variant_id = c.variant_id WHERE c.job_id = %s ORDER BY a.gene",
+            (context.job["id"],),
+        ).fetchall()
+    return [tuple(row.values()) for row in rows]
+
+
+def warnings(context):
+    with context.store.connect() as conn:
+        rows = conn.execute(
+            "SELECT step, message FROM job_events WHERE job_id = %s AND level = 'warning'",
+            (context.job["id"],),
+        ).fetchall()
+    return [tuple(row.values()) for row in rows]
+
+
+BRCA1_CLAIM = ("BRCA1", "A finding.", ["VCV:000012345", "PMID:990001"], False)
+TP53_CLAIM = ("TP53", "A finding.", ["PMID:990002"], False)
+
+
+def test_explain_step_twice_gives_the_same_unverified_claims(explain_job, monkeypatch):
+    state, context = explain_job
+    prompts = fake_llm(monkeypatch)
+    for _ in range(2):
+        assert run_step("explain", state, context) == "Wrote 2 claims for 2 of 2 variants"
+        assert saved_claims(context) == [BRCA1_CLAIM, TP53_CLAIM]
+        assert state.n_claims == 2
+    assert prompts[:2] == prompts[2:]  # equal prompts are answered from the client's cache
+    assert warnings(context) == []
+
+
+@pytest.mark.parametrize("failing, claims", [(BRCA1, []), (TP53, [BRCA1_CLAIM])])
+def test_explain_step_stops_but_does_not_fail_without_budget(
+    explain_job, monkeypatch, failing, claims,
+):
+    state, context = explain_job
+    prompts = fake_llm(monkeypatch, {failing: BUDGET_ERROR})
+    run_step("explain", state, context)
+    assert (saved_claims(context), state.n_claims) == (claims, len(claims))
+    assert len(prompts) == len(claims) + 1  # nothing is asked after the error
+    assert warnings(context) == [
+        ("explain", f"Stopped explaining at {failing}: Job LLM budget exhausted"),
+    ]
+
+
+def test_job_finishes_when_the_budget_runs_out(explain_job, monkeypatch):
+    state, context = explain_job
+    fake_llm(monkeypatch, {BRCA1: BUDGET_ERROR})
+    job = {**context.job, "file_path": "f", "step": "papers", "state_json": state.model_dump()}
+    asyncio.run(pipeline.run_job(job, context.store))
+    with context.store.connect() as conn:
+        rows = conn.execute(
+            "SELECT step, message FROM job_events WHERE job_id = %s ORDER BY id", (job["id"],)
+        ).fetchall()
+        saved = conn.execute("SELECT step FROM jobs WHERE id = %s", (job["id"],)).fetchone()
+    assert ("explain", "Wrote 0 claims for 0 of 2 variants") in [tuple(r.values()) for r in rows]
+    assert saved["step"] == "verify_report"
+
+
+def test_explain_step_skips_only_the_variant_with_invalid_json(explain_job, monkeypatch):
+    state, context = explain_job
+    error = LLMError("Provider returned invalid JSON after two retries")
+    fake_llm(monkeypatch, {BRCA1: error})
+    assert run_step("explain", state, context) == "Wrote 1 claims for 1 of 2 variants"
+    assert saved_claims(context) == [TP53_CLAIM]
+    assert warnings(context) == [("explain", f"Could not explain {BRCA1}: {error}")]
+
+
+def test_explain_step_makes_no_llm_call_without_evidence(papers_job, monkeypatch):
+    state, context = papers_job  # annotated, but no papers and no ClinVar record
+    prompts = fake_llm(monkeypatch)
+    assert run_step("explain", state, context) == "Wrote 0 claims for 0 of 2 variants"
+    assert (prompts, saved_claims(context), state.n_claims) == ([], [], 0)
+
+
+def test_explain_step_takes_only_the_top_of_the_shortlist(explain_job, monkeypatch):
+    state, context = explain_job
+    prompts = fake_llm(monkeypatch)
+    monkeypatch.setattr(pipeline, "EXPLAIN_TOP", 1)
+    run_step("explain", state, context)
+    assert len(prompts) == 1 and BRCA1 in prompts[0]
