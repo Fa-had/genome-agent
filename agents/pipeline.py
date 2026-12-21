@@ -325,7 +325,7 @@ async def explain(state: PipelineState, ctx: StepContext) -> str:
 def _load_claims(store: JobStore, job_id: uuid.UUID) -> list[dict]:
     with store.connect() as conn:
         return conn.execute(
-            "SELECT c.id, c.sentence, c.source_ids, "
+            "SELECT c.id, c.sentence, c.source_ids, c.reject_reason, "
             "v.chrom || ':' || v.pos || ':' || v.ref || ':' || v.alt AS variant_key "
             "FROM claims c LEFT JOIN variants v ON v.id = c.variant_id "
             "WHERE c.job_id = %s ORDER BY c.created_at, c.id",
@@ -354,9 +354,17 @@ async def verify_report(state: PipelineState, ctx: StepContext) -> str:  # PDF: 
     sources = await asyncio.to_thread(_load_sources, ctx.store, job_id, keys) if keys else {}
     # All claims of one variant are checked together, so a repeated claim is found and kept once.
     by_variant: dict[str | None, list[dict]] = {}
-    for row in rows:
-        by_variant.setdefault(row["variant_key"], []).append(row)
     verdicts = []
+    for row in rows:
+        if row.get("reject_reason"):
+            # Rejected in the explain step: it stays rejected, even if the evidence changed since.
+            claim = Claim(
+                sentence=row["sentence"], source_ids=row["source_ids"],
+                verified=False, reject_reason=row["reject_reason"],
+            )
+            verdicts.append((row["id"], claim))
+        else:
+            by_variant.setdefault(row["variant_key"], []).append(row)
     for key, group in by_variant.items():
         claims = [
             Claim(sentence=row["sentence"], source_ids=row["source_ids"], variant_key=key)

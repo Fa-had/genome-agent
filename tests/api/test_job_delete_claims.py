@@ -39,9 +39,9 @@ def seed_job(user, db, state="done"):
         (variant_id, paper_id),
     )
     db.execute(
-        "INSERT INTO claims (job_id, variant_id, sentence, source_ids, verified) VALUES "
-        "(%s, %s, 'Verified sentence.', '[\"PMID:111\"]', true), "
-        "(%s, %s, 'Rejected sentence.', '[\"PMID:999\"]', false)",
+        "INSERT INTO claims (job_id, variant_id, sentence, source_ids, verified, reject_reason) "
+        "VALUES (%s, %s, 'Verified sentence.', '[\"PMID:111\"]', true, NULL), "
+        "(%s, %s, 'Rejected sentence.', '[\"PMID:999\"]', false, 'SOURCE_NOT_IN_EVIDENCE')",
         (job_id, variant_id, job_id, variant_id),
     )
     db.execute("INSERT INTO job_events (job_id, message) VALUES (%s, 'done')", (job_id,))

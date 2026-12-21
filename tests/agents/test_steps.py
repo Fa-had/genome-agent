@@ -522,6 +522,26 @@ def test_claim_rejected_in_explain_is_saved_but_never_reported(explain_job, monk
     assert "Made up." not in markdown and state.n_claims_verified == 2
 
 
+def test_verify_step_never_turns_a_claim_rejected_in_explain_into_verified(
+    explain_job, monkeypatch,
+):
+    state, context = explain_job
+    fake_llm(monkeypatch)
+    run_step("explain", state, context)
+    sentence = FINDING.format("BRCA1")  # passes the verifier, but explain rejected it earlier
+    with context.store.connect() as conn:
+        conn.execute(
+            "UPDATE claims SET reject_reason = 'SOURCE_NOT_IN_EVIDENCE: evidence changed' "
+            "WHERE job_id = %s AND sentence = %s",
+            (context.job["id"], sentence),
+        )
+    for _ in range(2):  # idempotent
+        run_step("verify_report", state, context)
+        verdicts, markdown = saved_verdicts(context)
+        assert verdicts[sentence] == (False, "SOURCE_NOT_IN_EVIDENCE: evidence changed")
+        assert sentence not in markdown and state.n_claims_verified == 1
+
+
 def test_report_shows_llm_text_as_plain_text():
     claim = {"sentence": "See [this](http://x) <img> `c`.\n# Big", "source_ids": ["PMID:1"]}
     claims = [Claim(**claim, variant_key="1:1:A:G", verified=True), Claim(**claim)]
