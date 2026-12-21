@@ -1,7 +1,11 @@
 # frontend/
 
+<<<<<<< HEAD
+Next.js 16 (App Router) + Tailwind 4 + shadcn/ui, TypeScript.
+=======
 Next.js 16 (App Router) + Tailwind 4 + TypeScript. Built from the design in `Genome_Agent_Frontend.zip`
 (23 screens). Owner: Mehedi (backup: Fahad).
+>>>>>>> b78135c74366540bc1a202f6e8c5bab2fe83fff8
 
 ## Commands
 ```
