@@ -542,6 +542,34 @@ def test_verify_step_never_turns_a_claim_rejected_in_explain_into_verified(
         assert sentence not in markdown and state.n_claims_verified == 1
 
 
+def test_claim_rejected_by_verify_stays_rejected_on_a_rerun(explain_job, monkeypatch):
+    state, context = explain_job
+    fake_llm(monkeypatch)
+    run_step("explain", state, context)
+    sentence = FINDING.format("BRCA1")
+    with context.store.connect() as conn:
+        good = conn.execute(
+            "SELECT source_ids FROM claims WHERE job_id = %s AND sentence = %s",
+            (context.job["id"], sentence),
+        ).fetchone()["source_ids"]
+        conn.execute(  # a bad citation that only verify can catch
+            "UPDATE claims SET source_ids = %s WHERE job_id = %s AND sentence = %s",
+            (json.dumps(["PMID:999999"]), context.job["id"], sentence),
+        )
+    run_step("verify_report", state, context)
+    first = saved_verdicts(context)[0][sentence]
+    assert first[0] is False and first[1].startswith("SOURCE_NOT_IN_EVIDENCE")
+    with context.store.connect() as conn:  # evidence fixed before the rerun
+        conn.execute(
+            "UPDATE claims SET source_ids = %s WHERE job_id = %s AND sentence = %s",
+            (json.dumps(good), context.job["id"], sentence),
+        )
+    run_step("verify_report", state, context)
+    verdicts, markdown = saved_verdicts(context)
+    assert verdicts[sentence] == first  # a stored rejection is final
+    assert sentence not in markdown
+
+
 def test_report_shows_llm_text_as_plain_text():
     claim = {"sentence": "See [this](http://x) <img> `c`.\n# Big", "source_ids": ["PMID:1"]}
     claims = [Claim(**claim, variant_key="1:1:A:G", verified=True), Claim(**claim)]

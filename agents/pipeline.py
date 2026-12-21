@@ -1,12 +1,12 @@
-"""The 8-step pipeline. Only the rank step is still a stub.
+"""The 8-step pipeline. Every step is real; the PDF report is still to come (T-27).
 
 The worker calls run_job(job, store). Rules for every step:
   - idempotent: running it twice gives the same result and no duplicate rows
   - after a step finishes, run_job saves jobs.step + jobs.state_json (resume after a crash)
   - a step returns a short message; run_job writes it to job_events for the UI
 
-To replace a stub: keep the signature, move the real code into its own module
-(bio/, tools/, agents/, llm/) and call it from the step function.
+A step keeps its signature; the real code lives in its own module (bio/, tools/, agents/, llm/)
+and the step function calls it.
 """
 
 import asyncio
@@ -345,8 +345,9 @@ def _save_verdicts(store: JobStore, verdicts: list[tuple[uuid.UUID, Claim]]) -> 
 async def verify_report(state: PipelineState, ctx: StepContext) -> str:  # PDF: T-27
     """Check every saved claim against the database and build the report from verified ones (T-25).
 
-    The explain step already checked its claims, but this is the last gate before the report. It
-    trusts only what is stored now, so it also covers a retry or a changed paper or annotation.
+    The explain step already checked its claims, but this is the last gate before the report. Any
+    stored rejection (from explain or an earlier verify run) is final: it can only remove claims,
+    never add one. Claims not yet rejected are checked against the evidence stored now.
     """
     job_id = uuid.UUID(state.job_id)
     rows = await asyncio.to_thread(_load_claims, ctx.store, job_id)
@@ -356,8 +357,8 @@ async def verify_report(state: PipelineState, ctx: StepContext) -> str:  # PDF: 
     by_variant: dict[str | None, list[dict]] = {}
     verdicts = []
     for row in rows:
-        if row.get("reject_reason"):
-            # Rejected in the explain step: it stays rejected, even if the evidence changed since.
+        if row.get("reject_reason") is not None:
+            # Already rejected (explain or an earlier verify run): final, even if evidence changed.
             claim = Claim(
                 sentence=row["sentence"], source_ids=row["source_ids"],
                 verified=False, reject_reason=row["reject_reason"],
