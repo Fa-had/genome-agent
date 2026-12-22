@@ -266,7 +266,7 @@ def test_invalid_json_retries_and_payment_error(llm_job, monkeypatch):
         return _reply('{"count":"invalid"}')
 
     monkeypatch.setattr(client, "_post", post)
-    with pytest.raises(client.LLMError, match="after two retries"):
+    with pytest.raises(client.LLMError, match=r"invalid JSON \(tries: 3\)"):
         _complete(store, job)
     assert len(calls) == 3
 
@@ -302,22 +302,48 @@ def test_provider_pacing_and_job_caps(llm_job, monkeypatch):
         _complete(store, job, "different prompt")
 
 
-def test_kept_budget_blocks_new_requests_but_not_cached_answers(llm_job, monkeypatch):
+def test_kept_budget_blocks_retries_but_not_first_requests(llm_job, monkeypatch):
     store, job, _, budget = llm_job
-    monkeypatch.setattr(client, "_post", lambda *_: _reply())
-    budget.max_requests_per_job = 3
+    replies = []
+    monkeypatch.setattr(client, "_post", lambda *_: _reply(*replies))
+    budget.max_requests_per_job = 4
 
     def ask(prompt, **keep):
         return asyncio.run(client.complete_json(
             store, job, Answer, system="Count", prompt=f"{prompt} {job}", **keep,
         ))
 
-    assert ask("first", keep_requests=2).count == 2  # uses 1 of 3 and leaves 2
+    assert ask("first", keep_requests=15, keep_tokens=60_000).count == 2
+    replies.append("not json")
     for keep in ({"keep_requests": 2}, {"keep_tokens": 59_900}):
         with pytest.raises(client.LLMError, match="budget exhausted"):
             ask("second", **keep)
-    assert ask("first", keep_requests=15, keep_tokens=60_000).count == 2
-    assert ask("second", keep_requests=1).count == 2
+    assert _requests(store, job) == 3  # one each, no retry
+    with pytest.raises(client.LLMError, match=r"tries: 1"):
+        ask("third", json_retries=0)
+
+
+def test_an_empty_answer_is_not_cached(llm_job, monkeypatch):
+    class Claims(BaseModel):
+        claims: list[str]
+
+    store, job, _, _ = llm_job
+    replies = ['{"claims":[]}', '{"claims":["found"]}']
+    monkeypatch.setattr(client, "_post", lambda *_: _reply(replies.pop(0)))
+
+    def ask():
+        return asyncio.run(client.complete_json(
+            store, job, Claims, system="List", prompt=f"Claims {job}",
+        )).claims
+
+    assert [ask(), ask(), ask()] == [[], ["found"], ["found"]]  # the third is from the cache
+    with store.connect() as conn:  # an empty answer that an older version did cache
+        conn.execute(
+            "UPDATE api_cache SET response = %s WHERE response->>'content' = %s",
+            (client.Jsonb({"content": '{"claims":[]}'}), '{"claims":["found"]}'),
+        )
+    replies.append('{"claims":["again"]}')
+    assert ask() == ["again"]
 
 
 @pytest.fixture
@@ -433,7 +459,7 @@ def test_every_outcome_is_logged_without_prompt_or_answer(llm_job, http_provider
     cut_off = _reply('{"count":')
     cut_off["choices"][0]["finish_reason"] = "length"
     replies += [(200, {}, cut_off), (200, {}, _reply("secret")), (200, {}, _reply('{"count":"x"}'))]
-    with pytest.raises(client.LLMError, match="after two retries"):
+    with pytest.raises(client.LLMError, match=r"invalid JSON \(tries: 3\)"):
         _complete(store, job)
     replies.append((200, {}, _reply("")))
     replies += [OK, URLError(TimeoutError())]

@@ -109,13 +109,15 @@ async def explain_variant(
     feedback: list[Claim] | None = None,
     keep_requests: int = 0,
     keep_tokens: int = 0,
+    json_retries: int = 2,
 ) -> list[Claim]:
     """Ask the LLM for cited claims about one variant. Without any source, skip the call.
 
     Raises llm.client.LLMError when no provider gives a valid answer. The source IDs still have
     to pass the citation verifier before a claim may be shown. `feedback` holds the claims that
     the verifier rejected; with it the LLM only corrects those. `keep_requests` and `keep_tokens`
-    are the job budget to leave for other variants, see llm.client.complete_json.
+    are the job budget to leave for other variants; they and `json_retries` are explained in
+    llm.client.complete_json.
     """
     if not clinvar_record and not papers:
         return []
@@ -130,6 +132,7 @@ async def explain_variant(
         max_output_tokens=MAX_OUTPUT_TOKENS,
         keep_requests=keep_requests,
         keep_tokens=keep_tokens,
+        json_retries=json_retries,
     )
     # The LLM must not choose these fields: only the verifier may mark a claim as verified.
     ours = {"variant_key": _variant_key(variant), "verified": False, "reject_reason": None}

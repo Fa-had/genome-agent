@@ -274,7 +274,12 @@ def _why_invalid(reply, content, error):
     return "not JSON" if not_json else "does not match the schema"
 
 
-def _complete(store, job_id, schema, system, prompt, max_output, keep):
+def _is_empty(value):
+    """An answer like {"claims": []}. It is not cached, so the next run can get a better one."""
+    return all(field == [] for field in value.model_dump().values())
+
+
+def _complete(store, job_id, schema, system, prompt, max_output, keep, json_retries):
     instruction = f"{system}\nReturn JSON matching this schema:\n"
     instruction += json.dumps(schema.model_json_schema(), sort_keys=True)
     messages = [{"role": "system", "content": instruction}, {"role": "user", "content": prompt}]
@@ -289,19 +294,21 @@ def _complete(store, job_id, schema, system, prompt, max_output, keep):
             try:
                 value = schema.model_validate_json(entry.get("content") or "", strict=True)
             except ValidationError:
-                pass
-            else:
+                value = None
+            if value is not None and not _is_empty(value):
                 model = entry.get("model")
                 named = isinstance(model, str) and model
                 store.add_event(job_id, None, CACHED_EVENT + (model if named else NOT_RECORDED))
                 return value
         _lock(conn, f"llm:job:{job_id}")
-        return _run_chain(conn, store, job_id, schema, messages, max_output, key, keep)
+        return _run_chain(
+            conn, store, job_id, schema, messages, max_output, key, keep, json_retries
+        )
 
 
-def _run_chain(conn, store, job_id, schema, messages, max_output, key, keep):
+def _run_chain(conn, store, job_id, schema, messages, max_output, key, keep, json_retries):
     budget = JobBudget()
-    keep_requests, keep_tokens = keep
+    keep_requests = keep_tokens = 0  # the first request may use the budget, see complete_json
     invalid = 0
     failures, reasons = [], set()
     for provider in _providers():
@@ -346,6 +353,8 @@ def _run_chain(conn, store, job_id, schema, messages, max_output, key, keep):
                     reply = _post(provider, messages, max_output)
                 except _HTTPFailure as exc:
                     status = exc.status
+                    if status != 429:
+                        keep_requests, keep_tokens = keep
                     if status in (402, 429):
                         refund = -1 if status == 429 else 0
                         _settle(conn, store, job_id, provider, slot, reserved, (0, 0), refund)
@@ -361,6 +370,7 @@ def _run_chain(conn, store, job_id, schema, messages, max_output, key, keep):
                             continue
                         log("429, no retry")
                 else:
+                    keep_requests, keep_tokens = keep
                     usage = reply.get("usage")
                     if isinstance(usage, dict):
                         actual = usage.get("prompt_tokens"), usage.get("completion_tokens")
@@ -375,9 +385,9 @@ def _run_chain(conn, store, job_id, schema, messages, max_output, key, keep):
                     except ValidationError as exc:
                         log(f"invalid JSON, {_why_invalid(reply, content, exc)}")
                         invalid += 1
-                        if invalid == 3:
+                        if invalid > json_retries:
                             raise LLMError(
-                                "Provider returned invalid JSON after two retries"
+                                f"Provider returned invalid JSON (tries: {invalid})"
                             ) from None
                         if invalid == 1:
                             messages[0]["content"] += (
@@ -385,7 +395,8 @@ def _run_chain(conn, store, job_id, schema, messages, max_output, key, keep):
                             )
                         continue
                     log("success", "info")
-                    _write(conn, key, {"content": content, "model": model})
+                    if not _is_empty(value):
+                        _write(conn, key, {"content": content, "model": model})
                     # The report's Methods names only providers that gave a valid answer.
                     store.add_event(job_id, None, ANSWER_EVENT + model)
                     return value
@@ -414,16 +425,19 @@ def _run_chain(conn, store, job_id, schema, messages, max_output, key, keep):
 
 
 async def complete_json(
-    store, job_id, schema, *, system, prompt, max_output_tokens=512, keep_requests=0, keep_tokens=0
+    store, job_id, schema, *, system, prompt, max_output_tokens=512, keep_requests=0, keep_tokens=0,
+    json_retries=2,
 ):
     """Return a Pydantic model validated against the supplied schema.
 
-    `keep_requests` and `keep_tokens` are the part of the job budget this call must leave unused,
-    so that optional work cannot starve the calls that follow. A cached answer ignores them.
+    `keep_requests` and `keep_tokens` are the part of the job budget that this call must leave
+    unused after its first request, so that its retries cannot starve the calls that follow.
+    `json_retries` is how often it may ask again after invalid JSON. Empty answers are not cached.
     """
     if max_output_tokens < 1:
         raise ValueError("max_output_tokens must be positive")
     keep = keep_requests, keep_tokens
     return await asyncio.to_thread(
-        _complete, store, job_id, schema, system, prompt, max_output_tokens, keep
+        _complete, store, job_id, schema, system, prompt, max_output_tokens, keep,
+        json_retries,
     )

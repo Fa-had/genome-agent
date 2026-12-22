@@ -215,8 +215,11 @@ There is no paid API. One OpenAI-compatible client in `llm/` tries free provider
 | 3     | OpenRouter free models | 20 requests per minute and only 50 per day without a $10 top-up (we do not top up) | Last resort   |
 
 - **Budget per job:** at most about 15 LLM requests and a token cap. Explain only the top 10 shortlisted variants.
-- **Cache:** answers are cached by prompt hash in `api_cache`, so a repeat run costs no requests.
-- **Format:** ask for JSON, validate it with a schema, retry at most twice. On a 429, wait 1, 2, 4, 8 seconds, then use the next provider.
+- **Cache:** answers are cached by prompt hash in `api_cache`, so a repeat run costs no requests. Empty answers are not cached, so those variants are asked again.
+- **Format:** ask for JSON, validate it with a schema, retry at most twice.
+- **On a 429:** wait as long as `Retry-After` says (without it 4, 8, 16, 32 seconds), then use the next provider. A 429 does not count toward the 15 requests, but one job gets at most 10 such retries and 120 seconds of waiting.
+- **Pacing:** the client stays under each provider's requests and tokens per minute (`LLM_n_RPM`, `LLM_n_TPM`).
+- **Order:** every shortlisted variant (top 10) gets its first try before any JSON retry or correction. These use only the requests that are left. An error on one variant does not stop the others.
 - **Small context:** keep evidence short, with the top 3 to 5 abstracts per variant.
 - **Tracking:** record `llm_requests`, `tokens_in`, `tokens_out` and the provider for each job. There is no dollar cost.
 - **Development:** tests use fixtures and recorded cassettes, never live calls. Each developer may use a personal free key locally.
