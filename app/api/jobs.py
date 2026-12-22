@@ -15,7 +15,7 @@ from agents.state import STEPS
 from app.api.deps import CurrentUser, Database, OwnedJob
 from app.core.config import settings
 from app.core.errors import ApiError, ErrorResponse
-from app.core.limits import too_large
+from app.core.limits import check_job_limit, too_large
 from bio.build import inspect_build
 from bio.vcf import VcfError, check_upload_file, parse_vcf
 
@@ -137,6 +137,19 @@ def _save_upload(file: UploadFile, dest: Path) -> None:
             out.write(chunk)
 
 
+def _queue_job(
+    db: psycopg.Connection, job_id: uuid.UUID, user_id: uuid.UUID, filename: str, dest: Path,
+    params: dict,
+) -> dict:
+    with db.transaction():
+        check_job_limit(db, user_id)
+        return db.execute(
+            "INSERT INTO jobs (id, user_id, filename, file_path, params) "
+            "VALUES (%s, %s, %s, %s, %s) RETURNING *",
+            (job_id, user_id, filename, str(dest), psycopg.types.json.Jsonb(params)),
+        ).fetchone()
+
+
 @router.post("/build-check", response_model=BuildCheckOut, responses=_ERRORS)
 def check_build(
     file: Annotated[UploadFile, File()],
@@ -158,7 +171,12 @@ def check_build(
     return BuildCheckOut(build=result.build, evidence=result.evidence, warnings=result.warnings)
 
 
-@router.post("", response_model=JobOut, status_code=202, responses=_ERRORS)
+@router.post(
+    "",
+    response_model=JobOut,
+    status_code=202,
+    responses={**_ERRORS, 429: {"model": ErrorResponse}},
+)
 def create_job(
     file: Annotated[UploadFile, File()],
     user: CurrentUser,
@@ -203,10 +221,7 @@ def create_job(
             inspect_build(dest, confirmed_build)
         elif parse_vcf(dest, keep=False).n_records == 0:
             raise VcfError("INVALID_VCF", "the file has no variant records")
-        row = db.execute(
-            "INSERT INTO jobs (id, user_id, filename, file_path, params) VALUES (%s, %s, %s, %s, %s) RETURNING *",
-            (job_id, user["id"], filename, str(dest), psycopg.types.json.Jsonb(params)),
-        ).fetchone()
+        row = _queue_job(db, job_id, user["id"], filename, dest, params)
     except VcfError as exc:
         dest.unlink(missing_ok=True)
         raise ApiError(
@@ -222,7 +237,11 @@ def create_job(
     "/demo",
     response_model=JobOut,
     status_code=202,
-    responses={401: {"model": ErrorResponse}, 404: {"model": ErrorResponse}},
+    responses={
+        401: {"model": ErrorResponse},
+        404: {"model": ErrorResponse},
+        429: {"model": ErrorResponse},
+    },
 )
 def create_demo_job(user: CurrentUser, db: Database):
     """'Run demo job': queue the ~100-variant public demo VCF for this user."""
@@ -234,16 +253,7 @@ def create_demo_job(user: CurrentUser, db: Database):
     dest.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(src, dest)
     try:
-        row = db.execute(
-            "INSERT INTO jobs (id, user_id, filename, file_path, params) VALUES (%s, %s, %s, %s, %s) RETURNING *",
-            (
-                job_id,
-                user["id"],
-                src.name,
-                str(dest),
-                psycopg.types.json.Jsonb({"name": "Demo analysis"}),
-            ),
-        ).fetchone()
+        row = _queue_job(db, job_id, user["id"], src.name, dest, {"name": "Demo analysis"})
     except BaseException:
         dest.unlink(missing_ok=True)
         raise
@@ -289,23 +299,35 @@ def delete_job(job: OwnedJob, db: Database) -> None:
 @router.post(
     "/{job_id}/retry",
     response_model=JobOut,
-    responses={**_JOB_ERRORS, 409: {"model": ErrorResponse}, 410: {"model": ErrorResponse}},
+    responses={
+        **_JOB_ERRORS,
+        409: {"model": ErrorResponse},
+        410: {"model": ErrorResponse},
+        429: {"model": ErrorResponse},
+    },
 )
 def retry_job(job: OwnedJob, db: Database):
     """Queue a failed job again. It resumes from the last saved step, nothing is re-uploaded."""
     if job["state"] != "failed":
         raise ApiError(409, "INVALID_STATE", "Only a failed job can be retried")
-    if not Path(job["file_path"]).is_file():
-        raise ApiError(
-            410,
-            "FILE_DELETED",
-            "The uploaded file was removed (files are deleted after 7 days). Upload it again.",
-        )
-    row = db.execute(
-        "UPDATE jobs SET state = 'queued', error = NULL, attempts = 0, finished_at = NULL, heartbeat_at = NULL, "
-        "locked_by = NULL, updated_at = now() WHERE id = %s RETURNING *",
-        (job["id"],),
-    ).fetchone()
+    with db.transaction():
+        check_job_limit(db, job["user_id"])
+        # The state again: a second click may have been faster.
+        row = db.execute(
+            "UPDATE jobs SET state = 'queued', error = NULL, attempts = 0, finished_at = NULL, "
+            "heartbeat_at = NULL, locked_by = NULL, updated_at = now() "
+            "WHERE id = %s AND state = 'failed' RETURNING *",
+            (job["id"],),
+        ).fetchone()
+        if row is None:
+            raise ApiError(409, "INVALID_STATE", "Only a failed job can be retried")
+        # Checked while the row is locked: the cleanup skips a queued job, so the file now stays.
+        if not Path(job["file_path"]).is_file():
+            raise ApiError(
+                410,
+                "FILE_DELETED",
+                "The uploaded file was removed (files are deleted after 7 days). Upload it again.",
+            )
     resume = f" from step {job['step']}" if job["step"] else ""
     db.execute(
         "INSERT INTO job_events (job_id, step, level, message) VALUES (%s, NULL, 'info', %s)",

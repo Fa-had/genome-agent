@@ -95,13 +95,13 @@ def test_ai_failure_is_an_event_and_is_saved(user, job, ai, error):
 
 
 def test_job_deleted_during_the_answer_still_ends_with_done(user, job, db, monkeypatch):
-    save = chat._save
+    save = chat._save_reply
 
     def delete_then_save(*args):
         db.execute("DELETE FROM jobs WHERE id = %s", (job,))
         save(*args)
 
-    monkeypatch.setattr(chat, "_save", delete_then_save)
+    monkeypatch.setattr(chat, "_save_reply", delete_then_save)
     events = events_of(ask(user, job))
     assert events[-2] == {"type": "error", "message": chat.NOT_SAVED}
     assert events[-1]["type"] == "done"
@@ -130,12 +130,12 @@ def test_unfinished_job_is_refused(user, job, db, state):
     b'{"question": "a\\u0000b"}', b'{"question": "\\ud800"}',
     json.dumps({"question": "x" * (MAX_QUESTION + 1)}).encode(),
 ])
-def test_bad_question_is_422_and_saves_nothing(user, job, body):
+def test_bad_question_is_422_and_saves_nothing(user, job, db, body):
     response = user.post(
         f"/api/jobs/{job}/chat", content=body, headers={"content-type": "application/json"}
     )
     assert_error(response, 422, "VALIDATION_ERROR")
-    assert user.get(f"/api/jobs/{job}/chat").json()["items"] == []
+    assert db.execute("SELECT count(*) FROM chat_messages").fetchone() == (0,)
 
 
 def test_longest_question_is_accepted(user, job):

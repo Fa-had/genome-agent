@@ -12,12 +12,14 @@ import inspect
 import logging
 import signal
 import threading
+import time
 from collections.abc import Callable
 from pathlib import Path
 
 import psycopg
 
 from app.core.config import settings
+from worker.cleanup import delete_old_uploads
 from worker.store import JobStore
 
 log = logging.getLogger("worker")
@@ -89,9 +91,13 @@ def main() -> None:
     signal.signal(signal.SIGINT, lambda *_: _stop.set())
     store, run_job = JobStore(), load_pipeline()
     log.info("worker started as %s", store.worker_id)
+    next_cleanup = time.monotonic()  # the first one runs at start, so restarts cannot skip it
     while not _stop.is_set():
         HEARTBEAT_FILE.touch()
         try:
+            if time.monotonic() >= next_cleanup:
+                delete_old_uploads(store)
+                next_cleanup = time.monotonic() + settings.cleanup_every_seconds
             busy = process_one(store, run_job)
         except psycopg.Error as exc:  # DB not ready or tables not migrated yet
             log.warning("database not ready: %s", exc)

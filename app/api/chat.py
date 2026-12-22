@@ -18,6 +18,7 @@ from agents.chat_agent import MAX_QUESTION, ChatEvent, ChatReply, ChatTools, str
 from app.api.deps import Database, OwnedJob
 from app.api.variants import ResearchResult
 from app.core.errors import ApiError
+from app.core.limits import check_chat_limit
 from worker.store import JobStore
 
 log = logging.getLogger("chat")
@@ -52,24 +53,47 @@ class ChatHistory(ResearchResult):
     items: list[ChatMessage]
 
 
-def finished_job(job: OwnedJob, response: Response) -> dict:
-    """A dependency, so errors and headers are ready before the event stream starts."""
+def finished_job(job: OwnedJob) -> dict:
     if job["state"] != "done":
         raise ApiError(404, "NOT_FOUND", "The analysis of this job is not finished yet")
-    # Without this the Next.js proxy may gzip the stream and hold the events back.
-    response.headers["Cache-Control"] = "no-transform"
     return job
 
 
-def _save(db: psycopg.Connection, job: dict, question: str, reply: ChatReply) -> None:
-    """Both messages in one statement: a question is never stored without its reply."""
+def start_question(
+    job: Annotated[dict, Depends(finished_job)],
+    db: Database,
+    body: ChatQuestion,
+    response: Response,
+) -> dict:
+    """Save the question before it is answered, so it counts even if the page is closed.
+
+    A dependency, so errors and headers are ready before the event stream starts.
+    """
+    # Without this the Next.js proxy may gzip the stream and hold the events back.
+    response.headers["Cache-Control"] = "no-transform"
+    with db.transaction():
+        check_chat_limit(db, job["user_id"])
+        question = db.execute(
+            # clock_timestamp: read after the lock, so two questions of a user never share a time.
+            "INSERT INTO chat_messages (job_id, user_id, role, content, created_at) "
+            "SELECT id, user_id, 'user', %s, clock_timestamp() FROM jobs WHERE id = %s "
+            "FOR KEY SHARE RETURNING job_id, user_id, content, created_at",
+            (body.question, job["id"]),
+        ).fetchone()
+    if question is None:  # deleted a moment ago
+        raise ApiError(404, "NOT_FOUND", "Job not found")
+    return question
+
+
+def _save_reply(db: psycopg.Connection, question: dict, reply: ChatReply) -> None:
     source_ids = list(dict.fromkeys(sid for s in reply.sentences for sid in s.source_ids))
     db.execute(
-        "INSERT INTO chat_messages (job_id, user_id, role, content, source_ids) "
-        "VALUES (%s, %s, 'user', %s, NULL), (%s, %s, 'assistant', %s, %s)",
-        # The reply is stored as JSON, so every sentence keeps its own source IDs.
-        (job["id"], job["user_id"], question,
-         job["id"], job["user_id"], reply.model_dump_json(), Jsonb(source_ids)),
+        "INSERT INTO chat_messages (job_id, user_id, role, content, source_ids, created_at) "
+        "VALUES (%s, %s, 'assistant', %s, %s, %s)",
+        # The reply is stored as JSON, so every sentence keeps its own source IDs. The time is the
+        # question's: that is what makes the two a pair, see get_history.
+        (question["job_id"], question["user_id"], reply.model_dump_json(), Jsonb(source_ids),
+         question["created_at"]),
     )
 
 
@@ -77,36 +101,37 @@ def _save(db: psycopg.Connection, job: dict, question: str, reply: ChatReply) ->
     "",
     response_class=EventSourceResponse,
     response_model_exclude_none=True,
-    responses={401: _ERROR, 403: _ERROR, 404: _ERROR},
+    responses={401: _ERROR, 403: _ERROR, 404: _ERROR, 429: _ERROR},
 )
 async def ask(
-    job: Annotated[dict, Depends(finished_job)],
-    db: Database,
-    body: ChatQuestion,
+    question: Annotated[dict, Depends(start_question)], db: Database
 ) -> AsyncIterator[ChatEvent]:
     """Ask a question. Server-sent events, the format is described at `stream_answer`.
 
-    The question and the reply are saved just before "done" is sent. If that fails, an extra
-    "error" event says so.
+    The reply is saved just before "done" is sent. If that fails, an extra "error" event says so.
     """
-    tools = ChatTools(db, job["id"], job["user_id"])
-    async with aclosing(stream_answer(JobStore(), tools, body.question)) as events:
+    job_id = question["job_id"]
+    tools = ChatTools(db, job_id, question["user_id"])
+    async with aclosing(stream_answer(JobStore(), tools, question["content"])) as events:
         async for event in events:
             if event.reply:
                 try:
-                    await asyncio.to_thread(_save, db, job, body.question, event.reply)
+                    await asyncio.to_thread(_save_reply, db, question, event.reply)
                 except psycopg.Error as exc:  # for example, the job was deleted meanwhile
-                    log.error("job %s chat not saved: %s", job["id"], type(exc).__name__)
+                    log.error("job %s chat not saved: %s", job_id, type(exc).__name__)
                     yield ChatEvent(type="error", message=NOT_SAVED)
             yield event
 
 
 @router.get("", response_model=ChatHistory, responses={401: _ERROR, 403: _ERROR, 404: _ERROR})
 def get_history(job: OwnedJob, db: Database):
-    """All questions and verified replies of the job, oldest first."""
+    """The answered questions of the job with their verified replies, oldest first."""
     rows = db.execute(
-        # A question and its reply share one created_at; "user" sorts after "assistant".
-        "SELECT id, role, content, created_at FROM chat_messages WHERE job_id = %s "
+        # A question and its reply share one created_at; "user" sorts after "assistant". A
+        # question without a reply is still being answered, or the page was closed: not shown.
+        "SELECT id, role, content, created_at FROM chat_messages m WHERE job_id = %s "
+        "AND EXISTS (SELECT 1 FROM chat_messages r WHERE r.job_id = m.job_id "
+        "AND r.created_at = m.created_at AND r.role = 'assistant') "
         "ORDER BY created_at, role DESC",
         (job["id"],),
     ).fetchall()

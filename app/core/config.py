@@ -21,6 +21,12 @@ class Settings(BaseSettings):
     job_stale_seconds: int = 60  # a running job with no heartbeat for this long is re-claimed
     job_max_attempts: int = 3
 
+    # abuse limits (X-05) and retention (X-07)
+    chat_limit_per_hour: int = 20
+    max_running_jobs_per_user: int = 2
+    upload_retention_days: int = 7
+    cleanup_every_seconds: float = 3600.0
+
     @property
     def max_upload_bytes(self) -> int:
         return int(self.max_upload_mb * 1024 * 1024)

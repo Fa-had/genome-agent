@@ -331,7 +331,7 @@ export interface paths {
         };
         /**
          * Get History
-         * @description All questions and verified replies of the job, oldest first.
+         * @description The answered questions of the job with their verified replies, oldest first.
          */
         get: operations["get_history_api_jobs__job_id__chat_get"];
         put?: never;
@@ -339,8 +339,7 @@ export interface paths {
          * Ask
          * @description Ask a question. Server-sent events, the format is described at `stream_answer`.
          *
-         *     The question and the reply are saved just before "done" is sent. If that fails, an extra
-         *     "error" event says so.
+         *     The reply is saved just before "done" is sent. If that fails, an extra "error" event says so.
          */
         post: operations["ask_api_jobs__job_id__chat_post"];
         delete?: never;
@@ -1206,6 +1205,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     create_demo_job_api_jobs_demo_post: {
@@ -1237,6 +1245,15 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1436,6 +1453,15 @@ export interface operations {
             };
             /** @description Validation Error */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1855,6 +1881,15 @@ export interface operations {
             };
             /** @description Validation Error */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
