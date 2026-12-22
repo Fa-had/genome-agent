@@ -27,6 +27,7 @@ export type LiveAnswer = {
   sentences: { text: string; source_ids: string[] }[];
   error: string | null;
   reply: ChatEvent["reply"];
+  dropped: number;
 };
 
 export const startAnswer = (question: string): LiveAnswer => ({
@@ -35,6 +36,7 @@ export const startAnswer = (question: string): LiveAnswer => ({
   sentences: [],
   error: null,
   reply: null,
+  dropped: 0,
 });
 
 /** The answer on screen after one more event. Its text comes from the events only. */
@@ -50,6 +52,6 @@ export function applyEvent(live: LiveAnswer, event: ChatEvent): LiveAnswer {
     case "error":
       return { ...live, error: event.message ?? null };
     case "done":
-      return { ...live, status: null, reply: event.reply };
+      return { ...live, status: null, reply: event.reply, dropped: event.counts?.dropped ?? 0 };
   }
 }

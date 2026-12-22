@@ -42,7 +42,7 @@ test("status, then sentences, then done", () => {
   assert.deepEqual(seen.map((s) => s.status), [null, "searching", "writing", "writing", null]);
   assert.deepEqual(seen.map((s) => s.sentences.length), [0, 0, 0, 1, 1]);
   assert.deepEqual(seen.map((s) => Boolean(s.reply)), [false, false, false, false, true]);
-  assert.deepEqual(seen[4], { question: "Why?", status: null, sentences: [sentence], error: null, reply });
+  assert.deepEqual(seen[4], { question: "Why?", status: null, sentences: [sentence], error: null, reply, dropped: 0 });
 });
 
 test("an error keeps the verified sentences that came before it", () => {

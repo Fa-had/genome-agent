@@ -3,18 +3,27 @@ import type { components } from "@/lib/api/types";
 export type Exchange = {
   id: string;
   question: string;
-  declined: boolean;
+  /** the message is a warning (declined, failed, cut short), not a normal reply */
+  notice: boolean;
   message: string;
   sentences: { text: string; source_ids: string[] }[];
+  /** sentences the verifier left out; the saved history does not have this number */
+  dropped: number;
 };
 
-export function toExchange(id: string, question: string, reply: components["schemas"]["ChatReply"]): Exchange {
+export function toExchange(
+  id: string,
+  question: string,
+  reply: components["schemas"]["ChatReply"],
+  dropped = 0,
+): Exchange {
   return {
     id,
     question,
-    declined: reply.kind === "declined",
+    notice: reply.message !== "" && reply.kind !== "count" && reply.kind !== "no_data",
     message: reply.message,
     sentences: reply.sentences ?? [],
+    dropped,
   };
 }
 

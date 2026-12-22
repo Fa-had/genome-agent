@@ -19,8 +19,8 @@ const history = [
 
 test("each question is shown with its own reply, in order", () => {
   assert.deepEqual(toExchanges(history), [
-    { id: "q1", question: "What is known?", declined: false, message: "", sentences },
-    { id: "q2", question: "Am I ill?", declined: true, message: "I cannot help.", sentences: [] },
+    { id: "q1", question: "What is known?", notice: false, message: "", sentences, dropped: 0 },
+    { id: "q2", question: "Am I ill?", notice: true, message: "I cannot help.", sentences: [], dropped: 0 },
   ]);
 });
 

@@ -1,11 +1,12 @@
 "use client";
 
 import { useParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Disclaimer } from "@/components/disclaimer";
 import { SourceChip } from "@/components/job/source-chip";
 import { LogoMark } from "@/components/shell/logo";
+import { useSession } from "@/components/shell/session";
 import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -13,13 +14,9 @@ import { Field, Input } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { api, askQuestion, unwrap } from "@/lib/api/client";
 import { describeError } from "@/lib/api/errors";
-import {
-  citedSources,
-  toExchange,
-  toExchanges,
-  type Exchange,
-} from "@/lib/chat-history";
-import { applyEvent, startAnswer, type LiveAnswer } from "@/lib/chat-stream";
+import { checkQuestion, runQuestion } from "@/lib/chat-ask";
+import { citedSources, toExchanges, type Exchange } from "@/lib/chat-history";
+import type { LiveAnswer } from "@/lib/chat-stream";
 import { suggestQuestions } from "@/lib/chat-suggestions";
 import { useQuery } from "@/lib/use-query";
 
@@ -54,41 +51,49 @@ export default function ChatPage() {
   const [live, setLive] = useState<LiveAnswer | null>(null);
   const [running, setRunning] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const [invalid, setInvalid] = useState<string | null>(null);
+  const [closed, setClosed] = useState(false);
   const [text, setText] = useState("");
+
+  // Checks the login again; without one, AuthGuard opens the login page.
+  const { reload: checkLogin } = useSession();
+  const loggedOut = error?.status === 401;
+  useEffect(() => {
+    if (loggedOut) checkLogin();
+  }, [loggedOut, checkLogin]);
 
   const exchanges = [...toExchanges(data?.items ?? []), ...asked];
   if (live) {
     const { question, sentences } = live;
-    exchanges.push({ id: "live", question, sentences, declined: false, message: "" });
+    exchanges.push({ id: "live", question, sentences, notice: false, message: "", dropped: 0 });
   }
   const cited = citedSources(exchanges);
 
   // Not cancelled when the user leaves the tab: the reply is then saved and in the history later.
   async function send(input: string) {
     const question = input.trim();
-    if (!question || running || loading) return;
-    let answer = startAnswer(question);
-    setLive(answer);
+    if (running || loading || closed) return;
+    const reason = checkQuestion(question);
+    setInvalid(reason);
+    if (reason) return;
     setRunning(true);
     setProblem(null);
     setText("");
-    try {
-      for await (const event of askQuestion(id, question)) {
-        answer = applyEvent(answer, event);
-        setLive(answer);
-      }
-      const { reply, error: failure } = answer;
-      if (!reply) throw new Error("The stream ended without a done event");
-      setAsked((a) => [...a, toExchange(`asked-${a.length}`, question, reply)]);
-      setLive(null);
-      // An error of the answer itself is already the message of the reply.
-      if (failure !== reply.message) setProblem(failure);
-    } catch (err) {
-      setProblem(describeError(err));
-      setText(question);
-    } finally {
-      setRunning(false);
-    }
+    const { exchange, problem, retry, next } = await runQuestion(
+      `asked-${asked.length}`,
+      question,
+      (q) => askQuestion(id, q),
+      setLive,
+      describeError,
+    );
+    if (exchange) setAsked((a) => [...a, exchange]);
+    setLive(null);
+    setProblem(problem);
+    // Unless the next question was already typed while waiting.
+    if (retry) setText((typed) => typed || question);
+    setClosed(next === "closed");
+    setRunning(false);
+    if (next === "login") checkLogin();
   }
 
   return (
@@ -133,11 +138,18 @@ export default function ChatPage() {
                       </p>
                     ))}
                     {e.message &&
-                      (e.declined ? (
+                      (e.notice ? (
                         <Banner tone="warning">{e.message}</Banner>
                       ) : (
                         <p className="m-0">{e.message}</p>
                       ))}
+                    {e.dropped > 0 && (
+                      <p className="m-0 mt-2 text-xs text-slate-600">
+                        {e.dropped === 1 ? "1 sentence" : `${e.dropped} sentences`}{" "}
+                        could not be verified against this job&apos;s sources
+                        and {e.dropped === 1 ? "was" : "were"} left out.
+                      </p>
+                    )}
                   </div>
                 </div>
               </div>
@@ -145,10 +157,12 @@ export default function ChatPage() {
             {running && (
               <Spinner label={live?.status ? STATUS[live.status] : "Sending…"} />
             )}
-            {problem && <Banner tone="error">{problem}</Banner>}
+            {problem && (
+              <Banner tone={closed ? "info" : "error"}>{problem}</Banner>
+            )}
           </div>
           <div className="border-t border-slate-200 p-5">
-            {stats && !running && !loading && (
+            {stats && !running && !loading && !closed && (
               <div className="mb-4 flex flex-wrap gap-2">
                 {suggestQuestions(stats.top_variants).map((question) => (
                   <button
@@ -177,15 +191,27 @@ export default function ChatPage() {
                 <Input
                   id="question"
                   value={text}
-                  onChange={(e) => setText(e.target.value)}
-                  maxLength={500}
+                  onChange={(e) => {
+                    setText(e.target.value);
+                    setInvalid(null);
+                  }}
+                  disabled={closed}
+                  aria-invalid={invalid !== null}
+                  aria-describedby="question-error"
                   autoComplete="off"
                 />
               </Field>
-              <Button type="submit" disabled={!text.trim() || running || loading}>
+              <Button type="submit" disabled={running || loading || closed}>
                 Send
               </Button>
             </form>
+            <p
+              id="question-error"
+              role="alert"
+              className="m-0 mt-2 text-[13px] text-red-800 empty:hidden"
+            >
+              {invalid}
+            </p>
             <p className="m-0 mt-3 text-xs text-slate-600">
               <Disclaimer />
             </p>
