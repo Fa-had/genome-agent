@@ -7,7 +7,10 @@ evidence, the LLM writes cited sentences and only those that pass the citation v
 import asyncio
 import logging
 import re
+import traceback
 import uuid
+from collections.abc import AsyncIterator
+from contextlib import aclosing
 from typing import Annotated, Literal, NamedTuple
 
 from psycopg import Connection
@@ -132,6 +135,13 @@ class ChatTools:
             self._owner,
         ).fetchone()
 
+    def ai_requests(self) -> int:
+        """AI requests this job has used so far, counted by the LLM client."""
+        row = self._conn.execute(
+            f"SELECT j.llm_requests FROM jobs j {_OWNED}", self._owner
+        ).fetchone()
+        return row["llm_requests"] if row else 0
+
 
 def _cap(limit: int, most: int) -> int:
     return max(0, min(limit, most))
@@ -159,6 +169,8 @@ DECLINED = (
 )
 NO_DATA = "I could not find a verified answer in this job's data."
 FAILED = "The AI could not give a valid answer. Please try again later."
+BUDGET_USED = "The AI limit for this job is used up."
+PARTIAL = "The AI stopped before the answer was complete. The sentences shown are verified."
 
 _PERSON = r"(?:i|we|he|she|they|my\s+\w+|(?:the|this|a)\s+(?:patient|person|child|baby))"
 _MEDICAL = re.compile(
@@ -218,8 +230,27 @@ class ChatReply(BaseModel):
     kind: Literal["declined", "count", "no_data", "failed", "answer"]
     message: str = ""
     sentences: list[Sentence] = Field(default_factory=list)
+    disclaimer: Literal["Research use only"] = "Research use only"
     # Why sentences were dropped, for logs. Codes only, and never part of an API response.
     reject_codes: list[str] = Field(default_factory=list, exclude=True)
+
+
+class ChatCounts(BaseModel):
+    shown: int = 0  # "sentence" events sent
+    dropped: int = 0  # sentences that failed the verifier and were not corrected
+    ai_requests: int = 0  # requests sent to AI providers, 0 if the answer came from the cache
+
+
+class ChatEvent(BaseModel):
+    """One step of a streamed reply, see stream_answer for the format."""
+
+    type: Literal["status", "sentence", "error", "done"]
+    status: Literal["searching", "writing", "correcting"] | None = None
+    text: str | None = None
+    source_ids: list[str] | None = None
+    message: str | None = None
+    counts: ChatCounts | None = None
+    reply: ChatReply | None = None
 
 
 def _count_answer(question: str, summary: dict) -> str | None:
@@ -359,16 +390,21 @@ def _feedback(rejected: list[Claim]) -> str:
     )
 
 
-async def answer_question(store, tools: ChatTools, question: str) -> ChatReply:
-    """Answer one question with verified sentences only, using at most MAX_ANSWERS LLM answers."""
+async def _run(
+    store, tools: ChatTools, question: str, reply: ChatReply, counts: ChatCounts
+) -> AsyncIterator[ChatEvent]:
+    """The status and sentence events. Fills `reply` and `counts` on the way; may raise."""
+    yield ChatEvent(type="status", status="searching")
     prepared = await asyncio.to_thread(_prepare, tools, question)
     if isinstance(prepared, ChatReply):
-        return prepared
+        reply.kind, reply.message = prepared.kind, prepared.message
+        yield ChatEvent(type="sentence", text=reply.message, source_ids=[])
+        return
     prompt, sources = prepared
-    passed: list[Sentence] = []
-    codes: list[str] = []
+    used_before = await asyncio.to_thread(tools.ai_requests)
     feedback = ""
     for attempt in range(MAX_ANSWERS):
+        yield ChatEvent(type="status", status="correcting" if attempt else "writing")
         try:
             # TODO(T-29): plug the separate chat budget in here (2 AI answers per question, 20
             # questions per job per day) once the team lead agrees. Until then a question uses the
@@ -377,27 +413,89 @@ async def answer_question(store, tools: ChatTools, question: str) -> ChatReply:
                 store, tools.job_id, ChatAnswer,
                 system=SYSTEM_PROMPT, prompt=prompt + feedback, max_output_tokens=MAX_OUTPUT_TOKENS,
             )
-        except client.LLMError:
-            if attempt == 0:
-                return ChatReply(kind="failed", message=FAILED)
-            break  # a failed retry must not lose the sentences that already passed
+        finally:
+            counts.ai_requests = await asyncio.to_thread(tools.ai_requests) - used_before
         # Checked together with the earlier ones, so a retry cannot repeat a sentence that passed.
-        checked = _verify(passed + answer.sentences, sources)
+        checked = _verify(reply.sentences + answer.sentences, sources)
         passed = [
             Sentence(text=claim.sentence, source_ids=claim.source_ids)
             for claim in checked if claim.verified
         ]
+        # The earlier sentences come first and pass again, so only the new ones are left to send.
+        new = passed[len(reply.sentences):]
+        reply.sentences = passed
+        if passed:
+            reply.kind, reply.message = "answer", ""
+        for sentence in new:
+            yield ChatEvent(type="sentence", text=sentence.text, source_ids=sentence.source_ids)
+
         rejected = [claim for claim in checked if not claim.verified]
-        found = [(claim.reject_reason or "").split(":")[0] for claim in rejected]
-        codes += found
-        if found:
-            log.info("job %s chat answer %d rejected: %s", tools.job_id, attempt + 1, found)
+        codes = [(claim.reject_reason or "").split(":")[0] for claim in rejected]
+        reply.reject_codes += codes
+        if codes:
+            log.info("job %s chat answer %d rejected: %s", tools.job_id, attempt + 1, codes)
         rejected = [
-            claim for claim, code in zip(rejected, found, strict=True) if code != DUPLICATE_CLAIM
+            claim for claim, code in zip(rejected, codes, strict=True) if code != DUPLICATE_CLAIM
         ]
+        # In the retry every new sentence is the correction of a rejected one.
+        counts.dropped = max(0, counts.dropped - len(new)) if attempt else len(rejected)
         if not rejected:
             break
         feedback = _feedback(rejected)
-    if not passed:
-        return ChatReply(kind="no_data", message=NO_DATA, reject_codes=codes)
-    return ChatReply(kind="answer", sentences=passed, reject_codes=codes)
+    if not reply.sentences:
+        reply.kind, reply.message = "no_data", NO_DATA
+        yield ChatEvent(type="sentence", text=NO_DATA, source_ids=[])
+
+
+async def stream_answer(store, tools: ChatTools, question: str) -> AsyncIterator[ChatEvent]:
+    """Answer one question as a stream of events. It never raises and always ends with "done".
+
+    Send each event as `event.model_dump_json(exclude_none=True)`:
+
+        {"type": "status", "status": "searching" | "writing" | "correcting"}
+        {"type": "sentence", "text": "...", "source_ids": ["PMID:123", "VCV:000012345"]}
+        {"type": "error", "message": "..."}
+        {"type": "done", "counts": {"shown": 2, "dropped": 1, "ai_requests": 2}, "reply": {...}}
+
+    - status: what the agent is doing now. "correcting" is the one retry of rejected sentences.
+    - sentence: show it, with a chip for each source ID. It is sent as soon as it is verified and
+      never taken back. Text written by code (declined, count, nothing found) comes the same way,
+      with an empty source_ids list.
+    - error: at most one. The AI, a provider or the database failed. Sentences sent before it are
+      verified and stay valid.
+    - done: always the last event, also after an error. Do not show its text again: `reply` is the
+      whole reply for the chat history, with `kind` (answer, declined, count, no_data, failed),
+      `message`, `sentences` and `disclaimer`. "shown" counts the sentence events.
+
+    Text that did not pass the verifier is in no event.
+    """
+    reply = ChatReply(kind="failed", message=FAILED)
+    counts = ChatCounts()
+    error = None
+    try:
+        async with aclosing(_run(store, tools, question, reply, counts)) as events:
+            async for event in events:
+                counts.shown += event.type == "sentence"
+                yield event
+    except client.LLMError as exc:
+        log.warning("job %s chat failed: %s", tools.job_id, exc)
+        error = BUDGET_USED if "budget exhausted" in str(exc) else FAILED
+    except Exception as exc:  # noqa: BLE001 - the stream must end with "done", not crash
+        # The exception text may hold unverified AI text, so only its type and place are logged.
+        place = "".join(traceback.format_tb(exc.__traceback__))
+        log.error("job %s chat crashed: %s\n%s", tools.job_id, type(exc).__name__, place)
+        error = FAILED
+    if error:
+        if reply.kind == "answer":
+            error = PARTIAL
+        reply.message = error
+        yield ChatEvent(type="error", message=error)
+    yield ChatEvent(type="done", counts=counts, reply=reply)
+
+
+async def answer_question(store, tools: ChatTools, question: str) -> ChatReply:
+    """The whole reply at once, for callers that do not stream."""
+    async for event in stream_answer(store, tools, question):
+        if event.reply:
+            return event.reply
+    raise RuntimeError("stream_answer ended without a done event")

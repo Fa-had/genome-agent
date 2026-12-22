@@ -6,7 +6,7 @@ import json
 import pytest
 
 from agents import chat_agent
-from agents.chat_agent import NO_DATA, SYSTEM_PROMPT, answer_question
+from agents.chat_agent import NO_DATA, SYSTEM_PROMPT, answer_question, stream_answer
 
 GOOD = {"sentences": [{"text": "BRCA1 is Pathogenic.", "source_ids": ["VCV:000012345"]}]}
 ROW = {
@@ -51,18 +51,20 @@ class FakeTools:
 
 
 @pytest.fixture
-def ask(monkeypatch):
-    """Ask a question; the fake AI answers `raw`, checked like the real client checks it.
+def fake_ai(monkeypatch):
+    """Install a fake AI that answers `raw`, checked like the real client checks it.
 
     A tuple holds one answer per call; its last answer is repeated.
     """
-    def run(question, raw=GOOD, tools=None):
+    def install(raw):
         calls = []
         answers = raw if isinstance(raw, tuple) else (raw,)
 
         async def complete_json(_store, _job_id, schema, **kwargs):
             answer = answers[min(len(calls), len(answers) - 1)]
             calls.append(kwargs)
+            if isinstance(answer, Exception):
+                raise answer
             try:
                 text = answer if isinstance(answer, str) else json.dumps(answer)
                 return schema.model_validate_json(text, strict=True)
@@ -70,9 +72,45 @@ def ask(monkeypatch):
                 raise chat_agent.client.LLMError("invalid JSON") from None
 
         monkeypatch.setattr(chat_agent.client, "complete_json", complete_json)
+        # The job itself used 5 requests before the chat; those must not be counted.
+        monkeypatch.setattr(FakeTools, "ai_requests", lambda _self: 5 + len(calls), raising=False)
+        return calls
+
+    return install
+
+
+@pytest.fixture
+def ask(fake_ai):
+    def run(question, raw=GOOD, tools=None):
+        calls = fake_ai(raw)
         return asyncio.run(answer_question("store", tools or FakeTools(), question)), calls
 
     return run
+
+
+@pytest.fixture
+def stream(fake_ai):
+    """The streamed events, each with the number of AI calls made before it was sent."""
+    def run(question, raw=GOOD, take=99, tools=None):
+        calls = fake_ai(raw)
+
+        async def collect():
+            events = []
+            generator = stream_answer("store", tools or FakeTools(), question)
+            async for event in generator:
+                events.append((event, len(calls)))
+                if len(events) == take:
+                    await generator.aclose()  # the reader closed the page
+                    break
+            return events
+
+        return asyncio.run(collect()), calls
+
+    return run
+
+
+def steps(events):
+    return [event.status or event.type for event, _ in events]
 
 
 def test_good_cited_answer_passes(ask):
@@ -231,3 +269,92 @@ def test_sentence_may_not_cite_the_record_of_another_variant(ask):
     reply, _ = ask("Tell me about BRCA1", answers, FakeTools(rows=[ROW, second]))
     assert texts(reply) == [right["text"]]
     assert reply.reject_codes == ["VARIANT_MISMATCH"] * 2
+
+
+def test_stream_sends_status_then_sentences_then_the_whole_reply(stream):
+    events, _ = stream("Tell me about BRCA1", answer(GOOD["sentences"][0], PAPER))
+    assert steps(events) == ["searching", "writing", "sentence", "sentence", "done"]
+    sent = [(event.text, event.source_ids) for event, _ in events if event.text]
+    done = events[-1][0]
+    assert [(item.text, item.source_ids) for item in done.reply.sentences] == sent
+    assert done.counts.model_dump() == {"shown": 2, "dropped": 0, "ai_requests": 1}
+    assert events[-1][0].reply.disclaimer == "Research use only"
+
+
+def test_verified_sentence_is_streamed_before_the_retry_and_only_once(stream):
+    first = answer(GOOD["sentences"][0], FAKE_PMID)
+    events, _ = stream("Tell me about BRCA1", (first, answer(GOOD["sentences"][0], PAPER)))
+    assert steps(events) == ["searching", "writing", "sentence", "correcting", "sentence", "done"]
+    sent = [(event.text, calls) for event, calls in events if event.text]
+    assert sent == [("BRCA1 is Pathogenic.", 1), (PAPER["text"], 2)]
+    # The rejected sentence was corrected, so nothing is missing in the end.
+    assert events[-1][0].counts.model_dump() == {"shown": 2, "dropped": 0, "ai_requests": 2}
+
+
+def test_rejected_text_is_in_no_event(stream):
+    events, _ = stream("Tell me about BRCA1", answer(FAKE_PMID, ORDER))
+    assert steps(events) == ["searching", "writing", "correcting", "sentence", "done"]
+    everything = "".join(event.model_dump_json() for event, _ in events)
+    for hidden in (FAKE_PMID["text"], ORDER["text"], "PMID:999", "reject", "UNSAFE"):
+        assert hidden not in everything
+    assert events[-2][0].text == NO_DATA
+    assert events[-1][0].counts.model_dump() == {"shown": 1, "dropped": 2, "ai_requests": 2}
+
+
+@pytest.mark.parametrize("question, kind, text", [
+    ("Do I have cancer?", "declined", chat_agent.DECLINED),
+    ("How many variants are there?", "count", "This job has 40 variants."),
+])
+def test_code_answers_use_the_same_events_without_the_ai(stream, question, kind, text):
+    events, calls = stream(question)
+    assert (steps(events), calls) == (["searching", "sentence", "done"], [])
+    assert json.loads(events[1][0].model_dump_json(exclude_none=True)) == {
+        "type": "sentence", "text": text, "source_ids": [],
+    }
+    assert events[-1][0].reply.kind == kind
+    assert events[-1][0].counts.model_dump() == {"shown": 1, "dropped": 0, "ai_requests": 0}
+
+
+LLMError = chat_agent.client.LLMError
+
+
+@pytest.mark.parametrize("failure, message", [
+    ("broken JSON", chat_agent.FAILED),
+    (LLMError("groq: HTTP 429 or provider quota exhausted"), chat_agent.FAILED),
+    (LLMError("Job LLM budget exhausted"), chat_agent.BUDGET_USED),
+    (TimeoutError(), chat_agent.FAILED),
+    (RuntimeError("secret unverified text"), chat_agent.FAILED),
+])
+def test_ai_failure_is_an_error_event_not_a_crash(stream, caplog, failure, message):
+    events, _ = stream("Tell me about BRCA1", failure)
+    assert steps(events) == ["searching", "writing", "error", "done"]
+    assert json.loads(events[2][0].model_dump_json(exclude_none=True)) == {
+        "type": "error", "message": message,
+    }
+    done = events[-1][0]
+    assert (done.reply.kind, done.reply.message) == ("failed", message)
+    assert done.counts.model_dump() == {"shown": 0, "dropped": 0, "ai_requests": 1}
+    assert "secret" not in caplog.text + "".join(e.model_dump_json() for e, _ in events)
+
+
+def test_failure_in_the_retry_keeps_the_verified_sentences(stream):
+    first = answer(GOOD["sentences"][0], FAKE_PMID)
+    events, _ = stream("Tell me about BRCA1", (first, LLMError("connection failed")))
+    assert steps(events) == ["searching", "writing", "sentence", "correcting", "error", "done"]
+    assert events[-2][0].message == chat_agent.PARTIAL
+    assert events[-1][0].reply.kind == "answer"
+    assert events[-1][0].counts.model_dump() == {"shown": 1, "dropped": 1, "ai_requests": 2}
+
+
+def test_database_failure_is_an_error_event_too(stream):
+    class BrokenTools(FakeTools):
+        def get_summary(self):
+            raise OSError("database is down")
+
+    events, calls = stream("Tell me about BRCA1", tools=BrokenTools())
+    assert (steps(events), calls) == (["searching", "error", "done"], [])
+
+
+def test_reader_who_leaves_early_causes_no_retry(stream):
+    _, calls = stream("Tell me about BRCA1", answer(GOOD["sentences"][0], FAKE_PMID), take=3)
+    assert len(calls) == 1

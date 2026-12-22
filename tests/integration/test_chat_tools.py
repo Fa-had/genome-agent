@@ -14,12 +14,15 @@ from alembic.config import Config
 from psycopg.types.json import Jsonb
 
 from agents.chat_agent import (
+    BUDGET_USED,
+    FAILED,
     MAX_ABSTRACT,
     MAX_CLAIMS,
     MAX_PAPERS,
     MAX_VARIANTS,
     ChatTools,
     answer_question,
+    stream_answer,
 )
 from llm import client
 from worker.store import JobStore
@@ -193,3 +196,33 @@ def test_answer_through_the_real_client(db, mine, monkeypatch, content, kind):
     reply = asyncio.run(answer_question(JobStore(URL), mine.tools, "Tell me about BRCA1"))
     db.execute("DELETE FROM api_cache WHERE key LIKE 'llm:%'")
     assert reply.kind == kind
+
+
+@pytest.mark.parametrize("status, used_before, message, requests", [
+    (429, 0, FAILED, 5),  # the first try and four retries
+    (0, 0, FAILED, 1),  # no connection or a timeout
+    (None, 15, BUDGET_USED, 0),
+])
+def test_provider_failure_through_the_real_client(
+    db, mine, monkeypatch, status, used_before, message, requests
+):
+    def post(*_args):
+        raise client._HTTPFailure(status)
+
+    _paper(db, mine.variant, "1", "BRCA1 was sequenced in families.")
+    db.execute("DELETE FROM api_cache WHERE key LIKE 'llm:%'")
+    db.execute("UPDATE jobs SET llm_requests = %s WHERE id = %s", (used_before, mine.id))
+    provider = client.Provider(name="fake", base_url="https://x.invalid", model="m", api_key="k")
+    monkeypatch.setattr(client, "_providers", lambda: iter([provider]))
+    monkeypatch.setattr(client, "_post", post)
+    monkeypatch.setattr(client, "sleep", lambda _seconds: None)
+
+    async def collect():
+        stream = stream_answer(JobStore(URL), mine.tools, "Tell me about BRCA1")
+        return [event async for event in stream]
+
+    events = asyncio.run(collect())
+    db.execute("DELETE FROM api_cache WHERE key LIKE 'llm:%'")
+    assert [event.type for event in events] == ["status", "status", "error", "done"]
+    assert events[2].message == message
+    assert events[3].counts.ai_requests == requests
