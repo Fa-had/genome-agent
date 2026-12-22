@@ -14,9 +14,10 @@ from app.main import app
 from tests.api.conftest import make_client, upload, vcf_bytes
 
 
-def _refused(response):
+def _refused(response, reason=None):
     assert response.status_code == 429
-    assert response.json()["error"]["code"] == "RATE_LIMITED"
+    error = response.json()["error"]
+    assert (error["code"], error.get("reason")) == ("RATE_LIMITED", reason)
 
 
 def _ask(who, jid):
@@ -30,8 +31,8 @@ def test_question_21_is_refused_until_the_hour_is_over(user, db):
     db.execute("UPDATE jobs SET state = 'done'")
     for _ in range(20):
         assert _ask(user, jid).status_code == 200
-    _refused(_ask(user, jid))
-    _refused(_ask(user, second))  # per user, not per job
+    _refused(_ask(user, jid), "hourly_limit")
+    _refused(_ask(user, second), "hourly_limit")  # per user, not per job
     assert len(user.get(f"/api/jobs/{jid}/chat").json()["items"]) == 40
 
     other = make_client("other@example.com")
@@ -57,7 +58,7 @@ def test_a_question_counts_from_its_start_even_if_the_page_is_closed(user, db, m
     monkeypatch.setattr(chat, "stream_answer", closed)
     assert _ask(user, jid).status_code == 200
     assert saved_at_start == [3]  # one pair and the new question
-    _refused(_ask(user, jid))
+    _refused(_ask(user, jid), "hourly_limit")
     items = user.get(f"/api/jobs/{jid}/chat").json()["items"]
     assert [item["role"] for item in items] == ["user", "assistant"]
 
@@ -118,7 +119,7 @@ def test_closing_the_page_stops_the_answer_and_the_user_can_ask_again(user, db, 
         patch.setattr(chat, "stream_answer", slow)
         asyncio.run(open_and_close_the_page())
     assert sent[0]["status"] == 200
-    _refused(seen[0])
+    _refused(seen[0], "busy")
     assert seen[1] == "stopped"
     assert db.execute("SELECT role FROM chat_messages").fetchall() == [("user",)]
     assert _ask(user, jid).status_code == 200  # the lock is gone

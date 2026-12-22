@@ -54,7 +54,8 @@ def check_chat_limit(db: psycopg.Connection, user_id: uuid.UUID) -> None:
         "SELECT pg_try_advisory_lock(hashtextextended(%s, 0)) AS ok", (f"chat:{user_id}",)
     ).fetchone()["ok"]
     if not locked:
-        raise ApiError(429, "RATE_LIMITED", "Wait for the answer to your last question first.")
+        message = "Wait for the answer to your last question first."
+        raise ApiError(429, "RATE_LIMITED", message, reason="busy")
     asked = db.execute(
         "SELECT count(*) AS n FROM chat_messages WHERE user_id = %s AND role = 'user' "
         "AND created_at > now() - interval '1 hour'",
@@ -62,7 +63,7 @@ def check_chat_limit(db: psycopg.Connection, user_id: uuid.UUID) -> None:
     ).fetchone()["n"]
     if asked >= (most := settings.chat_limit_per_hour):
         message = f"You can ask {most} questions per hour. Please try again later."
-        raise ApiError(429, "RATE_LIMITED", message)
+        raise ApiError(429, "RATE_LIMITED", message, reason="hourly_limit")
 
 
 def end_question(db: psycopg.Connection, user_id: uuid.UUID) -> None:

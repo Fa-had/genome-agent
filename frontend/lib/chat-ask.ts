@@ -18,9 +18,9 @@ export type Outcome = {
   next: "login" | "closed" | null;
 };
 
-/** Both limits have the code RATE_LIMITED, so only the message tells them apart (app/core/limits.py). */
-function limitMessage(message: string): string {
-  if (message.startsWith("Wait for the answer")) return "Please wait for the current answer to finish.";
+/** Both limits have the code RATE_LIMITED; `reason` tells them apart, or the message if it is missing. */
+function limitMessage(message: string, reason?: string | null): string {
+  if (reason ? reason === "busy" : message.startsWith("Wait for the answer")) return "Please wait for the current answer to finish.";
   const most = /(\d+) questions per hour/.exec(message)?.[1];
   return most ? `You've reached the chat limit (${most} questions per hour). Try again later.` : message;
 }
@@ -43,7 +43,7 @@ export async function runQuestion(
     const problem = error === reply.message ? null : error;
     return { exchange: toExchange(id, question, reply, dropped), problem, retry: error !== null, next: null };
   } catch (err) {
-    const { status, message = "" } = err as { status?: number; message?: string };
+    const { status, message = "", reason } = err as { status?: number; message?: string; reason?: string | null };
     const { sentences } = live;
     const failed = {
       // Sentences that were already shown are verified, so they stay.
@@ -53,6 +53,6 @@ export async function runQuestion(
     if (status === 401) return { ...failed, problem: null, next: "login" };
     if (status === 404 && message.includes("not finished"))
       return { ...failed, problem: "Chat opens when the analysis is finished.", next: "closed" };
-    return { ...failed, problem: status === 429 ? limitMessage(message) : describe(err), next: null };
+    return { ...failed, problem: status === 429 ? limitMessage(message, reason) : describe(err), next: null };
   }
 }

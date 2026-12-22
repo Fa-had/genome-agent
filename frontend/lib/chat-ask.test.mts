@@ -9,7 +9,7 @@ const sentence = { text: "Verified.", source_ids: ["PMID:1"] };
 const shown: ChatEvent = { type: "sentence", ...sentence };
 
 /** Ask with a fake response: either an event stream, or an API error. */
-async function ask(response: ChatEvent[] | { status: number; message: string }) {
+async function ask(response: ChatEvent[] | { status: number; message: string; reason?: string }) {
   const seen: LiveAnswer[] = [];
   async function* fake() {
     if (!Array.isArray(response)) throw response;
@@ -25,6 +25,13 @@ test("429: the two limits get their own message and the question can be retried"
   const busy = await ask({ status: 429, message: "Wait for the answer to your last question first." });
   assert.equal(busy.problem, "Please wait for the current answer to finish.");
   for (const { exchange, retry, next } of [hour, busy]) assert.deepEqual([exchange, retry, next], [null, true, null]);
+});
+
+test("429: the reason field decides, whatever the message says", async () => {
+  const busy = await ask({ status: 429, message: "New wording.", reason: "busy" });
+  assert.equal(busy.problem, "Please wait for the current answer to finish.");
+  const hour = await ask({ status: 429, message: "At most 5 questions per hour.", reason: "hourly_limit" });
+  assert.equal(hour.problem, "You've reached the chat limit (5 questions per hour). Try again later.");
 });
 
 test("an error event shows its message once and keeps the verified sentences", async () => {

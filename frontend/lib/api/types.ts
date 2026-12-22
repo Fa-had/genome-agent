@@ -526,6 +526,8 @@ export interface components {
             message: string;
             /** Line */
             line?: number | null;
+            /** Reason */
+            reason?: ("hourly_limit" | "busy") | null;
         };
         /** ErrorResponse */
         ErrorResponse: {

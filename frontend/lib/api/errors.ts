@@ -6,6 +6,7 @@ export class ApiClientError extends Error {
     public code: string,
     message: string,
     public line?: number | null,
+    public reason?: string | null,
   ) {
     super(message);
   }
@@ -13,8 +14,8 @@ export class ApiClientError extends Error {
 
 /** Turn whatever the API sent back into an ApiClientError. */
 export function toApiError(status: number, body: unknown): ApiClientError {
-  const e = (body as { error?: { code?: string; message?: string; line?: number | null } } | null)?.error;
-  if (e?.code) return new ApiClientError(status, e.code, e.message ?? e.code, e.line);
+  const e = (body as { error?: { code?: string; message?: string; line?: number | null; reason?: string | null } } | null)?.error;
+  if (e?.code) return new ApiClientError(status, e.code, e.message ?? e.code, e.line, e.reason);
   return new ApiClientError(status, "UNKNOWN", "Something went wrong. Try again in a moment.");
 }
 
