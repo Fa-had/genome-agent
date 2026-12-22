@@ -476,3 +476,39 @@ def test_every_outcome_is_logged_without_prompt_or_answer(llm_job, http_provider
             "SELECT message FROM job_events WHERE job_id = %s", (job,)
         ).fetchall())
     assert "secret" not in log and "Fixture" not in log
+
+
+def test_failed_requests_give_their_tokens_back(llm_job, http_provider, clock):
+    store, job, providers, budget = llm_job
+    replies, seen = http_provider
+    budget.max_tokens_per_job = 2_000  # room for one reservation at a time
+    replies.append(URLError(TimeoutError()))
+    for number in range(4):
+        with pytest.raises(client.LLMError, match="no answer in time"):
+            _complete(store, job, number)
+    replies[:] = [(503, {}, {})]
+    with pytest.raises(client.LLMError, match="HTTP 503"):
+        _complete(store, job)
+    replies[:] = [OK]
+    assert _complete(store, job).count == 2  # the timeouts did not starve this one
+    assert len(seen) == 6
+    with store.connect() as conn:
+        used = conn.execute(
+            "SELECT llm_requests, tokens_in, tokens_out FROM jobs WHERE id = %s", (job,)
+        ).fetchone()
+        day = client._read(conn, client._day_key(providers[0], client.datetime.now(UTC)))
+    assert used == {"llm_requests": 6, "tokens_in": 5, "tokens_out": 4}  # total_tokens is 9
+    assert day == {"requests": 6, "tokens": 9}
+
+
+def test_an_answer_without_usage_counts_a_likely_estimate(llm_job, monkeypatch):
+    store, job, _, _ = llm_job
+    reply = _reply('{"count": 2}')
+    del reply["usage"]
+    monkeypatch.setattr(client, "_post", lambda *_: reply)
+    assert _complete(store, job).count == 2
+    with store.connect() as conn:
+        used = conn.execute(
+            "SELECT tokens_in, tokens_out FROM jobs WHERE id = %s", (job,)
+        ).fetchone()
+    assert 0 < used["tokens_in"] < 200 and used["tokens_out"] == 4  # 12 bytes

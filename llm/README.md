@@ -18,7 +18,7 @@ Pipeline steps call `await complete_json(store, job_id, Answer, system=..., prom
 prompt and send any resulting claims through the citation verifier before reporting them.
 
 The client shares response caching, provider quotas, and pacing across workers through Postgres.
-It reserves a conservative token allowance before a request and reconciles that allowance when the
-provider reports usage. Failed requests count toward the budgets, except a 429: it does not use the
+It reserves a conservative token allowance before a request. After the request it counts the
+provider's real usage instead, and nothing after an error or timeout. Failed requests count toward the budgets, except a 429: it does not use the
 job's request budget, but one job gets at most 10 retries and 120 s of waiting after 429s. A job
 event records the provider, model, outcome and time of every request, never the prompt or answer.

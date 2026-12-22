@@ -23,6 +23,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 MAX_RATE_LIMIT_RETRIES = 10  # per job, over all calls and providers
 MAX_RATE_LIMIT_WAIT = 120  # seconds per job
 BACKOFF = (4, 8, 16, 32)  # after a 429 without Retry-After: 60 s, so a per-minute window has passed
+BYTES_PER_TOKEN = 3  # English text has about 4; 3 leaves a margin
 MAX_PACING_WAIT = 120  # seconds one call waits for our own limits per minute, for each provider
 
 
@@ -253,6 +254,19 @@ def _allow_retry(conn, job_id, delay):
     return True
 
 
+def _real_usage(reply, reserved, content):
+    """(input, output) tokens as the provider counted them. Without numbers, a likely estimate."""
+    usage = reply.get("usage")
+    if isinstance(usage, dict):
+        actual = usage.get("prompt_tokens"), usage.get("completion_tokens")
+        if all(isinstance(n, int) and n >= 0 for n in actual):
+            total = usage.get("total_tokens")
+            if isinstance(total, int) and total > sum(actual):  # hidden reasoning tokens
+                return actual[0], total - actual[0]
+            return actual
+    return reserved[0] // BYTES_PER_TOKEN, len(content.encode()) // BYTES_PER_TOKEN
+
+
 def _answer(reply):
     try:
         return reply["choices"][0]["message"]["content"] or ""
@@ -329,8 +343,8 @@ def _run_chain(conn, store, job_id, schema, messages, max_output, key, keep, jso
             ):
                 raise LLMError("Job LLM budget exhausted", "job_budget")
             try:
-                # English text has about 4 bytes per token; 3 leaves a margin.
-                slot = _reserve(conn, provider, sum(reserved), prompt_tokens // 3 + max_output)
+                likely = prompt_tokens // BYTES_PER_TOKEN + max_output
+                slot = _reserve(conn, provider, sum(reserved), likely)
             except _DailyLimit:
                 status = "daily"
             except _TooEarly as exc:
@@ -355,9 +369,9 @@ def _run_chain(conn, store, job_id, schema, messages, max_output, key, keep, jso
                     status = exc.status
                     if status != 429:
                         keep_requests, keep_tokens = keep
-                    if status in (402, 429):
-                        refund = -1 if status == 429 else 0
-                        _settle(conn, store, job_id, provider, slot, reserved, (0, 0), refund)
+                    # No answer means no known usage: a timeout must not starve later variants.
+                    refund = -1 if status == 429 else 0
+                    _settle(conn, store, job_id, provider, slot, reserved, (0, 0), refund)
                     if status != 429:
                         log({0: "connection failed"}.get(status, str(status)))
                     else:
@@ -371,15 +385,9 @@ def _run_chain(conn, store, job_id, schema, messages, max_output, key, keep, jso
                         log("429, no retry")
                 else:
                     keep_requests, keep_tokens = keep
-                    usage = reply.get("usage")
-                    if isinstance(usage, dict):
-                        actual = usage.get("prompt_tokens"), usage.get("completion_tokens")
-                        if all(isinstance(n, int) and n >= 0 for n in actual):
-                            total = usage.get("total_tokens")
-                            if isinstance(total, int) and total > sum(actual):
-                                actual = actual[0], total - actual[0]
-                            _settle(conn, store, job_id, provider, slot, reserved, actual)
                     content = _answer(reply)
+                    actual = _real_usage(reply, reserved, content)
+                    _settle(conn, store, job_id, provider, slot, reserved, actual)
                     try:
                         value = schema.model_validate_json(content, strict=True)
                     except ValidationError as exc:

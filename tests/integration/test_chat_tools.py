@@ -13,10 +13,10 @@ from alembic import command
 from alembic.config import Config
 from psycopg.types.json import Jsonb
 
+from agents import chat_agent
 from agents.chat_agent import (
     AI_BUSY,
     BUDGET_USED,
-    DAILY_LIMIT,
     FAILED,
     MAX_ABSTRACT,
     MAX_CLAIMS,
@@ -208,7 +208,7 @@ def test_answer_through_the_real_client(db, mine, monkeypatch, content, kind):
     (429, 0, None, AI_BUSY, 0),  # a 429 does not use the job's budget
     (0, 0, None, FAILED, 1),  # no connection or a timeout
     (None, 15, None, BUDGET_USED, 0),
-    (None, 0, 1, DAILY_LIMIT, 0),
+    (None, 0, 1, "daily limit", 0),
 ])
 def test_provider_failure_through_the_real_client(
     db, mine, monkeypatch, status, used_before, daily_tokens, message, requests
@@ -226,6 +226,7 @@ def test_provider_failure_through_the_real_client(
     monkeypatch.setattr(client, "_providers", lambda: iter([provider]))
     monkeypatch.setattr(client, "_post", post)
     monkeypatch.setattr(client, "sleep", lambda _seconds: None)
+    monkeypatch.setattr(chat_agent, "daily_limit_message", lambda: "daily limit")
 
     async def collect():
         stream = stream_answer(JobStore(URL), mine.tools, "Tell me about BRCA1")

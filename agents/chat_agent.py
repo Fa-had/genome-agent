@@ -11,6 +11,7 @@ import traceback
 import uuid
 from collections.abc import AsyncIterator
 from contextlib import aclosing
+from datetime import UTC, datetime
 from itertools import zip_longest
 from typing import Annotated, Literal, NamedTuple
 
@@ -186,13 +187,20 @@ NO_DATA = "I could not find a verified answer in this job's data."
 FAILED = "The AI could not give a valid answer. Please try again later."
 NOT_FINISHED = "The analysis of this job is not finished, so there is nothing to answer from yet."
 BUDGET_USED = "The AI limit for this job is used up."
-DAILY_LIMIT = (
-    "Today's free AI limit is used up. "
-    "Please try again tomorrow (after 6:00 AM Bangladesh time)."  # 00:00 UTC
-)
 AI_BUSY = "The AI is busy right now. Please try again in a minute."
-_LIMITS = {"ai_daily_limit": DAILY_LIMIT, "ai_busy": AI_BUSY, "job_budget": BUDGET_USED}
+_LIMITS = {"ai_busy": AI_BUSY, "job_budget": BUDGET_USED}
 PARTIAL = "The AI stopped before the answer was complete. The sentences shown are verified."
+
+
+def daily_limit_message(now: datetime | None = None) -> str:
+    """The limit resets at 00:00 UTC, which is 6:00 AM in Bangladesh (UTC+6)."""
+    # From 18:00 UTC it is already after midnight there, so the reset is not "tomorrow".
+    day = "" if (now or datetime.now(UTC)).astimezone(UTC).hour >= 18 else "tomorrow "
+    return (
+        "Today's free AI limit is used up. "
+        f"Please try again {day}after 6:00 AM Bangladesh time."
+    )
+
 
 _PERSON = r"(?:i|we|he|she|they|my\s+\w+|(?:the|this|a)\s+(?:patient|person|child|baby))"
 _MEDICAL = re.compile(
@@ -606,7 +614,7 @@ async def stream_answer(store, tools: ChatTools, question: str) -> AsyncIterator
     except client.LLMError as exc:
         log.warning("job %s chat failed: %s", tools.job_id, exc)
         reason = exc.reason or "failed"
-        error = _LIMITS.get(reason, FAILED)
+        error = daily_limit_message() if reason == "ai_daily_limit" else _LIMITS.get(reason, FAILED)
     except Exception as exc:  # noqa: BLE001 - the stream must end with "done", not crash
         # The exception text may hold unverified AI text, so only its type and place are logged.
         place = "".join(traceback.format_tb(exc.__traceback__))

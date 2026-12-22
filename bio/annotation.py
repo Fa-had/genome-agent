@@ -3,6 +3,7 @@
 import logging
 import math
 from itertools import batched
+from urllib.error import URLError
 from uuid import UUID
 
 from psycopg.types.json import Jsonb
@@ -12,6 +13,7 @@ from tools import myvariant, vep
 from worker.http_cache import cached_call
 
 log = logging.getLogger(__name__)
+MAX_VEP_TIMEOUTS = 3  # per job; each one costs 30 s, see tools/_annotation_http.py
 
 SELECT_VARIANTS = """
 SELECT v.id, v.chrom, v.pos, v.ref, v.alt, c.variation_id, c.clnsig, c.review_status,
@@ -89,10 +91,14 @@ def _vep(hit, alt):
     }
 
 
-def _fetch(store, provider, ids, build):
+def _fetch(store, provider, ids, build, timeouts=None):
+    """The provider's records, {} after an error. A timeout is added to the list `timeouts`."""
     try:
         return cached_call(store, provider, ids, build)
     except (OSError, ValueError) as exc:
+        cause = exc.reason if isinstance(exc, URLError) else exc
+        if timeouts is not None and isinstance(cause, TimeoutError):
+            timeouts.append(provider)
         # HTTP exceptions can contain variant identifiers. Keep logs provider-level.
         log.warning("%s annotation request failed (%s)", provider.__name__, type(exc).__name__)
         return {}
@@ -102,7 +108,9 @@ def _has_gene_and_consequence(values):
     return bool(values.get("gene") and values.get("consequence"))
 
 
-def _annotate_batch(store, rows, build):
+def _annotate_batch(store, rows, build, timeouts, skipped):
+    """Yield one annotation per row. VEP is not asked any more after MAX_VEP_TIMEOUTS timeouts;
+    the variants that it was not asked about are added to `skipped`."""
     my_ids = {
         row["id"]: myvariant_id(row["chrom"], row["pos"], row["ref"], row["alt"]) for row in rows
     }
@@ -116,7 +124,10 @@ def _annotate_batch(store, rows, build):
             fallback_ids[ident] = f"{row['chrom']} {row['pos']} . {row['ref']} {row['alt']} . . ."
     fallback = {}
     for batch in batched(fallback_ids.values(), vep.BATCH_SIZE):
-        fallback.update(_fetch(store, vep, list(batch), build))
+        if len(timeouts) >= MAX_VEP_TIMEOUTS:
+            skipped += batch
+            continue
+        fallback.update(_fetch(store, vep, list(batch), build, timeouts))
 
     for row in rows:
         ident = row["id"]
@@ -158,11 +169,18 @@ def annotate_job(
         rows = conn.execute(SELECT_VARIANTS, (build, job_id)).fetchall()
     # UCSC's legacy hg19 mitochondrial reference has different coordinates from rCRS.
     eligible = (row for row in rows if not legacy_mitochondria or row["chrom"] != "MT")
+    timeouts, skipped = [], []
     results = [
         result
         for batch in batched(eligible, myvariant.BATCH_SIZE)
-        for result in _annotate_batch(store, batch, build)
+        for result in _annotate_batch(store, batch, build, timeouts, skipped)
     ]
+    if skipped:
+        store.add_event(
+            job_id, "annotate",
+            f"VEP did not answer in time ({len(timeouts)} timeouts), so {len(skipped)} variants "
+            "were not looked up there. They keep the data from the other sources.", "warning",
+        )
     if results:
         with store.connect() as conn, conn.transaction(), conn.cursor() as cursor:
             cursor.executemany(UPSERT, results)

@@ -32,8 +32,8 @@ from worker.store import JobStore
 
 log = logging.getLogger("pipeline")
 
-# Pause after each step so progress is visible in demos. Use 0 in tests and production.
-STUB_DELAY = float(os.environ.get("PIPELINE_STUB_DELAY", "1.0"))
+# Seconds to pause after each step. Set it only to make the progress visible in a demo.
+STUB_DELAY = float(os.environ.get("PIPELINE_STUB_DELAY") or 0)
 DEFAULT_SHORTLIST_SIZE = 10  # when the job has no shortlist_size param
 
 EXPLAIN_TOP = 10  # one LLM request each, which leaves 5 of the 15 per job for retries
