@@ -7,7 +7,7 @@ import pytest
 from alembic import command
 from alembic.config import Config
 
-from evaluation.pipeline_benchmark import load_job, render, score_job
+from evaluation.pipeline_benchmark import caveats, load_job, render, score_job
 
 URL = os.environ.get("TEST_DATABASE_URL")
 pytestmark = pytest.mark.skipif(not URL, reason="TEST_DATABASE_URL not set")
@@ -60,7 +60,44 @@ def fake(monkeypatch):
                 "SELECT job_id, id, 's', %s, %s FROM variants WHERE job_id = %s AND rank = 1",
                 (verified, reason, job),
             )
+        conn.execute(
+            "INSERT INTO job_events (job_id, step, message, created_at) VALUES "
+            "(%(j)s, 'explain', 'Stopped explaining at 1:1:A:G: x', now() + interval '40 s')",
+            {"j": job},
+        )
+        add_other_job(conn, user)
         yield conn, job
+
+
+def add_other_job(conn, user):
+    """A second job with everything in it: nothing of it may be counted for the first one."""
+    other = conn.execute(
+        "INSERT INTO jobs (user_id, filename, file_path, state) VALUES (%s, 'o', 'o', 'done') "
+        "RETURNING id",
+        (user,),
+    ).fetchone()[0]
+    variant = conn.execute(
+        "INSERT INTO variants (job_id, chrom, pos, ref, alt, rank, shortlisted) "
+        "VALUES (%s, '2', 5, 'A', 'G', 1, true) RETURNING id",
+        (other,),
+    ).fetchone()[0]
+    paper = conn.execute(
+        "INSERT INTO papers (pmid, title) VALUES ('2', 't') RETURNING id"
+    ).fetchone()[0]
+    conn.execute(
+        "INSERT INTO variant_papers (variant_id, paper_id) VALUES (%s, %s)", (variant, paper)
+    )
+    conn.execute("INSERT INTO annotations (variant_id, cadd) VALUES (%s, 30)", (variant,))
+    conn.execute(
+        "INSERT INTO claims (job_id, variant_id, sentence, verified, reject_reason) VALUES "
+        "(%(j)s, %(v)s, 's', true, NULL), (%(j)s, %(v)s, 's', false, 'x')",
+        {"j": other, "v": variant},
+    )
+    conn.execute(
+        "INSERT INTO job_events (job_id, step, message, created_at) "
+        "VALUES (%s, 'annotate', 'a', now() + interval '1 hour')",
+        (other,),
+    )
 
 
 def test_metrics_and_counts_of_a_fake_job(fake):
@@ -68,7 +105,7 @@ def test_metrics_and_counts_of_a_fake_job(fake):
     scores = score_job(rows, TRUTH)
     # Top 20 holds 100 and 200, top 30 also 2300; 2500 failed QC and stays missed.
     assert scores == {"recall@20": 0.5, "recall@30": 0.75, "precision@20": 0.1}
-    text = render("fake", job, {"clinvar_on": scores, "full pipeline job": scores}, 7)
+    text = render("fake", job, {"clinvar_on": scores, "full pipeline job": scores}, caveats(job, 4, (2, 3, 1), 7))
     for line in (
         "| time | 42 s |",
         "| QC passed | 24 of 25 |",
@@ -79,11 +116,21 @@ def test_metrics_and_counts_of_a_fake_job(fake):
         "| AI tokens in / out | 700 / 90 |",
         "Research use only",
         "| full pipeline job | 0.500 | 0.750 | 0.100 |",
-        "had it for 1 of 25 variants, and the E-01 rows (also `cadd_only`) for only 7",
+        "recall@20 can be at most 1.00, because there are 4 pathogenic",
+        "At rank 20, 2 of 3 variants with an equal score made the cut (1 of the 3 are pathogenic)",
+        "CADD is incomplete: 1 of 25 variants in the pipeline job, 7 in the E-01 rows",
         "Annotation took 30 of 42 s",
-        "claims for 1 of 2 shortlisted variants",
+        "- 1 of 2 shortlisted variants have accepted claims, after 3 AI requests. The AI step stopped",
     ):
         assert line in text
+    assert "VEP" not in text  # the log note belongs to one real job
+
+
+def test_notes_that_do_not_apply_are_left_out(fake):
+    job = {**load_job(*fake)[0], "cadd": 25, "ai_stopped": False}
+    text = render("fake", job, {}, caveats(job, 30, None, 25))
+    assert "at most 0.67" in text
+    assert "CADD" not in text and "At rank 20" not in text and "stopped" not in text
 
 
 def test_unfinished_job_is_an_error(fake):
