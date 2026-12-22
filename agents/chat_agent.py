@@ -37,6 +37,7 @@ MAX_CLAIM_BYTES = 600
 MAX_PROMPT_VARIANTS = 3
 MAX_QUESTION = 500
 MAX_OUTPUT_TOKENS = 1_024
+MAX_WAIT = 20  # seconds one AI call may wait for a provider; then the user reads "AI is busy"
 MAX_ANSWERS = 2  # the first answer and one retry
 
 # Every query starts from the job AND its owner, so another user's job simply has no rows.
@@ -545,6 +546,7 @@ async def _run(
             answer = await client.complete_json(
                 store, tools.job_id, ChatAnswer,
                 system=SYSTEM_PROMPT, prompt=prompt + feedback, max_output_tokens=MAX_OUTPUT_TOKENS,
+                max_wait=MAX_WAIT,
             )
         finally:
             counts.ai_requests = await asyncio.to_thread(tools.ai_requests) - used_before

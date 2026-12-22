@@ -2,6 +2,7 @@ import asyncio
 import json
 import os
 import re
+from datetime import datetime
 from unittest.mock import MagicMock, call
 from uuid import uuid4
 
@@ -477,7 +478,7 @@ def ten_variants(papers_job, monkeypatch):
                 {"sentence": f"The {gene} change is Pathogenic.", "source_ids": [source]}
             ]})
         return {"choices": [{"message": {"content": reply}}],
-                "usage": {"prompt_tokens": 5, "completion_tokens": 2}}
+                "usage": {"prompt_tokens": 1_500, "completion_tokens": 1_000}}
 
     name = f"fixture-{uuid4().hex}"
     provider = llm_client.Provider(_env_file=None, name=name, model=name, tpm=1_000_000)
@@ -531,6 +532,44 @@ def test_ten_variants_all_get_a_first_try_within_15_requests(
     assert set(asked[12:]) <= {"GENEA", "GENEB", "GENED", "GENEF"}
     assert used_requests(context) == requests
     assert f" for {explained} of 10 variants" in message
+
+
+def test_a_second_run_makes_no_new_request(ten_variants):
+    state, context, _, script, asked = ten_variants
+    wrong = {"sentence": "Made up.", "source_ids": ["PMID:999"]}
+    right = {"sentence": "The GENEA change is Pathogenic.", "source_ids": ["VCV:000000001"]}
+    # The correction is empty: the AI could not correct the claim.
+    script["GENEA"] = [json.dumps({"claims": [right, wrong]}), json.dumps({"claims": []})]
+    first = run_step("explain", state, context)
+    assert len(asked) == 11
+    assert run_step("explain", state, context) == first
+    assert len(asked) == 11
+
+
+def test_ten_variants_stay_inside_the_default_tokens_per_minute(ten_variants, monkeypatch):
+    state, context, *_ = ten_variants
+    [provider] = llm_client._providers()
+    provider.tpm = llm_client.Provider(_env_file=None).tpm
+    monkeypatch.setattr(llm_client, "_providers", lambda: iter([provider]))
+    waits, sent = [], []
+    post = llm_client._post
+
+    class Clock:
+        @staticmethod
+        def now(tz):
+            return datetime.fromtimestamp(1_800_000_000 + sum(waits), tz)
+
+    def timed_post(*args):
+        sent.append(sum(waits))
+        return post(*args)
+
+    monkeypatch.setattr(llm_client, "datetime", Clock)
+    monkeypatch.setattr(llm_client, "sleep", waits.append)
+    monkeypatch.setattr(llm_client, "_post", timed_post)
+    assert " for 10 of 10 variants" in run_step("explain", state, context)
+    # Every answer uses 2,500 tokens, so at most three fit into any minute of 8,000.
+    assert all(sum(at <= other < at + 60 for other in sent) <= 3 for at in sent)
+    assert sum(waits) == 180  # these prompts are short; full abstracts take longer
 
 
 def test_a_429_on_the_second_variant_does_not_stop_the_third(ten_variants):

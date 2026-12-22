@@ -132,6 +132,8 @@ async def explain_variant(
         keep_requests=keep_requests,
         keep_tokens=keep_tokens,
         json_retries=json_retries,
+        # In a retry an empty answer means "none can be corrected", so a second run need not ask.
+        cache_empty=bool(feedback),
     )
     # The LLM must not choose these fields: only the verifier may mark a claim as verified.
     ours = {"variant_key": _variant_key(variant), "verified": False, "reject_reason": None}

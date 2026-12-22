@@ -255,6 +255,24 @@ def test_the_last_provider_left_waits_and_never_falls_back_to_itself(llm_job, mo
     ]
 
 
+def test_max_wait_limits_all_waits_of_one_call(llm_job, monkeypatch, clock):
+    store, job, providers, _ = llm_job
+    providers[0].tpm = 1_000
+    with store.connect() as conn:
+        client._reserve(conn, providers[0], 1, 900)
+
+    def post(*_args):
+        raise client._HTTPFailure(429)
+
+    monkeypatch.setattr(client, "_post", post)
+    with pytest.raises(client.LLMError) as failure:
+        asyncio.run(client.complete_json(
+            store, job, Answer, system="Count", prompt=f"Chat {job}", max_wait=20,
+        ))
+    assert failure.value.reason == "ai_busy"
+    assert clock == [4, 8]  # not 60 s for our own limit, and not the 16 s after the third 429
+
+
 @pytest.mark.parametrize("wait, waits", [(60, [60]), (61, [])])
 def test_only_a_wait_over_the_setting_switches(llm_job, monkeypatch, clock, wait, waits):
     store, job, providers, _ = llm_job

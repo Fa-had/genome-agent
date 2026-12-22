@@ -8,6 +8,7 @@ and waits at most MAX_RATE_LIMIT_WAIT seconds for them. After that a 429 means t
 import asyncio
 import hashlib
 import json
+import math
 from datetime import UTC, datetime
 from http.client import HTTPException
 from time import monotonic, sleep
@@ -307,7 +308,9 @@ def _is_empty(value):
     return all(field == [] for field in value.model_dump().values())
 
 
-def _complete(store, job_id, schema, system, prompt, max_output, keep, json_retries):
+def _complete(
+    store, job_id, schema, system, prompt, max_output, keep, json_retries, cache_empty, max_wait
+):
     instruction = f"{system}\nReturn JSON matching this schema:\n"
     instruction += json.dumps(schema.model_json_schema(), sort_keys=True)
     messages = [{"role": "system", "content": instruction}, {"role": "user", "content": prompt}]
@@ -323,18 +326,21 @@ def _complete(store, job_id, schema, system, prompt, max_output, keep, json_retr
                 value = schema.model_validate_json(entry.get("content") or "", strict=True)
             except ValidationError:
                 value = None
-            if value is not None and not _is_empty(value):
+            if value is not None and (cache_empty or not _is_empty(value)):
                 model = entry.get("model")
                 named = isinstance(model, str) and model
                 store.add_event(job_id, None, CACHED_EVENT + (model if named else NOT_RECORDED))
                 return value
         _lock(conn, f"llm:job:{job_id}")
         return _run_chain(
-            conn, store, job_id, schema, messages, max_output, key, keep, json_retries
+            conn, store, job_id, schema, messages, max_output, key, keep, json_retries, cache_empty,
+            max_wait,
         )
 
 
-def _run_chain(conn, store, job_id, schema, messages, max_output, key, keep, json_retries):
+def _run_chain(
+    conn, store, job_id, schema, messages, max_output, key, keep, json_retries, cache_empty, max_wait
+):
     """Ask the providers in order until one gives a valid answer.
 
     A provider that would make us wait longer than `switch_after_seconds` goes to the end of the queue. We
@@ -354,7 +360,8 @@ def _run_chain(conn, store, job_id, schema, messages, max_output, key, keep, jso
         _write(conn, failed_key, failed)
 
     keep_requests = keep_tokens = 0  # the first request may use the budget, see complete_json
-    invalid = 0
+    invalid = waited = 0
+    switch_after = min(budget.switch_after_seconds, max_wait)
     failures, reasons = [], set()
     for position, (provider, may_switch) in enumerate(queue):
         model = f"{provider.name} ({provider.model})"
@@ -387,12 +394,13 @@ def _run_chain(conn, store, job_id, schema, messages, max_output, key, keep, jso
                 status = "daily"
                 fall_back("daily limit")
             except _TooEarly as exc:
-                if may_switch and exc.seconds > budget.switch_after_seconds:
+                if may_switch and exc.seconds > switch_after:
                     queue.append((provider, False))
                     fall_back(f"it would wait {exc.seconds:.0f} s")
                     break
                 paced += exc.seconds
-                if paced <= MAX_PACING_WAIT:
+                if paced <= MAX_PACING_WAIT and waited + exc.seconds <= max_wait:
+                    waited += exc.seconds
                     sleep(exc.seconds)
                     continue
                 status = "paced"
@@ -422,12 +430,17 @@ def _run_chain(conn, store, job_id, schema, messages, max_output, key, keep, jso
                         delay = next(delays, None)
                         if delay is not None and exc.retry_after is not None:
                             delay = exc.retry_after
-                        if may_switch and delay is not None and delay > budget.switch_after_seconds:
+                        if may_switch and delay is not None and delay > switch_after:
                             log("429")
                             queue.append((provider, False))
                             fall_back(f"it would wait {delay:.0f} s")
                             break
-                        if delay is not None and _allow_retry(conn, job_id, delay):
+                        if (
+                            delay is not None
+                            and waited + delay <= max_wait
+                            and _allow_retry(conn, job_id, delay)
+                        ):
+                            waited += delay
                             log(f"429, retry in {delay:g} s")
                             sleep(delay)
                             continue
@@ -455,7 +468,7 @@ def _run_chain(conn, store, job_id, schema, messages, max_output, key, keep, jso
                             )
                         continue
                     log("success", "info")
-                    if not _is_empty(value):
+                    if cache_empty or not _is_empty(value):
                         _write(conn, key, {"content": content, "model": model})
                     # The report's Methods names only providers that gave a valid answer.
                     store.add_event(job_id, None, ANSWER_EVENT + model)
@@ -486,18 +499,20 @@ def _run_chain(conn, store, job_id, schema, messages, max_output, key, keep, jso
 
 async def complete_json(
     store, job_id, schema, *, system, prompt, max_output_tokens=512, keep_requests=0, keep_tokens=0,
-    json_retries=2,
+    json_retries=2, cache_empty=False, max_wait=math.inf,
 ):
     """Return a Pydantic model validated against the supplied schema.
 
     `keep_requests` and `keep_tokens` are the part of the job budget that this call must leave
     unused after its first request, so that its retries cannot starve the calls that follow.
-    `json_retries` is how often it may ask again after invalid JSON. Empty answers are not cached.
+    `json_retries` is how often it may ask again after invalid JSON. Empty answers are
+    cached only with `cache_empty`, for a prompt to which "nothing" is a complete answer.
+    `max_wait` is how many seconds the call may wait in total, for a caller with a user behind it.
     """
     if max_output_tokens < 1:
         raise ValueError("max_output_tokens must be positive")
     keep = keep_requests, keep_tokens
     return await asyncio.to_thread(
         _complete, store, job_id, schema, system, prompt, max_output_tokens, keep,
-        json_retries,
+        json_retries, cache_empty, max_wait,
     )
