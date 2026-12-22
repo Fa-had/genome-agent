@@ -1,14 +1,18 @@
-import { formatBytes } from "@/lib/format";
+import { formatBytes } from "../format.ts";
 
 export class ApiClientError extends Error {
-  constructor(
-    public status: number,
-    public code: string,
-    message: string,
-    public line?: number | null,
-    public reason?: string | null,
-  ) {
+  // Written out, because Node's test runner cannot read `public` in a constructor.
+  status: number;
+  code: string;
+  line?: number | null;
+  reason?: string | null;
+
+  constructor(status: number, code: string, message: string, line?: number | null, reason?: string | null) {
     super(message);
+    this.status = status;
+    this.code = code;
+    this.line = line;
+    this.reason = reason;
   }
 }
 

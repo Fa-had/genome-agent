@@ -82,7 +82,10 @@ def test_owner_streams_events_and_the_history_is_saved(user, job, db):
     assert [ids for _, ids in stored if ids] == [["PMID:1"]]
     # Rejected text is in no event, not in the history and not in the table.
     for text in (response.text, json.dumps(history), str(stored)):
-        assert "invented" not in text and "999" not in text and "reject" not in text
+        assert "invented" not in text and "reject" not in text
+    # Only the source fields: a random job ID may contain "999".
+    replies = [events[-1]["reply"], *(m["reply"] for m in items if m["reply"])]
+    assert {i for r in replies for s in r["sentences"] for i in s["source_ids"]} == {"PMID:1"}
 
 
 @pytest.mark.parametrize("error", [llm.LLMError("down"), RuntimeError("bug")])
