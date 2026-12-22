@@ -4,7 +4,7 @@ import Link from "next/link";
 
 import { ClinvarPill } from "@/components/job/clinvar-pill";
 import { useJob } from "@/components/job/job-context";
-import { DISCLAIMER } from "@/components/disclaimer";
+import { Disclaimer } from "@/components/disclaimer";
 import { BarList, ChromChart, Columns } from "@/components/charts/charts";
 import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
@@ -178,7 +178,7 @@ export default function SummaryPage() {
         ))}
       </div>
       <p className="m-0 mt-4 text-xs text-slate-600">
-        {DISCLAIMER} Score is a research priority score.
+        <Disclaimer /> Score is a research priority score.
       </p>
     </main>
   );

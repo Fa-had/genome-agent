@@ -3,6 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
+import { Disclaimer } from "@/components/disclaimer";
 import { ClinvarPill } from "@/components/job/clinvar-pill";
 import { useJob } from "@/components/job/job-context";
 import { SourceChip } from "@/components/job/source-chip";
@@ -107,7 +108,7 @@ function Drawer({ variantId, row }: { variantId: string; row?: Variant }) {
             {position(v)}{v.hgvs && ` · ${v.hgvs}`}
           </p>
           {v.clinvar_id && <SourceChip id={v.clinvar_id} />}
-          <p className="m-0 mt-2 text-xs font-semibold text-slate-600">Research use only</p>
+          <p className="m-0 mt-2 text-xs font-semibold text-slate-600"><Disclaimer short /></p>
         </div>
         <VariantClinvar v={v} />
       </div>

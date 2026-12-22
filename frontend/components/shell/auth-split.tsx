@@ -1,5 +1,6 @@
 import { Check } from "lucide-react";
 
+import { Disclaimer } from "@/components/disclaimer";
 import { LogoMark } from "@/components/shell/logo";
 
 /** Left teal panel + right form, shared by Log in and Register. */
@@ -13,7 +14,7 @@ export function AuthSplit({
   heading: React.ReactNode;
   points: { title?: string; text: string }[];
   numbered?: boolean;
-  footnote: string;
+  footnote?: string;
   children: React.ReactNode;
 }) {
   return (
@@ -55,7 +56,9 @@ export function AuthSplit({
             ))}
           </ul>
         </div>
-        <p className="m-0 text-xs text-teal-200">{footnote}</p>
+        <p className="m-0 text-xs text-teal-200">
+          <Disclaimer /> {footnote}
+        </p>
       </aside>
       <main className="flex items-center justify-center bg-white px-8 py-12">
         <div className="w-full max-w-[400px]">{children}</div>

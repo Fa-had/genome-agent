@@ -53,7 +53,6 @@ export default function RegisterPage() {
           text: "Every claim checked against its source",
         },
       ]}
-      footnote="Research use only. Not a medical diagnosis tool."
     >
       <h2 className="m-0 text-[28px] font-bold tracking-tight">
         Create your account
