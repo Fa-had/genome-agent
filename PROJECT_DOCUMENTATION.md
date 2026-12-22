@@ -267,6 +267,8 @@ Error codes: `FILE_TOO_LARGE`, `INVALID_VCF` (with the line number), `UNSUPPORTE
 
 Report download: `format=pdf` returns `application/pdf` (`<job-name>-report.pdf`), made from the same Markdown as `format=md`. Unfinished job or no report: 404 `NOT_FOUND` "The report is not ready yet". Unknown job: 404 `NOT_FOUND`. Another user's job: 403 `NOT_OWNER`.
 
+Chat: a question on an unfinished job (queued, running or failed) gives 404 `NOT_FOUND` "The analysis of this job is not finished yet".
+
 ### External services
 
 | Service                  | Used for                                                             | Watch out                                                                         |
