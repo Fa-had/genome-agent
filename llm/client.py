@@ -11,22 +11,22 @@ import json
 from datetime import UTC, datetime
 from http.client import HTTPException
 from time import monotonic, sleep
-from typing import Literal
+from typing import Any, Literal
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from psycopg.types.json import Jsonb
 from pydantic import Field, PositiveInt, SecretStr, ValidationError
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, SettingsConfigDict, SettingsError
 
 MAX_RATE_LIMIT_RETRIES = 10  # per job, over all calls and providers
 MAX_RATE_LIMIT_WAIT = 120  # seconds per job
 BACKOFF = (4, 8, 16, 32)  # after a 429 without Retry-After: 60 s, so a per-minute window has passed
 BYTES_PER_TOKEN = 3  # English text has about 4; 3 leaves a margin
 MAX_PACING_WAIT = 120  # seconds one call waits for our own limits per minute, for each provider
-SWITCH_AFTER = 10  # seconds; for a longer wait the next provider is asked first
-MAX_FAILURES = 2  # per job; a provider that failed this often (not 429) is only the last resort
+# Per job. A provider with this many errors, timeouts or cut-off answers is only the last resort.
+MAX_FAILURES = 2
 
 
 class LLMError(RuntimeError):
@@ -55,6 +55,9 @@ class Provider(BaseSettings):
     tpm: PositiveInt = 8_000  # tokens per minute; Groq's free limit for gpt-oss-20b
     daily_requests: PositiveInt | None = None
     daily_tokens: PositiveInt | None = None
+    # Extra JSON fields of the request that limit the model's reasoning. Reasoning uses up the output
+    # limit, and every provider has its own format for it, see .env.example.
+    reasoning: dict[str, Any] = {}
 
 
 class JobBudget(BaseSettings):
@@ -62,11 +65,15 @@ class JobBudget(BaseSettings):
     max_requests_per_job: int = Field(default=15, ge=1, le=15)
     max_tokens_per_job: PositiveInt = 60_000
     explain_output_tokens: PositiveInt = 1_500  # output limit of one explain answer
+    switch_after_seconds: PositiveInt = 60  # for a longer wait the next provider is asked first
 
 
 def _providers():
     for slot in (1, 2, 3):
-        provider = Provider(_env_prefix=f"LLM_{slot}_")
+        try:
+            provider = Provider(_env_prefix=f"LLM_{slot}_")
+        except (SettingsError, ValidationError):  # the details could hold the key
+            raise LLMError(f"The LLM_{slot}_* settings are invalid") from None
         if not all(
             part.strip()
             for part in (provider.base_url, provider.model, provider.api_key.get_secret_value())
@@ -114,6 +121,7 @@ def _post(provider, messages, max_output):
         provider.base_url.rstrip("/") + "/chat/completions",
         data=json.dumps(
             {
+                **provider.reasoning,
                 "model": provider.model,
                 "messages": messages,
                 "max_tokens": max_output,
@@ -277,6 +285,9 @@ def _answer(reply):
         return ""
 
 
+CUT_OFF = "cut off at the output limit"
+
+
 def _why_invalid(reply, content, error):
     """The reason for the log. Never the answer itself: it is unverified AI text."""
     try:
@@ -284,7 +295,7 @@ def _why_invalid(reply, content, error):
     except (KeyError, IndexError, TypeError):
         cut_off = False
     if cut_off:
-        return "cut off at the output limit"
+        return CUT_OFF
     if not content:
         return "empty answer"
     not_json = error.errors()[0]["type"] == "json_invalid"
@@ -326,7 +337,7 @@ def _complete(store, job_id, schema, system, prompt, max_output, keep, json_retr
 def _run_chain(conn, store, job_id, schema, messages, max_output, key, keep, json_retries):
     """Ask the providers in order until one gives a valid answer.
 
-    A provider that would make us wait longer than SWITCH_AFTER goes to the end of the queue. We
+    A provider that would make us wait longer than `switch_after_seconds` goes to the end of the queue. We
     only wait for it there, when no other provider has answered.
     """
     budget = JobBudget()
@@ -337,6 +348,11 @@ def _run_chain(conn, store, job_id, schema, messages, max_output, key, keep, jso
     # (provider, may switch): with nobody else to ask, waiting is the only choice.
     queue = [(p, len(healthy) > 1) for p in healthy]
     queue += [(p, False) for p in providers if p not in healthy]
+
+    def count_failure(name):
+        failed[name] = failed.get(name, 0) + 1
+        _write(conn, failed_key, failed)
+
     keep_requests = keep_tokens = 0  # the first request may use the budget, see complete_json
     invalid = 0
     failures, reasons = [], set()
@@ -371,7 +387,7 @@ def _run_chain(conn, store, job_id, schema, messages, max_output, key, keep, jso
                 status = "daily"
                 fall_back("daily limit")
             except _TooEarly as exc:
-                if may_switch and exc.seconds > SWITCH_AFTER:
+                if may_switch and exc.seconds > budget.switch_after_seconds:
                     queue.append((provider, False))
                     fall_back(f"it would wait {exc.seconds:.0f} s")
                     break
@@ -401,13 +417,12 @@ def _run_chain(conn, store, job_id, schema, messages, max_output, key, keep, jso
                     _settle(conn, store, job_id, provider, slot, reserved, (0, 0), refund)
                     if status != 429:
                         log({0: "connection failed"}.get(status, str(status)))
-                        failed[provider.name] = failed.get(provider.name, 0) + 1
-                        _write(conn, failed_key, failed)
+                        count_failure(provider.name)
                     else:
                         delay = next(delays, None)
                         if delay is not None and exc.retry_after is not None:
                             delay = exc.retry_after
-                        if may_switch and delay is not None and delay > SWITCH_AFTER:
+                        if may_switch and delay is not None and delay > budget.switch_after_seconds:
                             log("429")
                             queue.append((provider, False))
                             fall_back(f"it would wait {delay:.0f} s")
@@ -425,7 +440,10 @@ def _run_chain(conn, store, job_id, schema, messages, max_output, key, keep, jso
                     try:
                         value = schema.model_validate_json(content, strict=True)
                     except ValidationError as exc:
-                        log(f"invalid JSON, {_why_invalid(reply, content, exc)}")
+                        why = _why_invalid(reply, content, exc)
+                        log(f"invalid JSON, {why}")
+                        if why == CUT_OFF:
+                            count_failure(provider.name)
                         invalid += 1
                         if invalid > json_retries:
                             raise LLMError(

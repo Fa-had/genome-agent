@@ -8,7 +8,9 @@ Must have:
 
 - per-provider rate limiter (requests/min and tokens/min) and daily counters (requests and tokens, UTC day)
 - on 429 wait for `Retry-After`, or 4, 8, 16, 32 s without it, and automatic fallback to the next provider; clear handling of 402
-- if a provider would make us wait more than 10 s, the next one is asked first (logged as "fallback")
+- if a provider would make us wait more than 60 s (`LLM_SWITCH_AFTER_SECONDS`), the next one is asked first (logged as "fallback")
+- `LLM_n_REASONING`: extra JSON fields that limit reasoning, in the provider's own format
+- after 2 errors, timeouts or cut-off answers in a job, a provider is only the last resort
 - response cache by prompt hash (`api_cache`): a repeat run uses 0 new requests
 - JSON-schema validation, max 2 retries
 - per-job usage: llm_requests, tokens_in, tokens_out, provider (no dollar cost)

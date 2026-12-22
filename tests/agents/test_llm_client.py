@@ -201,8 +201,7 @@ def test_the_reason_covers_all_providers(
     with pytest.raises(client.LLMError) as failure:
         _complete(store, job)
     assert failure.value.reason == reason
-    # The wait of 16 s is too long while another provider is left, so both get a short round first.
-    assert waits[:4] == ([4, 8, 4, 8] if status == 429 else [])
+    assert waits[:4] == ([4, 8, 16, 32] if status == 429 else [])
 
 
 def _events(store, job):
@@ -214,7 +213,8 @@ def _events(store, job):
 
 @pytest.mark.parametrize("wait", ["tokens per minute", "retry-after", "daily limit"])
 def test_the_next_provider_answers_instead_of_a_long_wait(llm_job, monkeypatch, clock, wait):
-    store, job, providers, _ = llm_job
+    store, job, providers, budget = llm_job
+    budget.switch_after_seconds = 10
     first, second = providers
     first.tpm = 1_000
     if wait == "daily limit":
@@ -255,12 +255,14 @@ def test_the_last_provider_left_waits_and_never_falls_back_to_itself(llm_job, mo
     ]
 
 
-def test_a_short_wait_does_not_switch(llm_job, monkeypatch, clock):
+@pytest.mark.parametrize("wait, waits", [(60, [60]), (61, [])])
+def test_only_a_wait_over_the_setting_switches(llm_job, monkeypatch, clock, wait, waits):
     store, job, providers, _ = llm_job
-    replies = [client._HTTPFailure(429, 9), _reply()]
+    replies = [client._HTTPFailure(429, wait), _reply()]
+    asked = []
 
     def post(provider, *_args):
-        assert provider is providers[0]
+        asked.append(provider)
         reply = replies.pop(0)
         if isinstance(reply, Exception):
             raise reply
@@ -268,11 +270,66 @@ def test_a_short_wait_does_not_switch(llm_job, monkeypatch, clock):
 
     monkeypatch.setattr(client, "_post", post)
     assert _complete(store, job).count == 2
-    assert clock == [9]
+    assert clock == waits
+    assert asked == [providers[0], providers[0] if waits else providers[1]]
+
+
+def test_a_provider_with_two_cut_off_answers_becomes_the_last_resort(llm_job, monkeypatch):
+    store, job, providers, _ = llm_job
+    first, second = providers
+    cut_off = _reply("")
+    cut_off["choices"][0]["finish_reason"] = "length"
+    asked = []
+
+    def post(provider, *_args):
+        asked.append(provider)
+        return cut_off if provider is first else _reply()
+
+    monkeypatch.setattr(client, "_post", post)
+    for number in range(2):
+        with pytest.raises(client.LLMError, match="invalid JSON"):
+            asyncio.run(client.complete_json(
+                store, job, Answer, system="Count", prompt=f"{number} {job}", json_retries=0,
+            ))
+    assert _complete(store, job).count == 2
+    assert asked == [first, first, second]
+
+
+@pytest.mark.parametrize("setting", [
+    '{"reasoning_effort":"low","include_reasoning":false}',  # Groq
+    '{"reasoning":{"enabled":false}}',  # OpenRouter
+    "",
+])
+def test_each_provider_gets_its_own_reasoning_fields(tmp_path, monkeypatch, setting):
+    monkeypatch.chdir(tmp_path)
+    for name in list(os.environ):
+        if name.startswith("LLM_"):
+            monkeypatch.delenv(name)
+    for name, value in {
+        "BASE_URL": "https://first.example/v1", "API_KEY": "fixture-key", "MODEL": "m",
+        "REASONING": setting,
+    }.items():
+        monkeypatch.setenv(f"LLM_1_{name}", value)
+    sent = []
+
+    class Opener:
+        def open(self, request, timeout):
+            sent.append(json.loads(request.data))
+            return BytesIO(b"{}")
+
+    monkeypatch.setattr(client, "build_opener", lambda *_: Opener())
+    [provider] = client._providers()
+    client._post(provider, [], 7)
+    assert sent == [{**json.loads(setting or "{}"), "model": "m", "messages": [], "max_tokens": 7}]
+    monkeypatch.setenv("LLM_1_REASONING", "low")  # not JSON
+    with pytest.raises(client.LLMError, match=r"The LLM_1_\* settings are invalid") as failure:
+        list(client._providers())
+    assert "fixture-key" not in str(failure.value)
 
 
 def test_we_wait_for_the_first_provider_if_the_next_one_fails(llm_job, monkeypatch, clock):
-    store, job, providers, _ = llm_job
+    store, job, providers, budget = llm_job
+    budget.switch_after_seconds = 10
     first, second = providers
     first.tpm = 1_000
     asked = []
