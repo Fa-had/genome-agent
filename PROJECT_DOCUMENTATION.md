@@ -217,7 +217,7 @@ There is no paid API. One OpenAI-compatible client in `llm/` tries free provider
 - **Budget per job:** at most about 15 LLM requests and a token cap. Explain only the top 10 shortlisted variants.
 - **Cache:** answers are cached by prompt hash in `api_cache`, so a repeat run costs no requests. Empty answers are not cached, so those variants are asked again.
 - **Format:** ask for JSON, validate it with a schema, retry at most twice.
-- **On a 429:** wait as long as `Retry-After` says (without it 4, 8, 16, 32 seconds), then use the next provider. A 429 does not count toward the 15 requests, but one job gets at most 10 such retries and 120 seconds of waiting.
+- **On a 429:** wait as long as `Retry-After` says (without it 4, 8, 16, 32 seconds), then use the next provider. A 429 does not count toward the 15 requests, but one job gets at most 10 such retries and 120 seconds of waiting. If any wait would be longer than 10 seconds, the next provider is asked first.
 - **Pacing:** the client stays under each provider's requests and tokens per minute (`LLM_n_RPM`, `LLM_n_TPM`).
 - **Order:** every shortlisted variant (top 10) gets its first try before any JSON retry or correction. These use only the requests that are left. An error on one variant does not stop the others.
 - **Small context:** keep evidence short, with the top 3 to 5 abstracts per variant.

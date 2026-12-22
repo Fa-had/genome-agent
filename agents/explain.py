@@ -12,7 +12,6 @@ MAX_PAPERS = 5
 # 10 kB (about 2,500 tokens), so ten variants fit in the default 60,000-token job budget.
 MAX_FIELD = 300
 MAX_ABSTRACT = 1_600
-MAX_OUTPUT_TOKENS = 1_024
 MAX_REJECTED = 5  # rejected sentences repeated in a retry prompt
 
 SYSTEM_PROMPT = """\
@@ -129,7 +128,7 @@ async def explain_variant(
         prompt="Explain this variant.\n"
         + build_evidence(variant, annotation, clinvar_record, papers)
         + (_feedback_block(feedback) if feedback else ""),
-        max_output_tokens=MAX_OUTPUT_TOKENS,
+        max_output_tokens=client.JobBudget().explain_output_tokens,
         keep_requests=keep_requests,
         keep_tokens=keep_tokens,
         json_retries=json_retries,

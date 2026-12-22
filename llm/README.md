@@ -8,6 +8,7 @@ Must have:
 
 - per-provider rate limiter (requests/min and tokens/min) and daily counters (requests and tokens, UTC day)
 - on 429 wait for `Retry-After`, or 4, 8, 16, 32 s without it, and automatic fallback to the next provider; clear handling of 402
+- if a provider would make us wait more than 10 s, the next one is asked first (logged as "fallback")
 - response cache by prompt hash (`api_cache`): a repeat run uses 0 new requests
 - JSON-schema validation, max 2 retries
 - per-job usage: llm_requests, tokens_in, tokens_out, provider (no dollar cost)

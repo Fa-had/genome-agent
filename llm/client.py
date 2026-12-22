@@ -25,6 +25,8 @@ MAX_RATE_LIMIT_WAIT = 120  # seconds per job
 BACKOFF = (4, 8, 16, 32)  # after a 429 without Retry-After: 60 s, so a per-minute window has passed
 BYTES_PER_TOKEN = 3  # English text has about 4; 3 leaves a margin
 MAX_PACING_WAIT = 120  # seconds one call waits for our own limits per minute, for each provider
+SWITCH_AFTER = 10  # seconds; for a longer wait the next provider is asked first
+MAX_FAILURES = 2  # per job; a provider that failed this often (not 429) is only the last resort
 
 
 class LLMError(RuntimeError):
@@ -59,6 +61,7 @@ class JobBudget(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_prefix="LLM_", extra="ignore")
     max_requests_per_job: int = Field(default=15, ge=1, le=15)
     max_tokens_per_job: PositiveInt = 60_000
+    explain_output_tokens: PositiveInt = 1_500  # output limit of one explain answer
 
 
 def _providers():
@@ -321,13 +324,31 @@ def _complete(store, job_id, schema, system, prompt, max_output, keep, json_retr
 
 
 def _run_chain(conn, store, job_id, schema, messages, max_output, key, keep, json_retries):
+    """Ask the providers in order until one gives a valid answer.
+
+    A provider that would make us wait longer than SWITCH_AFTER goes to the end of the queue. We
+    only wait for it there, when no other provider has answered.
+    """
     budget = JobBudget()
+    failed_key = f"llm:job:{job_id}:failed"
+    failed = _read(conn, failed_key) or {}
+    providers = list(_providers())
+    healthy = [p for p in providers if failed.get(p.name, 0) < MAX_FAILURES]
+    # (provider, may switch): with nobody else to ask, waiting is the only choice.
+    queue = [(p, len(healthy) > 1) for p in healthy]
+    queue += [(p, False) for p in providers if p not in healthy]
     keep_requests = keep_tokens = 0  # the first request may use the budget, see complete_json
     invalid = 0
     failures, reasons = [], set()
-    for provider in _providers():
+    for position, (provider, may_switch) in enumerate(queue):
         model = f"{provider.name} ({provider.model})"
         delays, paced = iter(BACKOFF), 0
+
+        def fall_back(why, *, model=model, position=position):
+            if position + 1 < len(queue):
+                message = f"LLM request to {model}: fallback to {queue[position + 1][0].name}, {why}"
+                store.add_event(job_id, None, message, "warning")
+
         while True:
             used = conn.execute(
                 "SELECT llm_requests, tokens_in + tokens_out AS tokens FROM jobs WHERE id = %s",
@@ -347,7 +368,12 @@ def _run_chain(conn, store, job_id, schema, messages, max_output, key, keep, jso
                 slot = _reserve(conn, provider, sum(reserved), likely)
             except _DailyLimit:
                 status = "daily"
+                fall_back("daily limit")
             except _TooEarly as exc:
+                if may_switch and exc.seconds > SWITCH_AFTER:
+                    queue.append((provider, False))
+                    fall_back(f"it would wait {exc.seconds:.0f} s")
+                    break
                 paced += exc.seconds
                 if paced <= MAX_PACING_WAIT:
                     sleep(exc.seconds)
@@ -374,10 +400,17 @@ def _run_chain(conn, store, job_id, schema, messages, max_output, key, keep, jso
                     _settle(conn, store, job_id, provider, slot, reserved, (0, 0), refund)
                     if status != 429:
                         log({0: "connection failed"}.get(status, str(status)))
+                        failed[provider.name] = failed.get(provider.name, 0) + 1
+                        _write(conn, failed_key, failed)
                     else:
                         delay = next(delays, None)
                         if delay is not None and exc.retry_after is not None:
                             delay = exc.retry_after
+                        if may_switch and delay is not None and delay > SWITCH_AFTER:
+                            log("429")
+                            queue.append((provider, False))
+                            fall_back(f"it would wait {delay:.0f} s")
+                            break
                         if delay is not None and _allow_retry(conn, job_id, delay):
                             log(f"429, retry in {delay:g} s")
                             sleep(delay)

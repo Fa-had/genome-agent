@@ -201,7 +201,83 @@ def test_the_reason_covers_all_providers(
     with pytest.raises(client.LLMError) as failure:
         _complete(store, job)
     assert failure.value.reason == reason
-    assert waits[:4] == ([4, 8, 16, 32] if status == 429 else [])
+    # The wait of 16 s is too long while another provider is left, so both get a short round first.
+    assert waits[:4] == ([4, 8, 4, 8] if status == 429 else [])
+
+
+def _events(store, job):
+    with store.connect() as conn:
+        return [row["message"] for row in conn.execute(
+            "SELECT message FROM job_events WHERE job_id = %s ORDER BY id", (job,)
+        ).fetchall()]
+
+
+@pytest.mark.parametrize("wait", ["tokens per minute", "retry-after", "daily limit"])
+def test_the_next_provider_answers_instead_of_a_long_wait(llm_job, monkeypatch, clock, wait):
+    store, job, providers, _ = llm_job
+    first, second = providers
+    first.tpm = 1_000
+    if wait == "daily limit":
+        first.daily_requests = 1
+    if wait != "retry-after":
+        with store.connect() as conn:
+            client._reserve(conn, first, 1, 900)
+    asked = []
+
+    def post(provider, *_args):
+        asked.append(provider)
+        if provider is first:
+            raise client._HTTPFailure(429, 45)
+        return _reply()
+
+    monkeypatch.setattr(client, "_post", post)
+    assert _complete(store, job).count == 2
+    assert clock == [] and asked[-1] is second and _requests(store, job) == 1
+    why = {"tokens per minute": "it would wait 60 s", "retry-after": "it would wait 45 s"}
+    assert (
+        f"LLM request to {first.name} ({first.model}): fallback to {second.name}, "
+        f"{why.get(wait, wait)}"
+    ) in _events(store, job)
+
+
+def test_a_short_wait_does_not_switch(llm_job, monkeypatch, clock):
+    store, job, providers, _ = llm_job
+    replies = [client._HTTPFailure(429, 9), _reply()]
+
+    def post(provider, *_args):
+        assert provider is providers[0]
+        reply = replies.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
+
+    monkeypatch.setattr(client, "_post", post)
+    assert _complete(store, job).count == 2
+    assert clock == [9]
+
+
+def test_we_wait_for_the_first_provider_if_the_next_one_fails(llm_job, monkeypatch, clock):
+    store, job, providers, _ = llm_job
+    first, second = providers
+    first.tpm = 1_000
+    asked = []
+
+    def post(provider, *_args):
+        asked.append(provider)
+        if provider is second:
+            raise client._HTTPFailure(401)
+        return _reply()
+
+    monkeypatch.setattr(client, "_post", post)
+    for number in range(4):
+        with store.connect() as conn:
+            client._write(conn, f"llm:provider:{first.name}:recent", [
+                [client.datetime.now(UTC).timestamp(), 900],
+            ])
+        assert _complete(store, job, number).count == 2
+    # After two failures the second provider is not tried any more: it only costs requests.
+    assert asked == [second, first, second, first, first, first]
+    assert len(clock) == 4 and _requests(store, job) == 6
 
 
 def test_a_cached_answer_names_the_model_that_wrote_it(llm_job, monkeypatch):
