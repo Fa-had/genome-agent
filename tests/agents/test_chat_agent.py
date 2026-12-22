@@ -406,19 +406,33 @@ def test_code_answers_use_the_same_events_without_the_ai(stream, question, kind,
 LLMError = chat_agent.client.LLMError
 
 
+@pytest.mark.parametrize("utc, day", [
+    ("17:59", "tomorrow "),  # 23:59 in Bangladesh
+    ("18:00", ""),  # midnight in Bangladesh: the reset is later the same day
+    ("23:59", ""),
+    ("00:00", "tomorrow "),  # 6:00 AM in Bangladesh: a new limit has just started
+])
+def test_daily_limit_message_says_tomorrow_only_when_it_is(utc, day):
+    now = chat_agent.datetime.fromisoformat(f"2026-12-22T{utc}+00:00")
+    assert chat_agent.daily_limit_message(now) == (
+        "Today's free AI limit is used up. "
+        f"Please try again {day}after 6:00 AM Bangladesh time."
+    )
+
+
 @pytest.mark.parametrize("failure, reason, message", [
     ("broken JSON", "failed", chat_agent.FAILED),
-    (LLMError("x", "ai_daily_limit"), "ai_daily_limit", (
-        "Today's free AI limit is used up. "
-        "Please try again tomorrow (after 6:00 AM Bangladesh time)."
-    )),
+    (LLMError("x", "ai_daily_limit"), "ai_daily_limit", "noon in Bangladesh"),
     (LLMError("x", "ai_busy"), "ai_busy",
      "The AI is busy right now. Please try again in a minute."),
     (LLMError("x", "job_budget"), "job_budget", chat_agent.BUDGET_USED),
     (TimeoutError(), "failed", chat_agent.FAILED),
     (RuntimeError("secret unverified text"), "failed", chat_agent.FAILED),
 ])
-def test_ai_failure_is_an_error_event_not_a_crash(stream, caplog, failure, reason, message):
+def test_ai_failure_is_an_error_event_not_a_crash(
+    stream, caplog, monkeypatch, failure, reason, message
+):
+    monkeypatch.setattr(chat_agent, "daily_limit_message", lambda: "noon in Bangladesh")
     events, _ = stream("Tell me about BRCA1", failure)
     assert steps(events) == ["searching", "writing", "error", "done"]
     assert json.loads(events[2][0].model_dump_json(exclude_none=True)) == {

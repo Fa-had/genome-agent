@@ -11,6 +11,7 @@ import traceback
 import uuid
 from collections.abc import AsyncIterator
 from contextlib import aclosing
+from datetime import UTC, datetime
 from itertools import zip_longest
 from typing import Annotated, Literal, NamedTuple
 
@@ -36,6 +37,7 @@ MAX_CLAIM_BYTES = 600
 MAX_PROMPT_VARIANTS = 3
 MAX_QUESTION = 500
 MAX_OUTPUT_TOKENS = 1_024
+MAX_WAIT = 20  # seconds one AI call may wait for a provider; then the user reads "AI is busy"
 MAX_ANSWERS = 2  # the first answer and one retry
 
 # Every query starts from the job AND its owner, so another user's job simply has no rows.
@@ -186,13 +188,20 @@ NO_DATA = "I could not find a verified answer in this job's data."
 FAILED = "The AI could not give a valid answer. Please try again later."
 NOT_FINISHED = "The analysis of this job is not finished, so there is nothing to answer from yet."
 BUDGET_USED = "The AI limit for this job is used up."
-DAILY_LIMIT = (
-    "Today's free AI limit is used up. "
-    "Please try again tomorrow (after 6:00 AM Bangladesh time)."  # 00:00 UTC
-)
 AI_BUSY = "The AI is busy right now. Please try again in a minute."
-_LIMITS = {"ai_daily_limit": DAILY_LIMIT, "ai_busy": AI_BUSY, "job_budget": BUDGET_USED}
+_LIMITS = {"ai_busy": AI_BUSY, "job_budget": BUDGET_USED}
 PARTIAL = "The AI stopped before the answer was complete. The sentences shown are verified."
+
+
+def daily_limit_message(now: datetime | None = None) -> str:
+    """The limit resets at 00:00 UTC, which is 6:00 AM in Bangladesh (UTC+6)."""
+    # From 18:00 UTC it is already after midnight there, so the reset is not "tomorrow".
+    day = "" if (now or datetime.now(UTC)).astimezone(UTC).hour >= 18 else "tomorrow "
+    return (
+        "Today's free AI limit is used up. "
+        f"Please try again {day}after 6:00 AM Bangladesh time."
+    )
+
 
 _PERSON = r"(?:i|we|he|she|they|my\s+\w+|(?:the|this|a)\s+(?:patient|person|child|baby))"
 _MEDICAL = re.compile(
@@ -265,7 +274,7 @@ class ChatReply(BaseModel):
 class ChatCounts(BaseModel):
     shown: int = 0  # "sentence" events sent
     dropped: int = 0  # sentences that failed the verifier and were not corrected
-    ai_requests: int = 0  # requests sent to AI providers, 0 if the answer came from the cache
+    ai_requests: int = 0  # requests AI providers accepted (no 429s), 0 for a cached answer
 
 
 class ChatEvent(BaseModel):
@@ -537,6 +546,7 @@ async def _run(
             answer = await client.complete_json(
                 store, tools.job_id, ChatAnswer,
                 system=SYSTEM_PROMPT, prompt=prompt + feedback, max_output_tokens=MAX_OUTPUT_TOKENS,
+                max_wait=MAX_WAIT,
             )
         finally:
             counts.ai_requests = await asyncio.to_thread(tools.ai_requests) - used_before
@@ -606,7 +616,7 @@ async def stream_answer(store, tools: ChatTools, question: str) -> AsyncIterator
     except client.LLMError as exc:
         log.warning("job %s chat failed: %s", tools.job_id, exc)
         reason = exc.reason or "failed"
-        error = _LIMITS.get(reason, FAILED)
+        error = daily_limit_message() if reason == "ai_daily_limit" else _LIMITS.get(reason, FAILED)
     except Exception as exc:  # noqa: BLE001 - the stream must end with "done", not crash
         # The exception text may hold unverified AI text, so only its type and place are logged.
         place = "".join(traceback.format_tb(exc.__traceback__))

@@ -2,6 +2,9 @@ import asyncio
 import json
 import os
 from datetime import UTC, datetime
+from email.message import Message
+from io import BytesIO
+from urllib.error import HTTPError, URLError
 from uuid import uuid4
 
 import pytest
@@ -90,7 +93,8 @@ def llm_job(monkeypatch):
     with store.connect() as conn:
         conn.execute("DELETE FROM users WHERE id = %s", (user,))
         conn.execute(
-            "DELETE FROM api_cache WHERE key LIKE %s", (f"llm:provider:fixture-{stamp}-%",)
+            "DELETE FROM api_cache WHERE key LIKE %s OR key LIKE %s",
+            (f"llm:provider:fixture-{stamp}-%", f"llm:job:{job}:%"),
         )
 
 
@@ -120,11 +124,11 @@ def test_rate_limit_fallback_cache_and_usage(llm_job, monkeypatch):
     monkeypatch.setattr(client, "sleep", waits.append)
     monkeypatch.setattr(client, "_post", post)
     assert _complete(store, job).count == _complete(store, job).count == 2
-    assert calls == [provider.name for provider in providers] and waits == [1]  # then the daily limit
+    assert calls == [provider.name for provider in providers] and waits == [4]  # then the daily limit
     with store.connect() as conn:
         assert conn.execute(
             "SELECT llm_requests, tokens_in, tokens_out FROM jobs WHERE id = %s", (job,)
-        ).fetchone() == {"llm_requests": 2, "tokens_in": 5, "tokens_out": 4}
+        ).fetchone() == {"llm_requests": 1, "tokens_in": 5, "tokens_out": 4}
         day = datetime.now(UTC).date()
         assert client._read(conn, f"llm:provider:{providers[0].name}:{day}") == {
             "requests": 1,
@@ -173,7 +177,8 @@ def test_our_limit_per_minute_waits_and_then_says_busy(llm_job, monkeypatch):
     # The fixture's _post fails the test if anything is sent.
     with pytest.raises(client.LLMError) as failure:
         _complete(store, job)
-    assert (failure.value.reason, waits) == ("ai_busy", [1, 2, 4, 8] * 2)
+    assert failure.value.reason == "ai_busy"
+    assert len(waits) == 4 and all(59 < seconds <= 60 for seconds in waits)
 
 
 @pytest.mark.parametrize("status, second_daily_tokens, reason", [
@@ -196,7 +201,173 @@ def test_the_reason_covers_all_providers(
     with pytest.raises(client.LLMError) as failure:
         _complete(store, job)
     assert failure.value.reason == reason
-    assert waits[:4] == ([1, 2, 4, 8] if status == 429 else [])
+    assert waits[:4] == ([4, 8, 16, 32] if status == 429 else [])
+
+
+def _events(store, job):
+    with store.connect() as conn:
+        return [row["message"] for row in conn.execute(
+            "SELECT message FROM job_events WHERE job_id = %s ORDER BY id", (job,)
+        ).fetchall()]
+
+
+@pytest.mark.parametrize("wait", ["tokens per minute", "retry-after", "daily limit"])
+def test_the_next_provider_answers_instead_of_a_long_wait(llm_job, monkeypatch, clock, wait):
+    store, job, providers, budget = llm_job
+    budget.switch_after_seconds = 10
+    first, second = providers
+    first.tpm = 1_000
+    if wait == "daily limit":
+        first.daily_requests = 1
+    if wait != "retry-after":
+        with store.connect() as conn:
+            client._reserve(conn, first, 1, 900)
+    asked = []
+
+    def post(provider, *_args):
+        asked.append(provider)
+        if provider is first:
+            raise client._HTTPFailure(429, 45)
+        return _reply()
+
+    monkeypatch.setattr(client, "_post", post)
+    assert _complete(store, job).count == 2
+    assert clock == [] and asked[-1] is second and _requests(store, job) == 1
+    why = {"tokens per minute": "it would wait 60 s", "retry-after": "it would wait 45 s"}
+    assert (
+        f"LLM request to {first.name} ({first.model}): fallback to {second.name}, "
+        f"{why.get(wait, wait)}"
+    ) in _events(store, job)
+
+
+def test_the_last_provider_left_waits_and_never_falls_back_to_itself(llm_job, monkeypatch, clock):
+    store, job, providers, _ = llm_job
+    first, second = providers
+    first.daily_requests, second.tpm = 1, 1_000
+    with store.connect() as conn:
+        for provider in providers:
+            client._reserve(conn, provider, 1, 900)
+    monkeypatch.setattr(client, "_post", lambda *_: _reply())
+    assert _complete(store, job).count == 2
+    assert clock == [60]
+    assert [event for event in _events(store, job) if "fallback" in event] == [
+        f"LLM request to {first.name} ({first.model}): fallback to {second.name}, daily limit"
+    ]
+
+
+def test_max_wait_limits_all_waits_of_one_call(llm_job, monkeypatch, clock):
+    store, job, providers, _ = llm_job
+    providers[0].tpm = 1_000
+    with store.connect() as conn:
+        client._reserve(conn, providers[0], 1, 900)
+
+    def post(*_args):
+        raise client._HTTPFailure(429)
+
+    monkeypatch.setattr(client, "_post", post)
+    with pytest.raises(client.LLMError) as failure:
+        asyncio.run(client.complete_json(
+            store, job, Answer, system="Count", prompt=f"Chat {job}", max_wait=20,
+        ))
+    assert failure.value.reason == "ai_busy"
+    assert clock == [4, 8]  # not 60 s for our own limit, and not the 16 s after the third 429
+
+
+@pytest.mark.parametrize("wait, waits", [(60, [60]), (61, [])])
+def test_only_a_wait_over_the_setting_switches(llm_job, monkeypatch, clock, wait, waits):
+    store, job, providers, _ = llm_job
+    replies = [client._HTTPFailure(429, wait), _reply()]
+    asked = []
+
+    def post(provider, *_args):
+        asked.append(provider)
+        reply = replies.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
+
+    monkeypatch.setattr(client, "_post", post)
+    assert _complete(store, job).count == 2
+    assert clock == waits
+    assert asked == [providers[0], providers[0] if waits else providers[1]]
+
+
+def test_a_provider_with_two_cut_off_answers_becomes_the_last_resort(llm_job, monkeypatch):
+    store, job, providers, _ = llm_job
+    first, second = providers
+    cut_off = _reply("")
+    cut_off["choices"][0]["finish_reason"] = "length"
+    asked = []
+
+    def post(provider, *_args):
+        asked.append(provider)
+        return cut_off if provider is first else _reply()
+
+    monkeypatch.setattr(client, "_post", post)
+    for number in range(2):
+        with pytest.raises(client.LLMError, match="invalid JSON"):
+            asyncio.run(client.complete_json(
+                store, job, Answer, system="Count", prompt=f"{number} {job}", json_retries=0,
+            ))
+    assert _complete(store, job).count == 2
+    assert asked == [first, first, second]
+
+
+@pytest.mark.parametrize("setting", [
+    '{"reasoning_effort":"low","include_reasoning":false}',  # Groq
+    '{"reasoning":{"enabled":false}}',  # OpenRouter
+    "",
+])
+def test_each_provider_gets_its_own_reasoning_fields(tmp_path, monkeypatch, setting):
+    monkeypatch.chdir(tmp_path)
+    for name in list(os.environ):
+        if name.startswith("LLM_"):
+            monkeypatch.delenv(name)
+    for name, value in {
+        "BASE_URL": "https://first.example/v1", "API_KEY": "fixture-key", "MODEL": "m",
+        "REASONING": setting,
+    }.items():
+        monkeypatch.setenv(f"LLM_1_{name}", value)
+    sent = []
+
+    class Opener:
+        def open(self, request, timeout):
+            sent.append(json.loads(request.data))
+            return BytesIO(b"{}")
+
+    monkeypatch.setattr(client, "build_opener", lambda *_: Opener())
+    [provider] = client._providers()
+    client._post(provider, [], 7)
+    assert sent == [{**json.loads(setting or "{}"), "model": "m", "messages": [], "max_tokens": 7}]
+    monkeypatch.setenv("LLM_1_REASONING", "low")  # not JSON
+    with pytest.raises(client.LLMError, match=r"The LLM_1_\* settings are invalid") as failure:
+        list(client._providers())
+    assert "fixture-key" not in str(failure.value)
+
+
+def test_we_wait_for_the_first_provider_if_the_next_one_fails(llm_job, monkeypatch, clock):
+    store, job, providers, budget = llm_job
+    budget.switch_after_seconds = 10
+    first, second = providers
+    first.tpm = 1_000
+    asked = []
+
+    def post(provider, *_args):
+        asked.append(provider)
+        if provider is second:
+            raise client._HTTPFailure(401)
+        return _reply()
+
+    monkeypatch.setattr(client, "_post", post)
+    for number in range(4):
+        with store.connect() as conn:
+            client._write(conn, f"llm:provider:{first.name}:recent", [
+                [client.datetime.now(UTC).timestamp(), 900],
+            ])
+        assert _complete(store, job, number).count == 2
+    # After two failures the second provider is not tried any more: it only costs requests.
+    assert asked == [second, first, second, first, first, first]
+    assert len(clock) == 4 and _requests(store, job) == 6
 
 
 def test_a_cached_answer_names_the_model_that_wrote_it(llm_job, monkeypatch):
@@ -261,7 +432,7 @@ def test_invalid_json_retries_and_payment_error(llm_job, monkeypatch):
         return _reply('{"count":"invalid"}')
 
     monkeypatch.setattr(client, "_post", post)
-    with pytest.raises(client.LLMError, match="after two retries"):
+    with pytest.raises(client.LLMError, match=r"invalid JSON \(tries: 3\)"):
         _complete(store, job)
     assert len(calls) == 3
 
@@ -279,7 +450,8 @@ def test_provider_pacing_and_job_caps(llm_job, monkeypatch):
     providers[1].daily_tokens = 20
     with store.connect() as conn:
         assert client._reserve(conn, providers[0], 2)
-        assert client._reserve(conn, providers[0], 2) is None
+        with pytest.raises(client._TooEarly):
+            client._reserve(conn, providers[0], 2)
         assert client._reserve(conn, providers[1], 19)
         with pytest.raises(client._DailyLimit):
             client._reserve(conn, providers[1], 2)
@@ -296,19 +468,213 @@ def test_provider_pacing_and_job_caps(llm_job, monkeypatch):
         _complete(store, job, "different prompt")
 
 
-def test_kept_budget_blocks_new_requests_but_not_cached_answers(llm_job, monkeypatch):
+def test_kept_budget_blocks_retries_but_not_first_requests(llm_job, monkeypatch):
     store, job, _, budget = llm_job
-    monkeypatch.setattr(client, "_post", lambda *_: _reply())
-    budget.max_requests_per_job = 3
+    replies = []
+    monkeypatch.setattr(client, "_post", lambda *_: _reply(*replies))
+    budget.max_requests_per_job = 4
 
     def ask(prompt, **keep):
         return asyncio.run(client.complete_json(
             store, job, Answer, system="Count", prompt=f"{prompt} {job}", **keep,
         ))
 
-    assert ask("first", keep_requests=2).count == 2  # uses 1 of 3 and leaves 2
+    assert ask("first", keep_requests=15, keep_tokens=60_000).count == 2
+    replies.append("not json")
     for keep in ({"keep_requests": 2}, {"keep_tokens": 59_900}):
         with pytest.raises(client.LLMError, match="budget exhausted"):
             ask("second", **keep)
-    assert ask("first", keep_requests=15, keep_tokens=60_000).count == 2
-    assert ask("second", keep_requests=1).count == 2
+    assert _requests(store, job) == 3  # one each, no retry
+    with pytest.raises(client.LLMError, match=r"tries: 1"):
+        ask("third", json_retries=0)
+
+
+def test_an_empty_answer_is_not_cached(llm_job, monkeypatch):
+    class Claims(BaseModel):
+        claims: list[str]
+
+    store, job, _, _ = llm_job
+    replies = ['{"claims":[]}', '{"claims":["found"]}']
+    monkeypatch.setattr(client, "_post", lambda *_: _reply(replies.pop(0)))
+
+    def ask():
+        return asyncio.run(client.complete_json(
+            store, job, Claims, system="List", prompt=f"Claims {job}",
+        )).claims
+
+    assert [ask(), ask(), ask()] == [[], ["found"], ["found"]]  # the third is from the cache
+    with store.connect() as conn:  # an empty answer that an older version did cache
+        conn.execute(
+            "UPDATE api_cache SET response = %s WHERE response->>'content' = %s",
+            (client.Jsonb({"content": '{"claims":[]}'}), '{"claims":["found"]}'),
+        )
+    replies.append('{"claims":["again"]}')
+    assert ask() == ["again"]
+
+
+@pytest.fixture
+def clock(monkeypatch):
+    """A clock that only `sleep` moves. Returns the list of waits."""
+    waits = []
+
+    class Clock:
+        @staticmethod
+        def now(tz):
+            return datetime.fromtimestamp(1_800_000_000 + sum(waits), tz)
+
+    monkeypatch.setattr(client, "datetime", Clock)
+    monkeypatch.setattr(client, "sleep", waits.append)
+    return waits
+
+
+REAL_POST = client._post
+
+
+@pytest.fixture
+def http_provider(llm_job, monkeypatch):
+    """A fake HTTP layer below the real `_post`. Sends `replies` in order, the last one again."""
+    replies, seen = [], []
+
+    class Opener:
+        def open(self, request, timeout):
+            reply = replies[min(len(seen), len(replies) - 1)]
+            if isinstance(reply, Exception):
+                seen.append("error")
+                raise reply
+            status, headers, body = reply
+            seen.append(status)
+            if status == 200:
+                return BytesIO(json.dumps(body).encode())
+            message = Message()
+            for name, value in headers.items():
+                message[name] = value
+            raise HTTPError(request.full_url, status, "fixture", message, BytesIO())
+
+    _, _, providers, _ = llm_job
+    providers.pop()
+    providers[0].base_url = "https://provider.invalid"
+    monkeypatch.setattr(client, "_post", REAL_POST)
+    monkeypatch.setattr(client, "build_opener", lambda *_: Opener())
+    return replies, seen
+
+
+OK = (200, {}, _reply())
+
+
+def _requests(store, job):
+    with store.connect() as conn:
+        return conn.execute("SELECT llm_requests FROM jobs WHERE id = %s", (job,)).fetchone()[
+            "llm_requests"
+        ]
+
+
+def _outcomes(store, job):
+    with store.connect() as conn:
+        rows = conn.execute(
+            "SELECT message FROM job_events WHERE job_id = %s AND message LIKE 'LLM request to%%' "
+            "ORDER BY id", (job,),
+        ).fetchall()
+    return [row["message"].split(": ", 1)[1].rsplit(" (", 1)[0] for row in rows]
+
+
+def test_429_follows_retry_after_and_does_not_use_the_job_budget(llm_job, http_provider, clock):
+    store, job, _, budget = llm_job
+    replies, seen = http_provider
+    budget.max_requests_per_job = 1
+    date = {"Retry-After": "Tue, 22 Dec 2026 12:00:00 GMT"}
+    replies += [(429, {"Retry-After": "7.5"}, {}), (429, date, {}), OK]
+    assert _complete(store, job).count == 2
+    assert seen == [429, 429, 200] and clock == [7.5, 8]  # a date falls back to the backoff
+    assert _requests(store, job) == 1
+    assert _outcomes(store, job) == ["429, retry in 7.5 s", "429, retry in 8 s", "success"]
+
+
+@pytest.mark.parametrize("retry_after, retries", [
+    ("1", 10),  # the number of retries is the limit
+    ("50", 2),  # the time is the limit
+    ("3600", 0),  # a daily limit of the provider: no wait at all
+])
+def test_the_caps_stop_endless_429_retries(llm_job, http_provider, clock, retry_after, retries):
+    store, job, _, _ = llm_job
+    replies, seen = http_provider
+    replies.append((429, {"Retry-After": retry_after}, {}))
+    for number in range(4):  # the caps are for the job, not for one call
+        with pytest.raises(client.LLMError) as failure:
+            _complete(store, job, number)
+        assert failure.value.reason == "ai_busy"
+    assert len(clock) == retries and len(seen) == retries + 4
+    assert _requests(store, job) == 0
+
+
+def test_tokens_per_minute_pacing_waits_without_using_the_backoff(llm_job, http_provider, clock):
+    store, job, providers, _ = llm_job
+    replies, seen = http_provider
+    providers[0].tpm = 1_000  # one request is estimated at about 600 tokens and really uses 9
+    with store.connect() as conn:
+        client._reserve(conn, providers[0], 1, 900)
+    replies += [(429, {}, {}), OK]
+    assert _complete(store, job).count == 2
+    assert clock == [60, 4]  # our own pacing first, then the first backoff wait
+    assert _complete(store, job, "next").count == 2  # paced by the 9 tokens, not the estimate
+    assert clock == [60, 4] and seen == [429, 200, 200]
+
+
+def test_every_outcome_is_logged_without_prompt_or_answer(llm_job, http_provider, clock):
+    store, job, _, _ = llm_job
+    replies, _ = http_provider
+    cut_off = _reply('{"count":')
+    cut_off["choices"][0]["finish_reason"] = "length"
+    replies += [(200, {}, cut_off), (200, {}, _reply("secret")), (200, {}, _reply('{"count":"x"}'))]
+    with pytest.raises(client.LLMError, match=r"invalid JSON \(tries: 3\)"):
+        _complete(store, job)
+    replies.append((200, {}, _reply("")))
+    replies += [OK, URLError(TimeoutError())]
+    assert _complete(store, job).count == 2
+    with pytest.raises(client.LLMError, match="no answer in time"):
+        _complete(store, job, "slow")
+    assert _outcomes(store, job) == [
+        "invalid JSON, cut off at the output limit", "invalid JSON, not JSON",
+        "invalid JSON, does not match the schema", "invalid JSON, empty answer",
+        "success", "timeout",
+    ]
+    with store.connect() as conn:
+        log = str(conn.execute(
+            "SELECT message FROM job_events WHERE job_id = %s", (job,)
+        ).fetchall())
+    assert "secret" not in log and "Fixture" not in log
+
+
+def test_failed_requests_give_their_tokens_back(llm_job, http_provider, clock):
+    store, job, providers, budget = llm_job
+    replies, seen = http_provider
+    budget.max_tokens_per_job = 2_000  # room for one reservation at a time
+    replies.append(URLError(TimeoutError()))
+    for number in range(4):
+        with pytest.raises(client.LLMError, match="no answer in time"):
+            _complete(store, job, number)
+    replies[:] = [(503, {}, {})]
+    with pytest.raises(client.LLMError, match="HTTP 503"):
+        _complete(store, job)
+    replies[:] = [OK]
+    assert _complete(store, job).count == 2  # the timeouts did not starve this one
+    assert len(seen) == 6
+    with store.connect() as conn:
+        used = conn.execute(
+            "SELECT llm_requests, tokens_in, tokens_out FROM jobs WHERE id = %s", (job,)
+        ).fetchone()
+        day = client._read(conn, client._day_key(providers[0], client.datetime.now(UTC)))
+    assert used == {"llm_requests": 6, "tokens_in": 5, "tokens_out": 4}  # total_tokens is 9
+    assert day == {"requests": 6, "tokens": 9}
+
+
+def test_an_answer_without_usage_counts_a_likely_estimate(llm_job, monkeypatch):
+    store, job, _, _ = llm_job
+    reply = _reply('{"count": 2}')
+    del reply["usage"]
+    monkeypatch.setattr(client, "_post", lambda *_: reply)
+    assert _complete(store, job).count == 2
+    with store.connect() as conn:
+        used = conn.execute(
+            "SELECT tokens_in, tokens_out FROM jobs WHERE id = %s", (job,)
+        ).fetchone()
+    assert 0 < used["tokens_in"] < 200 and used["tokens_out"] == 4  # 12 bytes
