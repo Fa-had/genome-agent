@@ -26,6 +26,7 @@ dev = [
     "httpx",
     "vcrpy>=9.4.2",
     "pypdf>=5",
+    "matplotlib>=3.9",
 ]
 
 [tool.pytest.ini_options]
