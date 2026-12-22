@@ -150,6 +150,58 @@ def test_rate_limit_fallback_cache_and_usage(llm_job, monkeypatch):
         ]
 
 
+def test_a_cached_answer_names_the_model_that_wrote_it(llm_job, monkeypatch):
+    store, job, providers, _ = llm_job
+    model = f"{providers[0].name} ({providers[0].model})"
+    monkeypatch.setattr(client, "_post", lambda *_: _reply())
+    with store.connect() as conn:
+        second = conn.execute(
+            "INSERT INTO jobs (user_id, filename, file_path) "
+            "SELECT user_id, 'fixture', 'fixture' FROM jobs WHERE id = %s RETURNING id", (job,),
+        ).fetchone()["id"]
+
+    def ask_from_second_job():
+        answer = asyncio.run(client.complete_json(
+            store, second, Answer, system="Count items", prompt=f"Fixture {job}",
+        ))
+        with store.connect() as conn:
+            return answer.count, conn.execute(
+                "SELECT message FROM job_events WHERE job_id = %s ORDER BY id DESC LIMIT 1",
+                (second,),
+            ).fetchone()["message"]
+
+    _complete(store, job)
+    monkeypatch.setattr(client, "_post", lambda *_: pytest.fail("the cache must answer"))
+    assert ask_from_second_job() == (2, f"LLM answer from cache: {model}")
+    with store.connect() as conn:  # an entry from before the model was stored: only the text
+        conn.execute(
+            "UPDATE api_cache SET response = response->'content' "
+            "WHERE key LIKE 'llm:answer:%%' AND response->>'model' = %s", (model,),
+        )
+    assert ask_from_second_job() == (2, "LLM answer from cache: model not recorded")
+
+
+@pytest.mark.parametrize("entry, message", [
+    ({"content": '{"count":7}', "model": 5}, "LLM answer from cache: model not recorded"),
+    ({"content": 5, "model": "m"}, None), ({}, None), ([1], None), ("no json", None),
+])
+def test_a_damaged_cache_entry_never_crashes(llm_job, monkeypatch, entry, message):
+    store, job, providers, _ = llm_job
+    monkeypatch.setattr(client, "_post", lambda *_: _reply())
+    _complete(store, job)
+    with store.connect() as conn:
+        conn.execute(
+            "UPDATE api_cache SET response = %s WHERE response->>'model' = %s",
+            (client.Jsonb(entry), f"{providers[0].name} ({providers[0].model})"),
+        )
+    assert _complete(store, job).count == (7 if message else 2)
+    with store.connect() as conn:
+        last = conn.execute(
+            "SELECT message FROM job_events WHERE job_id = %s ORDER BY id DESC LIMIT 1", (job,)
+        ).fetchone()["message"]
+    assert last == (message or f"LLM answer from: {providers[0].name} ({providers[0].model})")
+
+
 def test_invalid_json_retries_and_payment_error(llm_job, monkeypatch):
     store, job, providers, _ = llm_job
     providers.pop()

@@ -100,6 +100,12 @@ def _post(provider, messages, max_output):
     return payload if isinstance(payload, dict) else {}
 
 
+# Job events that name the model of every valid answer; the report's Methods reads them.
+ANSWER_EVENT = "LLM answer from: "
+CACHED_EVENT = "LLM answer from cache: "
+NOT_RECORDED = "model not recorded"
+
+
 def _lock(conn, key, *, transaction=False):
     sql = "SELECT pg_advisory_xact_lock" if transaction else "SELECT pg_advisory_lock"
     conn.execute(sql + "(hashtextextended(%s, 0))", (key,))
@@ -190,11 +196,18 @@ def _complete(store, job_id, schema, system, prompt, max_output, keep):
     with store.connect() as conn:
         _lock(conn, key)
         cached = _read(conn, key)
-        if isinstance(cached, str):
+        # Entries written before the model was stored are only the answer text.
+        entry = {"content": cached} if isinstance(cached, str) else cached
+        if isinstance(entry, dict):
             try:
-                return schema.model_validate_json(cached, strict=True)
+                value = schema.model_validate_json(entry.get("content") or "", strict=True)
             except ValidationError:
                 pass
+            else:
+                model = entry.get("model")
+                named = isinstance(model, str) and model
+                store.add_event(job_id, None, CACHED_EVENT + (model if named else NOT_RECORDED))
+                return value
         _lock(conn, f"llm:job:{job_id}")
         return _run_chain(conn, store, job_id, schema, messages, max_output, key, keep)
 
@@ -256,11 +269,10 @@ def _run_chain(conn, store, job_id, schema, messages, max_output, key, keep):
                                 "\nReturn only a JSON value matching the schema."
                             )
                         continue
-                    _write(conn, key, content)
+                    model = f"{provider.name} ({provider.model})"
+                    _write(conn, key, {"content": content, "model": model})
                     # The report's Methods names only providers that gave a valid answer.
-                    store.add_event(
-                        job_id, None, f"LLM answer from: {provider.name} ({provider.model})"
-                    )
+                    store.add_event(job_id, None, ANSWER_EVENT + model)
                     return value
             if status == 429:
                 delay = next(delays, None)

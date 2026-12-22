@@ -5,6 +5,7 @@ from datetime import UTC, date, datetime
 
 from agents.state import Claim, PipelineState
 from app.report.builder import escape_md
+from llm.client import NOT_RECORDED
 
 DISCLAIMER = "Research use only. Not a diagnostic tool. Use public or anonymised data only."
 
@@ -88,8 +89,31 @@ def _evidence_table(shortlist: list[dict], claims: list[Claim]) -> list[str]:
     return lines
 
 
-def _methods(state: PipelineState, rule: str, usage: dict, today: date) -> list[str]:
-    models = ", ".join(escape_md(m) for m in usage.get("models", [])) or "none used"
+def _ai_models(usage: dict, has_findings: bool) -> str:
+    """The models that gave a valid answer: those asked by this job, then those of cached ones."""
+    new, cached = usage.get("models", []), usage.get("cached_models", [])
+    parts = [
+        # Not "of an earlier run": a retry can repeat a prompt of this same run.
+        escape_md(m) + (", some answers from cache" if m in cached else "")
+        for m in new
+    ]
+    parts += [
+        f"{escape_md(m)} (cached answer)" if m == NOT_RECORDED
+        else f"{escape_md(m)}, from cache of an earlier run"
+        for m in cached if m not in new
+    ]
+    if not parts and has_findings:  # a job that was started before cached answers were recorded
+        parts = [NOT_RECORDED + ("" if usage.get("requests") else " (cached answer)")]
+    return "; ".join(parts) or "none used"
+
+
+def _methods(
+    state: PipelineState, rule: str, usage: dict, today: date, has_findings: bool
+) -> list[str]:
+    models = _ai_models(usage, has_findings)
+    # Findings without a new request can only come from the cache.
+    from_cache = usage.get("cached_models") or (has_findings and not usage.get("requests"))
+    new = "new AI " if from_cache else ""
     tokens = usage.get("tokens_in", 0) + usage.get("tokens_out", 0)
     return [
         "", "## Methods", "",
@@ -97,7 +121,7 @@ def _methods(state: PipelineState, rule: str, usage: dict, today: date) -> list[
         f"- Genome build: {escape_md(state.build or 'unknown')}",
         f"- QC rule: {rule}",
         f"- AI provider (model): {models}",
-        f"- AI use: {usage.get('requests', 0)} requests, {tokens} tokens",
+        f"- AI use: {usage.get('requests', 0)} {new}requests, {tokens} tokens",
         f"- {CHECK_NOTE}",
     ]
 
@@ -163,7 +187,10 @@ def report_markdown(
         lines += [_variant_line(i, v) for i, v in enumerate(shortlist, 1)]
         lines += _evidence_table(shortlist, claims)
     lines += _findings(claims)
-    lines += _methods(state, rule, usage or {}, today or datetime.now(UTC).date())
+    lines += _methods(
+        state, rule, usage or {}, today or datetime.now(UTC).date(),
+        has_findings=any(claim.verified for claim in claims),
+    )
     return "\n".join(lines) + "\n"
 
 
