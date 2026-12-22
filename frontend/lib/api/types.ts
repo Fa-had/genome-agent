@@ -217,7 +217,7 @@ export interface paths {
         };
         /**
          * Get Report
-         * @description Markdown report (a placeholder until FR-10). PDF comes with T-27.
+         * @description Report download (FR-10, T-27). The PDF is made from the saved Markdown, so both match.
          */
         get: operations["get_report_api_jobs__job_id__report_get"];
         put?: never;
@@ -1394,6 +1394,7 @@ export interface operations {
                 content: {
                     "application/json": unknown;
                     "text/markdown": unknown;
+                    "application/pdf": unknown;
                 };
             };
             /** @description Unauthorized */
@@ -1425,15 +1426,6 @@ export interface operations {
             };
             /** @description Validation Error */
             422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Not Implemented */
-            501: {
                 headers: {
                     [name: string]: unknown;
                 };

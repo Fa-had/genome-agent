@@ -7,8 +7,8 @@ until the ``gap`` of that case is removed from the fixtures file.
 import pytest
 from pydantic import ValidationError
 
+from agents.citation_verifier import verify
 from agents.state import Claim
-from agents.verifier import verify
 from app.report.builder import report_claims
 from tests.agents.fixtures.adversarial_claims import (
     CLINVAR,
@@ -34,10 +34,11 @@ def _claim(case: Case) -> Claim:
 def _verify(cases: list[Case]) -> list[Claim]:
     """The only call to the verifier, so a new version needs a change only here and in the import.
 
-    feat/verifier-v2 moves ``verify`` to agents.citation_verifier and also needs
-    ``PAPERS, gene="FAKEG1", hgvs="c.100A>G"``.
+    The v2 verifier (agents.citation_verifier) also checks the claims against the paper
+    abstracts and the variant's gene and HGVS name.
     """
-    return verify([_claim(case) for case in cases], EVIDENCE_IDS, CLINVAR)
+    claims = [_claim(case) for case in cases]
+    return verify(claims, EVIDENCE_IDS, CLINVAR, PAPERS, gene="FAKEG1", hgvs="c.100A>G")
 
 
 def _params(cases: list[Case]) -> list:

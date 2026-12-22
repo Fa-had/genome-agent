@@ -140,6 +140,14 @@ def test_rate_limit_fallback_cache_and_usage(llm_job, monkeypatch):
                 "SELECT message FROM job_events WHERE job_id = %s ORDER BY id DESC LIMIT 1", (job,)
             ).fetchone()["message"]
         )
+        # Only the provider that answered is named for the report, not the one that sent 429.
+        answers = conn.execute(
+            "SELECT message FROM job_events WHERE job_id = %s AND message LIKE 'LLM answer from:%%'",
+            (job,),
+        ).fetchall()
+        assert [row["message"] for row in answers] == [
+            f"LLM answer from: {providers[1].name} ({providers[1].model})"
+        ]
 
 
 def test_invalid_json_retries_and_payment_error(llm_job, monkeypatch):

@@ -257,6 +257,10 @@ def _run_chain(conn, store, job_id, schema, messages, max_output, key, keep):
                             )
                         continue
                     _write(conn, key, content)
+                    # The report's Methods names only providers that gave a valid answer.
+                    store.add_event(
+                        job_id, None, f"LLM answer from: {provider.name} ({provider.model})"
+                    )
                     return value
             if status == 429:
                 delay = next(delays, None)

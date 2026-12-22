@@ -16,6 +16,8 @@ from pydantic import BaseModel, Field
 from agents.state import Claim
 
 DISCLAIMER = "Research use only. Not a diagnostic tool. Use public or anonymised data only."
+# Short form for the footer on every PDF page (X-09).
+PDF_FOOTER = "Research use only. Not for clinical use."
 
 _TEMPLATES = Path(__file__).parent / "templates"
 
@@ -24,23 +26,25 @@ _TEMPLATES = Path(__file__).parent / "templates"
 _MD_SPECIAL = frozenset("\\`*_[]<>!#|")
 
 
-def _cell(value: object) -> str:
+def escape_md(value: object) -> str:
+    """One line of plain Markdown text: no HTML, links, images, code or emphasis."""
     # Claim text comes from the LLM and the filename from the user: keep each on one line, inside
     # its cell, and inert when T-27 renders the Markdown to HTML and PDF.
     text = " ".join(str(value).split())
     return "".join("\\" + ch if ch in _MD_SPECIAL else ch for ch in text)
 
 
-# Markdown output, not HTML, so HTML autoescaping does not apply; table cells use _cell.
+# Markdown output, not HTML, so HTML autoescaping does not apply; table cells use escape_md.
 _env = Environment(
     loader=FileSystemLoader(_TEMPLATES),
     autoescape=False,
     undefined=StrictUndefined,
     keep_trailing_newline=True,
 )
-_env.filters["cell"] = _cell
+_env.filters["cell"] = escape_md
 
 
+# The report users download is agents/steps/report.report_markdown; ReportInput is not wired yet.
 class ReportInput(BaseModel):
     filename: str
     build: str

@@ -86,8 +86,8 @@ def test_bad_input_and_other_users_get_documented_error_codes(user, finished_job
     r = user.get(f"{base}/variants?sort=<script>")
     assert r.json() == {"error": {"code": "VALIDATION_ERROR", "message": "Invalid value for query.sort", "line": None}}
 
-    r = user.get(f"{base}/report?format=pdf")  # 501 on purpose until T-27 adds the PDF
-    assert r.status_code == 501 and r.json()["error"]["code"] == "NOT_IMPLEMENTED"
+    r = user.get(f"{base}/report?format=pdf")  # T-27: the finished job's PDF
+    assert r.status_code == 200 and r.content.startswith(b"%PDF")
 
     other = make_client("other@example.com")
     for path in (base, f"{base}/events", f"{base}/variants", f"{base}/stats", f"{base}/report"):
