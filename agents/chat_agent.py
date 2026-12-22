@@ -186,6 +186,12 @@ NO_DATA = "I could not find a verified answer in this job's data."
 FAILED = "The AI could not give a valid answer. Please try again later."
 NOT_FINISHED = "The analysis of this job is not finished, so there is nothing to answer from yet."
 BUDGET_USED = "The AI limit for this job is used up."
+DAILY_LIMIT = (
+    "Today's free AI limit is used up. "
+    "Please try again tomorrow (after 6:00 AM Bangladesh time)."  # 00:00 UTC
+)
+AI_BUSY = "The AI is busy right now. Please try again in a minute."
+_LIMITS = {"ai_daily_limit": DAILY_LIMIT, "ai_busy": AI_BUSY, "job_budget": BUDGET_USED}
 PARTIAL = "The AI stopped before the answer was complete. The sentences shown are verified."
 
 _PERSON = r"(?:i|we|he|she|they|my\s+\w+|(?:the|this|a)\s+(?:patient|person|child|baby))"
@@ -270,6 +276,9 @@ class ChatEvent(BaseModel):
     text: str | None = None
     source_ids: list[str] | None = None
     message: str | None = None
+    reason: (
+        Literal["ai_daily_limit", "ai_busy", "job_budget", "failed", "not_saved"] | None
+    ) = None
     counts: ChatCounts | None = None
     reply: ChatReply | None = None
 
@@ -570,7 +579,7 @@ async def stream_answer(store, tools: ChatTools, question: str) -> AsyncIterator
 
         {"type": "status", "status": "searching" | "writing" | "correcting"}
         {"type": "sentence", "text": "...", "source_ids": ["PMID:123", "VCV:000012345"]}
-        {"type": "error", "message": "..."}
+        {"type": "error", "reason": "ai_busy", "message": "..."}
         {"type": "done", "counts": {"shown": 2, "dropped": 1, "ai_requests": 2}, "reply": {...}}
 
     - status: what the agent is doing now. "correcting" is the one retry of rejected sentences.
@@ -578,7 +587,8 @@ async def stream_answer(store, tools: ChatTools, question: str) -> AsyncIterator
       never taken back. Text written by code (declined, count, nothing found) comes the same way,
       with an empty source_ids list.
     - error: at most one. The AI, a provider or the database failed. Sentences sent before it are
-      verified and stay valid.
+      verified and stay valid. `reason` says why, so nobody has to read the text: ai_daily_limit,
+      ai_busy, job_budget, failed (no valid answer), or not_saved (added by the API).
     - done: always the last event, also after an error. Do not show its text again: `reply` is the
       whole reply for the chat history, with `kind` (answer, declined, count, no_data, failed),
       `message`, `sentences` and `disclaimer`. "shown" counts the sentence events.
@@ -587,7 +597,7 @@ async def stream_answer(store, tools: ChatTools, question: str) -> AsyncIterator
     """
     reply = ChatReply(kind="failed", message=FAILED)
     counts = ChatCounts()
-    error = None
+    error = reason = None
     try:
         async with aclosing(_run(store, tools, question, reply, counts)) as events:
             async for event in events:
@@ -595,17 +605,18 @@ async def stream_answer(store, tools: ChatTools, question: str) -> AsyncIterator
                 yield event
     except client.LLMError as exc:
         log.warning("job %s chat failed: %s", tools.job_id, exc)
-        error = BUDGET_USED if "budget exhausted" in str(exc) else FAILED
+        reason = exc.reason or "failed"
+        error = _LIMITS.get(reason, FAILED)
     except Exception as exc:  # noqa: BLE001 - the stream must end with "done", not crash
         # The exception text may hold unverified AI text, so only its type and place are logged.
         place = "".join(traceback.format_tb(exc.__traceback__))
         log.error("job %s chat crashed: %s\n%s", tools.job_id, type(exc).__name__, place)
-        error = FAILED
+        error, reason = FAILED, "failed"
     if error:
         if reply.kind == "answer":
             error = PARTIAL
         reply.message = error
-        yield ChatEvent(type="error", message=error)
+        yield ChatEvent(type="error", reason=reason, message=error)
     yield ChatEvent(type="done", counts=counts, reply=reply)
 
 

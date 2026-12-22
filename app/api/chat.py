@@ -121,7 +121,7 @@ async def ask(
                     await asyncio.to_thread(_save_reply, db, question, event.reply)
                 except psycopg.Error as exc:  # for example, the job was deleted meanwhile
                     log.error("job %s chat not saved: %s", job_id, type(exc).__name__)
-                    yield ChatEvent(type="error", message=NOT_SAVED)
+                    yield ChatEvent(type="error", reason="not_saved", message=NOT_SAVED)
             yield event
 
 

@@ -37,14 +37,23 @@ test("429: the reason field decides, whatever the message says", async () => {
 test("an error event shows its message once and keeps the verified sentences", async () => {
   const message = "The AI stopped before the answer was complete.";
   const reply = { kind: "answer" as const, message, sentences: [sentence], disclaimer };
-  const { exchange, problem, retry } = await ask([shown, { type: "error", message }, { type: "done", reply }]);
+  const { exchange, problem, retry } = await ask([shown, { type: "error", reason: "ai_busy", message }, { type: "done", reply }]);
   assert.deepEqual([exchange?.sentences, exchange?.message, exchange?.notice], [[sentence], message, true]);
   assert.deepEqual([problem, retry], [null, true]);
 });
 
+test("a used up AI limit is shown once, as the reply, and the question can be retried", async () => {
+  for (const reason of ["ai_daily_limit", "ai_busy", "job_budget", "failed"] as const) {
+    const message = `Message for ${reason}`;
+    const reply = { kind: "failed" as const, message, disclaimer };
+    const { exchange, problem, retry } = await ask([{ type: "error", reason, message }, { type: "done", reply }]);
+    assert.deepEqual([exchange?.message, exchange?.notice, problem, retry], [message, true, null, true]);
+  }
+});
+
 test("an answer that was given but not saved says so next to it", async () => {
   const reply = { kind: "answer" as const, message: "", sentences: [sentence], disclaimer };
-  const { exchange, problem } = await ask([shown, { type: "error", message: "Not saved." }, { type: "done", reply }]);
+  const { exchange, problem } = await ask([shown, { type: "error", reason: "not_saved", message: "Not saved." }, { type: "done", reply }]);
   assert.deepEqual([exchange?.notice, problem], [false, "Not saved."]);
 });
 

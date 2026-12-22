@@ -106,7 +106,7 @@ def test_job_deleted_during_the_answer_still_ends_with_done(user, job, db, monke
 
     monkeypatch.setattr(chat, "_save_reply", delete_then_save)
     events = events_of(ask(user, job))
-    assert events[-2] == {"type": "error", "message": chat.NOT_SAVED}
+    assert events[-2] == {"type": "error", "reason": "not_saved", "message": chat.NOT_SAVED}
     assert events[-1]["type"] == "done"
 
 

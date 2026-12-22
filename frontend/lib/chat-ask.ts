@@ -37,10 +37,10 @@ export async function runQuestion(
   onChange(live);
   try {
     for await (const event of ask(question)) onChange((live = applyEvent(live, event)));
-    const { reply, error, dropped } = live;
+    const { reply, error, reason, dropped } = live;
     if (!reply) throw new Error("The stream ended without a done event");
-    // The error of a failed answer is already the message of the reply.
-    const problem = error === reply.message ? null : error;
+    // Every other error is already the message of the reply.
+    const problem = reason === "not_saved" ? error : null;
     return { exchange: toExchange(id, question, reply, dropped), problem, retry: error !== null, next: null };
   } catch (err) {
     const { status, message = "", reason } = err as { status?: number; message?: string; reason?: string | null };

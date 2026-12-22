@@ -406,18 +406,23 @@ def test_code_answers_use_the_same_events_without_the_ai(stream, question, kind,
 LLMError = chat_agent.client.LLMError
 
 
-@pytest.mark.parametrize("failure, message", [
-    ("broken JSON", chat_agent.FAILED),
-    (LLMError("groq: HTTP 429 or provider quota exhausted"), chat_agent.FAILED),
-    (LLMError("Job LLM budget exhausted"), chat_agent.BUDGET_USED),
-    (TimeoutError(), chat_agent.FAILED),
-    (RuntimeError("secret unverified text"), chat_agent.FAILED),
+@pytest.mark.parametrize("failure, reason, message", [
+    ("broken JSON", "failed", chat_agent.FAILED),
+    (LLMError("x", "ai_daily_limit"), "ai_daily_limit", (
+        "Today's free AI limit is used up. "
+        "Please try again tomorrow (after 6:00 AM Bangladesh time)."
+    )),
+    (LLMError("x", "ai_busy"), "ai_busy",
+     "The AI is busy right now. Please try again in a minute."),
+    (LLMError("x", "job_budget"), "job_budget", chat_agent.BUDGET_USED),
+    (TimeoutError(), "failed", chat_agent.FAILED),
+    (RuntimeError("secret unverified text"), "failed", chat_agent.FAILED),
 ])
-def test_ai_failure_is_an_error_event_not_a_crash(stream, caplog, failure, message):
+def test_ai_failure_is_an_error_event_not_a_crash(stream, caplog, failure, reason, message):
     events, _ = stream("Tell me about BRCA1", failure)
     assert steps(events) == ["searching", "writing", "error", "done"]
     assert json.loads(events[2][0].model_dump_json(exclude_none=True)) == {
-        "type": "error", "message": message,
+        "type": "error", "reason": reason, "message": message,
     }
     done = events[-1][0]
     assert (done.reply.kind, done.reply.message) == ("failed", message)
@@ -427,9 +432,10 @@ def test_ai_failure_is_an_error_event_not_a_crash(stream, caplog, failure, messa
 
 def test_failure_in_the_retry_keeps_the_verified_sentences(stream):
     first = answer(GOOD["sentences"][0], FAKE_PMID)
-    events, _ = stream("Tell me about BRCA1", (first, LLMError("connection failed")))
+    events, _ = stream("Tell me about BRCA1", (first, LLMError("x", "ai_busy")))
     assert steps(events) == ["searching", "writing", "sentence", "correcting", "error", "done"]
-    assert events[-2][0].message == chat_agent.PARTIAL
+    error = events[-2][0]
+    assert (error.reason, error.message) == ("ai_busy", chat_agent.PARTIAL)
     assert events[-1][0].reply.kind == "answer"
     assert events[-1][0].counts.model_dump() == {"shown": 1, "dropped": 1, "ai_requests": 2}
 

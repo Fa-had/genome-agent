@@ -14,7 +14,9 @@ from alembic.config import Config
 from psycopg.types.json import Jsonb
 
 from agents.chat_agent import (
+    AI_BUSY,
     BUDGET_USED,
+    DAILY_LIMIT,
     FAILED,
     MAX_ABSTRACT,
     MAX_CLAIMS,
@@ -202,13 +204,14 @@ def test_answer_through_the_real_client(db, mine, monkeypatch, content, kind):
     assert reply.kind == kind
 
 
-@pytest.mark.parametrize("status, used_before, message, requests", [
-    (429, 0, FAILED, 5),  # the first try and four retries
-    (0, 0, FAILED, 1),  # no connection or a timeout
-    (None, 15, BUDGET_USED, 0),
+@pytest.mark.parametrize("status, used_before, daily_tokens, message, requests", [
+    (429, 0, None, AI_BUSY, 5),  # the first try and four retries
+    (0, 0, None, FAILED, 1),  # no connection or a timeout
+    (None, 15, None, BUDGET_USED, 0),
+    (None, 0, 1, DAILY_LIMIT, 0),
 ])
 def test_provider_failure_through_the_real_client(
-    db, mine, monkeypatch, status, used_before, message, requests
+    db, mine, monkeypatch, status, used_before, daily_tokens, message, requests
 ):
     def post(*_args):
         raise client._HTTPFailure(status)
@@ -216,7 +219,10 @@ def test_provider_failure_through_the_real_client(
     _paper(db, mine.variant, "1", "BRCA1 was sequenced in families.")
     db.execute("DELETE FROM api_cache WHERE key LIKE 'llm:%'")
     db.execute("UPDATE jobs SET llm_requests = %s WHERE id = %s", (used_before, mine.id))
-    provider = client.Provider(name="fake", base_url="https://x.invalid", model="m", api_key="k")
+    provider = client.Provider(
+        name="fake", base_url="https://x.invalid", model="m", api_key="k",
+        daily_tokens=daily_tokens,
+    )
     monkeypatch.setattr(client, "_providers", lambda: iter([provider]))
     monkeypatch.setattr(client, "_post", post)
     monkeypatch.setattr(client, "sleep", lambda _seconds: None)

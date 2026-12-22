@@ -429,6 +429,8 @@ export interface components {
             source_ids?: string[] | null;
             /** Message */
             message?: string | null;
+            /** Reason */
+            reason?: ("ai_daily_limit" | "ai_busy" | "job_budget" | "failed" | "not_saved") | null;
             counts?: components["schemas"]["ChatCounts"] | null;
             reply?: components["schemas"]["ChatReply"] | null;
         };

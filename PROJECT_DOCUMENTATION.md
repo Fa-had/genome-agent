@@ -267,7 +267,7 @@ Error codes: `FILE_TOO_LARGE`, `INVALID_VCF` (with the line number), `UNSUPPORTE
 
 Report download: `format=pdf` returns `application/pdf` (`<job-name>-report.pdf`), made from the same Markdown as `format=md`. Unfinished job or no report: 404 `NOT_FOUND` "The report is not ready yet". Unknown job: 404 `NOT_FOUND`. Another user's job: 403 `NOT_OWNER`.
 
-Chat: a question on an unfinished job (queued, running or failed) gives 404 `NOT_FOUND` "The analysis of this job is not finished yet". Both chat limits give 429 `RATE_LIMITED` with an extra field `reason`: `hourly_limit` (too many questions in an hour) or `busy` (the last question is still being answered).
+Chat: a question on an unfinished job (queued, running or failed) gives 404 `NOT_FOUND` "The analysis of this job is not finished yet". Both chat limits give 429 `RATE_LIMITED` with an extra field `reason`: `hourly_limit` (too many questions in an hour) or `busy` (the last question is still being answered). The stream's "error" event has a `reason` too: `ai_daily_limit`, `ai_busy`, `job_budget`, `failed` or `not_saved`.
 
 ### External services
 

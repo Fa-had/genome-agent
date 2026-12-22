@@ -26,6 +26,7 @@ export type LiveAnswer = {
   status: ChatEvent["status"];
   sentences: { text: string; source_ids: string[] }[];
   error: string | null;
+  reason: ChatEvent["reason"];
   reply: ChatEvent["reply"];
   dropped: number;
 };
@@ -35,6 +36,7 @@ export const startAnswer = (question: string): LiveAnswer => ({
   status: null,
   sentences: [],
   error: null,
+  reason: null,
   reply: null,
   dropped: 0,
 });
@@ -50,7 +52,7 @@ export function applyEvent(live: LiveAnswer, event: ChatEvent): LiveAnswer {
         sentences: [...live.sentences, { text: event.text ?? "", source_ids: event.source_ids ?? [] }],
       };
     case "error":
-      return { ...live, error: event.message ?? null };
+      return { ...live, error: event.message ?? null, reason: event.reason };
     case "done":
       return { ...live, status: null, reply: event.reply, dropped: event.counts?.dropped ?? 0 };
   }
