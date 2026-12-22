@@ -343,6 +343,7 @@ def _run_chain(conn, store, job_id, schema, messages, max_output, key, keep, jso
     for position, (provider, may_switch) in enumerate(queue):
         model = f"{provider.name} ({provider.model})"
         delays, paced = iter(BACKOFF), 0
+        may_switch = may_switch and any(p is not provider for p, _ in queue[position + 1:])
 
         def fall_back(why, *, model=model, position=position):
             if position + 1 < len(queue):

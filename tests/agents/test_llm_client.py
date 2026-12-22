@@ -240,6 +240,21 @@ def test_the_next_provider_answers_instead_of_a_long_wait(llm_job, monkeypatch, 
     ) in _events(store, job)
 
 
+def test_the_last_provider_left_waits_and_never_falls_back_to_itself(llm_job, monkeypatch, clock):
+    store, job, providers, _ = llm_job
+    first, second = providers
+    first.daily_requests, second.tpm = 1, 1_000
+    with store.connect() as conn:
+        for provider in providers:
+            client._reserve(conn, provider, 1, 900)
+    monkeypatch.setattr(client, "_post", lambda *_: _reply())
+    assert _complete(store, job).count == 2
+    assert clock == [60]
+    assert [event for event in _events(store, job) if "fallback" in event] == [
+        f"LLM request to {first.name} ({first.model}): fallback to {second.name}, daily limit"
+    ]
+
+
 def test_a_short_wait_does_not_switch(llm_job, monkeypatch, clock):
     store, job, providers, _ = llm_job
     replies = [client._HTTPFailure(429, 9), _reply()]
