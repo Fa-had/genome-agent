@@ -46,11 +46,19 @@ def fake(monkeypatch):
             "INSERT INTO variant_papers (variant_id, paper_id) "
             "SELECT v.id, p.id FROM variants v, papers p WHERE v.shortlisted"
         )
+        conn.execute(
+            "INSERT INTO annotations (variant_id, cadd) SELECT id, 30 FROM variants WHERE rank = 1"
+        )
+        conn.execute(
+            "INSERT INTO job_events (job_id, step, message, created_at) VALUES "
+            "(%(j)s, 'annotate', 'a', now()), (%(j)s, 'annotate', 'b', now() + interval '30 s')",
+            {"j": job},
+        )
         for verified, reason in ((True, None), (True, None), (False, "not in evidence")):
             conn.execute(
-                "INSERT INTO claims (job_id, sentence, verified, reject_reason) "
-                "VALUES (%s, 's', %s, %s)",
-                (job, verified, reason),
+                "INSERT INTO claims (job_id, variant_id, sentence, verified, reject_reason) "
+                "SELECT job_id, id, 's', %s, %s FROM variants WHERE job_id = %s AND rank = 1",
+                (verified, reason, job),
             )
         yield conn, job
 
@@ -60,7 +68,7 @@ def test_metrics_and_counts_of_a_fake_job(fake):
     scores = score_job(rows, TRUTH)
     # Top 20 holds 100 and 200, top 30 also 2300; 2500 failed QC and stays missed.
     assert scores == {"recall@20": 0.5, "recall@30": 0.75, "precision@20": 0.1}
-    text = render(job, scores, scores)
+    text = render("fake", job, {"clinvar_on": scores, "full pipeline job": scores}, 7)
     for line in (
         "| time | 42 s |",
         "| QC passed | 24 of 25 |",
@@ -70,6 +78,10 @@ def test_metrics_and_counts_of_a_fake_job(fake):
         "| AI requests | 3 |",
         "| AI tokens in / out | 700 / 90 |",
         "Research use only",
+        "| full pipeline job | 0.500 | 0.750 | 0.100 |",
+        "had it for 1 of 25 variants, and the E-01 rows (also `cadd_only`) for only 7",
+        "Annotation took 30 of 42 s",
+        "claims for 1 of 2 shortlisted variants",
     ):
         assert line in text
 

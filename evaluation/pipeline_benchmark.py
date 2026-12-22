@@ -1,13 +1,15 @@
 """E-02: score a finished benchmark job from the real pipeline and compare it with E-01.
 
-  python -m evaluation.pipeline_benchmark <job_id>      (in the api container: needs DATABASE_URL)
+  uv run python -m evaluation.pipeline_benchmark <job_id> --database-url postgresql://...
 
-Read-only. It uses the database because the API hides rejected claims on purpose.
+Writes pipeline_results.md and pipeline_metrics.png. It only reads the saved job, so it can be
+run again without AI quota. It uses the database because the API hides rejected claims on purpose.
 """
 
 import argparse
 import os
 from collections.abc import Mapping
+from pathlib import Path
 from typing import Any
 
 import psycopg
@@ -15,7 +17,10 @@ from psycopg.rows import dict_row
 
 from bio.keys import make_key
 from evaluation.benchmark_io import load_rows, read_annotations, read_truth
-from evaluation.run_benchmark import DATA, METRICS, evaluate
+from evaluation.pipeline_chart import save_chart
+from evaluation.run_benchmark import DATA, METRICS, coverage, evaluate
+
+Table = Mapping[str, Mapping[str, float]]
 
 COUNTS = """
 SELECT j.state, j.finished_at - j.started_at AS job_time, j.llm_requests, j.tokens_in, j.tokens_out,
@@ -26,7 +31,13 @@ SELECT j.state, j.finished_at - j.started_at AS job_time, j.llm_requests, j.toke
      JOIN variants v ON v.id = vp.variant_id WHERE v.job_id = j.id) AS papers,
   (SELECT count(*) FROM claims WHERE job_id = j.id) AS claims,
   (SELECT count(*) FROM claims WHERE job_id = j.id AND verified) AS verified,
-  (SELECT count(*) FROM claims WHERE job_id = j.id AND reject_reason IS NOT NULL) AS rejected
+  (SELECT count(*) FROM claims WHERE job_id = j.id AND reject_reason IS NOT NULL) AS rejected,
+  (SELECT count(DISTINCT variant_id) FROM claims
+     WHERE job_id = j.id AND reject_reason IS NULL) AS explained,
+  (SELECT count(a.cadd) FROM annotations a
+     JOIN variants v ON v.id = a.variant_id WHERE v.job_id = j.id) AS cadd,
+  (SELECT max(created_at) - min(created_at) FROM job_events
+     WHERE job_id = j.id AND step = 'annotate') AS annotate_time
 FROM jobs j WHERE j.id = %s
 """
 
@@ -55,23 +66,45 @@ def score_job(rows: list[dict[str, Any]], truth: Mapping[str, Mapping[str, str]]
     return {name: fn(ranked, positives, k) for name, fn, k in METRICS}
 
 
-def render(job: Mapping[str, Any], scores: dict[str, float], e01: dict[str, float]) -> str:
+def render(job_id: str, job: Mapping[str, Any], table: Table, e01_cadd: int) -> str:
+    names = [name for name, _, _ in METRICS]
+    seconds = f"{job['job_time'].total_seconds():.0f}"
     lines = [
+        "# E-02 pipeline benchmark results",
+        "",
         "Research use only. Research priority score, not a clinical classification.",
         "",
-        "| metric | E-01 clinvar_on | pipeline job |",
-        "| --- | --- | --- |",
-        *(f"| {name} | {e01[name]:.3f} | {scores[name]:.3f} |" for name in scores),
+        "| ranking | " + " | ".join(names) + " |",
+        "| --- | " + " | ".join("---" for _ in names) + " |",
+        *(f"| {k} | " + " | ".join(f"{v[n]:.3f}" for n in names) + " |" for k, v in table.items()),
+        "",
+        "![Bar chart of the table above](pipeline_metrics.png)",
+        "",
+        ("- `clinvar_on` and the full pipeline job are optimistic: the score reads the same ClinVar "
+        "labels that the answer key is made from."),
+        "- `clinvar_off` is the fair number: the ClinVar labels are hidden from the score.",
+        (f"- CADD is incomplete: the pipeline job had it for {job['cadd']} of {job['variants']} "
+        f"variants, and the E-01 rows (also `cadd_only`) for only {e01_cadd}. Fix planned in T-34."),
+        "",
+        f"## The job ({job_id})",
         "",
         "| job | value |",
         "| --- | --- |",
-        f"| time | {job['job_time'].total_seconds():.0f} s |",
+        f"| time | {seconds} s |",
         f"| QC passed | {job['passed_qc']} of {job['variants']} |",
         f"| shortlist | {job['shortlist']} |",
         f"| papers | {job['papers']} |",
         f"| claims made / verified / rejected | {job['claims']} / {job['verified']} / {job['rejected']} |",
         f"| AI requests | {job['llm_requests']} |",
         f"| AI tokens in / out | {job['tokens_in']} / {job['tokens_out']} |",
+        "",
+        "## What this run showed",
+        "",
+        (f"- Annotation took {job['annotate_time'].total_seconds():.0f} of {seconds} s, mostly "
+        "waiting for the slow VEP fallback."),
+        (f"- The AI stopped with claims for {job['explained']} of {job['shortlist']} shortlisted variants "
+        f"after {job['llm_requests']} requests. AI budget and speed: A-02."),
+        "",
     ]
     return "\n".join(lines)
 
@@ -80,15 +113,20 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("job_id")
     ap.add_argument("--database-url", default=os.environ.get("DATABASE_URL"))
+    ap.add_argument("--out", type=Path, default=Path(__file__).parent)
     a = ap.parse_args()
 
     truth = read_truth(DATA / "benchmark_grch38.truth.tsv")
     snapshot = read_annotations(DATA / "benchmark_grch38.annotations.tsv")
     positives = {key for key, row in truth.items() if row["label"] == "pathogenic"}
-    e01 = evaluate(load_rows(DATA / "benchmark_grch38.vcf", truth, snapshot), positives)
+    e01_rows = load_rows(DATA / "benchmark_grch38.vcf", truth, snapshot)
     with psycopg.connect(a.database_url) as conn:
         job, rows = load_job(conn, a.job_id)
-    print(render(job, score_job(rows, truth), e01["clinvar_on"]))
+    table = {**evaluate(e01_rows, positives), "full pipeline job": score_job(rows, truth)}
+    text = render(a.job_id, job, table, coverage(e01_rows)["cadd"])
+    (a.out / "pipeline_results.md").write_text(text, encoding="utf-8", newline="\n")
+    save_chart(table, a.out / "pipeline_metrics.png")
+    print(text)
 
 
 if __name__ == "__main__":
