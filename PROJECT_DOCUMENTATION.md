@@ -255,6 +255,7 @@ All must exist by Gate 3, except FASTA compare (Week 11).
 | GET, DELETE | /api/jobs/{id}                       | Job status and progress; delete job and file |
 | GET         | /api/jobs/{id}/events?after=         | Progress events (polled every 2 seconds)     |
 | GET         | /api/jobs/{id}/variants              | Annotated table with filter, sort, page      |
+| GET         | /api/jobs/{id}/variants.csv          | All QC-passed variants as CSV (finished job) |
 | GET         | /api/jobs/{id}/variants/{vid}        | One variant with papers and claims           |
 | GET         | /api/jobs/{id}/stats                 | Chart data                                   |
 | GET         | /api/jobs/{id}/claims                | Verified claims                              |

@@ -393,8 +393,8 @@ def get_report(
     )
 
 
-def report_filename(*names: str | None) -> str:
-    """'<name>-report.pdf' from the first name with a safe character in it, else 'job'.
+def report_filename(*names: str | None, suffix: str = "report.pdf") -> str:
+    """'<name>-<suffix>' from the first name with a safe character in it, else 'job'.
 
     Pass the job name, then the uploaded file name. Both come from the user: keep only safe
     characters, so the Content-Disposition header cannot be broken.
@@ -403,5 +403,5 @@ def report_filename(*names: str | None) -> str:
         stem = re.sub(r"\.vcf(\.gz)?$", "", name or "", flags=re.IGNORECASE)
         stem = re.sub(r"[^A-Za-z0-9._-]+", "_", stem).strip("._-")[:80]
         if stem:
-            return f"{stem}-report.pdf"
-    return "job-report.pdf"
+            return f"{stem}-{suffix}"
+    return f"job-{suffix}"
