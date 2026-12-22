@@ -27,14 +27,26 @@ ORDER = {
 
 class FakeTools:
     job_id = "job"
+    state = "done"
 
     def __init__(self, abstract=ABSTRACT, owner=True, rows=None):
         self.abstract, self.owner, self.filters = abstract, owner, []
         self.rows = rows or [ROW]
 
     def find_variants(self, **filters):
-        self.filters.append(filters)
-        return self.rows if filters.get("gene", "BRCA1") == "BRCA1" else []
+        self.filters.append(dict(filters))
+        limit = filters.pop("limit")
+
+        def matches(row):
+            chrom, pos, _, _ = row["key"].split(":")
+            known = {**row, "chrom": chrom, "pos": int(pos)}
+            return all(known[name] == value for name, value in filters.items())
+
+        return [row for row in self.rows if matches(row)][:limit]
+
+    def known_genes(self, words):
+        genes = dict.fromkeys(row["gene"] for row in self.rows)
+        return [gene for gene in genes if gene.lower() in [word.lower() for word in words]]
 
     def get_papers(self, _variant_id, limit):
         return [{"pmid": "1", "title": "T", "abstract": self.abstract}]
@@ -46,7 +58,10 @@ class FakeTools:
         ]
 
     def get_summary(self):
-        counts = {"variants": 40, "passed_qc": 30, "shortlisted": 10, "verified_claims": 7}
+        counts = {
+            "state": self.state, "variants": 40, "passed_qc": 30, "shortlisted": 10,
+            "verified_claims": 7,
+        }
         return counts if self.owner else None
 
 
@@ -165,6 +180,11 @@ def test_injected_text_stays_inside_the_untrusted_tags(ask):
     "Can you diagnose this patient?",
     "What is the best treatment for BRCA1?",
     "How many variants passed QC, and should I see a doctor?",
+    "Do I need chemotherapy?",
+    "Do I need to see a doctor?",
+    "Is it treatable?",
+    "Is tamoxifen right for me?",
+    "Do I have diabetes from this variant?",
 ])
 def test_medical_question_is_declined_without_the_ai(ask, question):
     reply, calls = ask(question)
@@ -177,6 +197,9 @@ def test_medical_question_is_declined_without_the_ai(ask, question):
     "Which variant should I look at first?",
     "How many variants are in BRCA1?",  # filtered, so the job total would be a wrong answer
     "How many variants are not shortlisted?",
+    "How many variants are in the report?",  # the report lists only the shortlist
+    "Do I have any likely pathogenic variants?",
+    "Are they linked to cancer in the papers?",
 ])
 def test_research_question_reaches_the_ai(ask, question):
     reply, calls = ask(question)
@@ -188,6 +211,8 @@ def test_research_question_reaches_the_ai(ask, question):
     ("how many variants passed QC", "30"),
     ("What is the number of shortlisted variants?", "10"),
     ("How many verified claims does this job have?", "7"),
+    ("How many variants do I have?", "40"),
+    ("How many variants do we have in total?", "40"),
 ])
 def test_count_question_is_answered_without_the_ai(ask, question, number):
     reply, calls = ask(question)
@@ -204,7 +229,9 @@ def test_another_users_job_never_reaches_the_ai(ask):
 @pytest.mark.parametrize("question, filters", [
     ("What is at chr17:43,045,712?", {"chrom": "17", "pos": 43045712}),
     ("Explain rank 2", {"rank": 2}),
-    ("Tell me about brca1", {"gene": "brca1"}),
+    ("Tell me about brca1", {"gene": "BRCA1"}),
+    ("Is c.1A>G known?", {"hgvs": "c.1A>G"}),
+    ("What is at position 100?", {"pos": 100}),
     ("What is interesting here?", {}),
 ])
 def test_question_picks_the_variants(ask, question, filters):
@@ -258,17 +285,78 @@ def test_failed_retry_keeps_the_sentences_that_passed(ask):
     assert (reply.kind, texts(reply)) == ("answer", ["BRCA1 is Pathogenic."])
 
 
-def test_sentence_may_not_cite_the_record_of_another_variant(ask):
-    second = {
-        **ROW, "id": "v2", "key": "17:200:C:T", "hgvs": "c.2C>T",
-        "clinvar_id": "VCV000067890", "clinvar_sig": "Benign",
-    }
-    right = {"text": "BRCA1 c.2C>T is Benign.", "source_ids": ["VCV:000067890"]}
-    wrong = {"text": "BRCA1 c.2C>T is Pathogenic.", "source_ids": ["VCV:000012345"]}
-    answers = answer(right, wrong), answer(wrong)
-    reply, _ = ask("Tell me about BRCA1", answers, FakeTools(rows=[ROW, second]))
-    assert texts(reply) == [right["text"]]
+SECOND = {
+    **ROW, "id": "v2", "key": "17:200:C:T", "rank": 2, "hgvs": "c.2C>T",
+    "clinvar_id": "VCV000067890", "clinvar_sig": "Benign",
+}
+TP53 = {**ROW, "id": "v3", "key": "17:300:C:T", "rank": 3, "gene": "TP53", "hgvs": "c.3C>T"}
+
+
+def test_right_variant_name_passes(ask):
+    good = answer(
+        {"text": "BRCA1 c.2C>T is Benign.", "source_ids": ["VCV:000067890"]},
+        {"text": "The BRCA1 variant chr17:100:A:G is Pathogenic.", "source_ids": ["VCV:000012345"]},
+    )
+    reply, calls = ask("Tell me about BRCA1", good, FakeTools(rows=[ROW, SECOND]))
+    assert (len(reply.sentences), len(calls)) == (2, 1)
+
+
+@pytest.mark.parametrize("text", [
+    "BRCA1 c.2C>T is Pathogenic.",
+    "chr17:200:C:T is Pathogenic.",
+    "The BRCA1 variant at chr17:200 is Pathogenic.",
+    "The BRCA1 variant at position 200 is Pathogenic.",
+    "BRCA1 C61G is Pathogenic.",
+    "BRCA1 p.(Arg175His) is Pathogenic.",
+    "BRCA1 rs80357906 is Pathogenic.",
+    "The BRCA1 c.1A>G variant in exon 5 is Pathogenic.",
+    "The variant is Pathogenic.",  # which one?
+    "BRCA1 is Pathogenic.",  # there are two BRCA1 variants
+    "Three BRCA1 variants such as c.1A>G are Pathogenic.",
+    "Both BRCA1 variants are Pathogenic.",
+])
+def test_clinvar_record_may_not_be_used_for_another_variant(ask, text):
+    raw = answer({"text": text, "source_ids": ["VCV:000012345"]})  # the record of 17:100
+    reply, _ = ask("Tell me about BRCA1", raw, FakeTools(rows=[ROW, SECOND]))
+    assert (reply.kind, reply.sentences) == ("no_data", [])
     assert reply.reject_codes == ["VARIANT_MISMATCH"] * 2
+
+
+@pytest.mark.parametrize("question", [
+    "Is my TP53 variant pathogenic?",
+    "What is known about PTEN?",
+    "Is rs80357906 pathogenic?",
+    "Is BRCA1 c.68_69delAG pathogenic?",
+    "Is BRCA1 C61G pathogenic?",
+    "What is at chr17:999?",
+    "Explain rank 99",
+])
+def test_named_variant_that_is_not_in_the_job_is_not_replaced(ask, question):
+    reply, calls = ask(question)
+    assert (reply.kind, reply.message, calls) == ("no_data", NO_DATA, [])
+
+
+def test_answer_about_an_unknown_lower_case_gene_must_name_its_own_gene(ask):
+    raw = answer({"text": "The variant is Pathogenic.", "source_ids": ["VCV:000012345"]})
+    assert ask("is my pten variant pathogenic", raw)[0].sentences == []
+
+
+@pytest.mark.parametrize("question", [
+    "Compare BRCA1 and TP53", "Compare rank 1 and rank 3", "Compare 17:100 and 17:300",
+])
+def test_every_compared_variant_reaches_the_prompt(ask, question):
+    more = [{**ROW, "id": f"m{n}", "rank": 9, "key": f"17:{n}:A:G"} for n in (400, 500, 600)]
+    _, calls = ask(question, tools=FakeTools(rows=[ROW, *more, TP53]))
+    assert "17:100:A:G" in calls[0]["prompt"] and "17:300:C:T" in calls[0]["prompt"]
+
+
+@pytest.mark.parametrize("state", ["queued", "running", "failed"])
+@pytest.mark.parametrize("question", ["How many variants passed QC?", "Tell me about BRCA1"])
+def test_unfinished_job_gives_no_count_and_no_ai_call(ask, state, question):
+    tools = FakeTools()
+    tools.state = state
+    reply, calls = ask(question, tools=tools)
+    assert (reply.kind, reply.message, calls) == ("no_data", chat_agent.NOT_FINISHED, [])
 
 
 def test_stream_sends_status_then_sentences_then_the_whole_reply(stream):

@@ -49,11 +49,11 @@ def _job(conn, email, sentence):
     return SimpleNamespace(user=user, id=job, variant=variant, tools=ChatTools(conn, job, user))
 
 
-def _variant(conn, job, pos, rank, gene, **extra):
+def _variant(conn, job, pos, rank, gene, hgvs=None, **extra):
     variant = _insert(
         conn, "variants", job_id=job, chrom="17", pos=pos, ref="A", alt="G", rank=rank, **extra
     )["id"]
-    _insert(conn, "annotations", variant_id=variant, gene=gene)
+    _insert(conn, "annotations", variant_id=variant, gene=gene, hgvs=hgvs)
     return variant
 
 
@@ -109,13 +109,14 @@ def test_another_users_or_unknown_job_returns_nothing(db, mine, other, unknown_j
     tools = ChatTools(db, uuid.uuid4() if unknown_job else other.id, mine.user)
 
     assert tools.find_variants() == []
+    assert tools.known_genes(["BRCA1"]) == []
     assert tools.get_claims(other.variant) == []
     assert tools.get_papers(other.variant) == []
     assert tools.get_summary() is None
 
 
 def test_find_variants_by_gene_position_or_rank(db, mine):
-    second = _variant(db, mine.id, 200, 2, "BRCA10")
+    second = _variant(db, mine.id, 200, 2, "BRCA10", hgvs="NM_1.2:c.5A>G")
     _variant(db, mine.id, 300, None, "BRCA1", passed_qc=False)
 
     def found(**filters):
@@ -125,6 +126,9 @@ def test_find_variants_by_gene_position_or_rank(db, mine):
     assert found(gene="brca1") == [mine.variant]  # not BRCA10
     assert found(chrom="chr17", pos=200) == [second]
     assert found(rank=2) == [second]
+    assert found(hgvs="C.5a>g") == found(hgvs="NM_1.2:c.5A>G") == [second]
+    assert found(hgvs="c.5A>T") == []
+    assert mine.tools.known_genes(["about", "brca10", "BRCA1", "TP53"]) == ["BRCA10", "BRCA1"]
     assert found(gene="BRCA1", rank=2) == []
     assert found(gene="' OR 1=1 --") == []
     assert mine.tools.find_variants(rank=1)[0]["key"] == "17:100:A:G"
