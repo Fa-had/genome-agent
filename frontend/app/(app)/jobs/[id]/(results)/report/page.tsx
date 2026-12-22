@@ -63,10 +63,12 @@ export default function ReportPage() {
             </Banner>
           )}
           {markdown && <Markdown>{markdown}</Markdown>}
-          <p className="mb-0 mt-8 text-xs text-slate-600">
-            The report above is generated from this job&apos;s results. Download
-            it as Markdown or PDF.
-          </p>
+          {markdown && (
+            <p className="mb-0 mt-8 text-xs text-slate-600">
+              The report above is generated from this job&apos;s results.
+              Download it as Markdown or PDF.
+            </p>
+          )}
         </Card>
         <div className="flex flex-col gap-5">
           <Card className="p-5">

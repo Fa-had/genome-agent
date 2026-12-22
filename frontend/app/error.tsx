@@ -7,7 +7,7 @@ import { AppFooter } from "@/components/shell/app-footer";
 export default function PageError({ retry }: { error: Error; retry: () => void }) {
   return (
     <div className="flex min-h-screen flex-col">
-      <ErrorPage status={500} onRetry={retry} />
+      <ErrorPage status="crash" onRetry={retry} />
       <AppFooter />
     </div>
   );

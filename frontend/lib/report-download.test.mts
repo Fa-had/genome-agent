@@ -3,8 +3,8 @@ import { test } from "node:test";
 
 import { fetchReportPdf } from "./report-download.ts";
 
-const answer = (status: number, headers = {}) => async () =>
-  new Response("body", { status, headers });
+const answer = (status: number, message = "") => async () =>
+  Response.json({ error: { code: "ANY", message } }, { status });
 
 test("the PDF is requested from the report URL with the login cookie", async () => {
   const calls: unknown[][] = [];
@@ -24,7 +24,8 @@ test("a missing file name falls back to a default", async () => {
 });
 
 test("each failure gives a clear message", async () => {
-  await assert.rejects(fetchReportPdf("job-1", answer(404)), /not ready yet/);
+  await assert.rejects(fetchReportPdf("job-1", answer(404, "The report is not ready yet")), /not ready yet/);
+  await assert.rejects(fetchReportPdf("job-1", answer(404, "Job not found")), /This job no longer exists/);
   await assert.rejects(fetchReportPdf("job-1", answer(403)), /do not have access/);
   await assert.rejects(fetchReportPdf("job-1", answer(401)), /Log in again/);
   await assert.rejects(fetchReportPdf("job-1", answer(500)), /could not be created/);
