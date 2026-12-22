@@ -28,15 +28,18 @@ const STATUS = {
 
 export default function ChatPage() {
   const { id } = useParams<{ id: string }>();
-  const { data, error, loading } = useQuery(
-    async () =>
-      unwrap(
-        await api.GET("/api/jobs/{job_id}/chat", {
-          params: { path: { job_id: id } },
-        }),
-      ),
-    [id],
-  );
+  const [asked, setAsked] = useState<Exchange[]>([]);
+  const { data, error, loading } = useQuery(async () => {
+    const history = unwrap(
+      await api.GET("/api/jobs/{job_id}/chat", {
+        params: { path: { job_id: id } },
+      }),
+    );
+    // Next keeps this page's state while another tab is open and loads again on return. The
+    // history then has the answers of this visit too, so they would be shown twice.
+    setAsked([]);
+    return history;
+  }, [id]);
   // Only for the suggestions, so without it the chat still works.
   const { data: stats } = useQuery(
     async () =>
@@ -47,7 +50,6 @@ export default function ChatPage() {
       ),
     [id],
   );
-  const [asked, setAsked] = useState<Exchange[]>([]);
   const [live, setLive] = useState<LiveAnswer | null>(null);
   const [running, setRunning] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
