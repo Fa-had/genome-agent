@@ -23,7 +23,7 @@ Run `gen:types` after every API change and commit `lib/api/types.ts`. Never edit
 | `/jobs/[id]` | Queued, running (live pipeline + log), failed (retry) | real API, polls `/events` every 2 s |
 | `/jobs/[id]/summary` | Stats, charts, top candidates | job counts real, rest **preview** |
 | `/jobs/[id]/variants` | Table, filters, detail drawer | **preview** |
-| `/jobs/[id]/chat` | Chat | real history; sending is not connected yet |
+| `/jobs/[id]/chat` | Chat | real API, answers are streamed |
 | `/jobs/[id]/report` | Report | real report, Markdown and PDF download |
 | `/fasta` | FASTA compare | runs in the browser (preview aligner, up to 2,000 bp) |
 

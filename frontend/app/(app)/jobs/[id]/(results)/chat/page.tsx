@@ -1,17 +1,32 @@
 "use client";
 
 import { useParams } from "next/navigation";
+import { useState } from "react";
 
 import { Disclaimer } from "@/components/disclaimer";
 import { SourceChip } from "@/components/job/source-chip";
 import { LogoMark } from "@/components/shell/logo";
 import { Banner } from "@/components/ui/banner";
+import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
+import { Field, Input } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
-import { api, unwrap } from "@/lib/api/client";
+import { api, askQuestion, unwrap } from "@/lib/api/client";
 import { describeError } from "@/lib/api/errors";
-import { citedSources, toExchanges } from "@/lib/chat-history";
+import {
+  citedSources,
+  toExchange,
+  toExchanges,
+  type Exchange,
+} from "@/lib/chat-history";
+import { applyEvent, startAnswer, type LiveAnswer } from "@/lib/chat-stream";
 import { useQuery } from "@/lib/use-query";
+
+const STATUS = {
+  searching: "Searching this job's data…",
+  writing: "Writing the answer…",
+  correcting: "Correcting the answer…",
+};
 
 export default function ChatPage() {
   const { id } = useParams<{ id: string }>();
@@ -24,8 +39,46 @@ export default function ChatPage() {
       ),
     [id],
   );
-  const exchanges = toExchanges(data?.items ?? []);
+  const [asked, setAsked] = useState<Exchange[]>([]);
+  const [live, setLive] = useState<LiveAnswer | null>(null);
+  const [running, setRunning] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [text, setText] = useState("");
+
+  const exchanges = [...toExchanges(data?.items ?? []), ...asked];
+  if (live) {
+    const { question, sentences } = live;
+    exchanges.push({ id: "live", question, sentences, declined: false, message: "" });
+  }
   const cited = citedSources(exchanges);
+
+  // Not cancelled when the user leaves the tab: the reply is then saved and in the history later.
+  async function send() {
+    const question = text.trim();
+    if (!question || running || loading) return;
+    let answer = startAnswer(question);
+    setLive(answer);
+    setRunning(true);
+    setProblem(null);
+    setText("");
+    try {
+      for await (const event of askQuestion(id, question)) {
+        answer = applyEvent(answer, event);
+        setLive(answer);
+      }
+      const { reply, error: failure } = answer;
+      if (!reply) throw new Error("The stream ended without a done event");
+      setAsked((a) => [...a, toExchange(`asked-${a.length}`, question, reply)]);
+      setLive(null);
+      // An error of the answer itself is already the message of the reply.
+      if (failure !== reply.message) setProblem(failure);
+    } catch (err) {
+      setProblem(describeError(err));
+      setText(question);
+    } finally {
+      setRunning(false);
+    }
+  }
 
   return (
     <main className="mx-auto w-full max-w-336 px-8 py-8">
@@ -76,10 +129,40 @@ export default function ChatPage() {
                 </div>
               </div>
             ))}
+            {running && (
+              <Spinner label={live?.status ? STATUS[live.status] : "Sending…"} />
+            )}
+            {problem && <Banner tone="error">{problem}</Banner>}
           </div>
-          <p className="m-0 border-t border-slate-200 p-5 text-xs text-slate-600">
-            <Disclaimer />
-          </p>
+          <div className="border-t border-slate-200 p-5">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                send();
+              }}
+              className="flex items-end gap-3"
+            >
+              <Field
+                label="Ask about this job's data"
+                htmlFor="question"
+                className="flex-1"
+              >
+                <Input
+                  id="question"
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                  maxLength={500}
+                  autoComplete="off"
+                />
+              </Field>
+              <Button type="submit" disabled={!text.trim() || running || loading}>
+                Send
+              </Button>
+            </form>
+            <p className="m-0 mt-3 text-xs text-slate-600">
+              <Disclaimer />
+            </p>
+          </div>
         </Card>
 
         <div className="flex flex-col gap-5">

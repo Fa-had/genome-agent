@@ -1,5 +1,6 @@
 import createClient from "openapi-fetch";
 
+import { readEvents, type ChatEvent } from "@/lib/chat-stream";
 import { isDeleted } from "@/lib/job-delete";
 
 import { toApiError } from "./errors";
@@ -26,6 +27,16 @@ export function unwrap<T>(res: { data?: T; error?: unknown; response: Response }
 export async function deleteJob(id: string): Promise<void> {
   const { error, response } = await api.DELETE("/api/jobs/{job_id}", { params: { path: { job_id: id } } });
   if (!isDeleted(response.status)) throw toApiError(response.status, error);
+}
+
+/** Ask a question about a job. Yields the events of the answer as they arrive. */
+export async function* askQuestion(id: string, question: string): AsyncGenerator<ChatEvent> {
+  const res = await api.POST("/api/jobs/{job_id}/chat", {
+    params: { path: { job_id: id } },
+    body: { question },
+    parseAs: "stream",
+  });
+  yield* readEvents(unwrap(res) as ReadableStream<Uint8Array>);
 }
 
 /** Upload a VCF with progress (fetch cannot report upload progress, XHR can). */
