@@ -265,6 +265,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/jobs/{job_id}/variants.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Variants Csv
+         * @description All QC-passed variants as CSV, highest research priority score first.
+         */
+        get: operations["download_variants_csv_api_jobs__job_id__variants_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/jobs/{job_id}/claims": {
         parameters: {
             query?: never;
@@ -322,6 +342,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/jobs/{job_id}/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get History
+         * @description The answered questions of the job with their verified replies, oldest first.
+         */
+        get: operations["get_history_api_jobs__job_id__chat_get"];
+        put?: never;
+        /**
+         * Ask
+         * @description Ask a question. Server-sent events, the format is described at `stream_answer`.
+         *
+         *     The reply is saved just before "done" is sent. If that fails, an extra "error" event says so.
+         */
+        post: operations["ask_api_jobs__job_id__chat_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -367,6 +413,108 @@ export interface components {
             /** Warnings */
             warnings: string[];
         };
+        /** ChatCounts */
+        ChatCounts: {
+            /**
+             * Shown
+             * @default 0
+             */
+            shown: number;
+            /**
+             * Dropped
+             * @default 0
+             */
+            dropped: number;
+            /**
+             * Ai Requests
+             * @default 0
+             */
+            ai_requests: number;
+        };
+        /**
+         * ChatEvent
+         * @description One step of a streamed reply, see stream_answer for the format.
+         */
+        ChatEvent: {
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "status" | "sentence" | "error" | "done";
+            /** Status */
+            status?: ("searching" | "writing" | "correcting") | null;
+            /** Text */
+            text?: string | null;
+            /** Source Ids */
+            source_ids?: string[] | null;
+            /** Message */
+            message?: string | null;
+            /** Reason */
+            reason?: ("ai_daily_limit" | "ai_busy" | "job_budget" | "failed" | "not_saved") | null;
+            counts?: components["schemas"]["ChatCounts"] | null;
+            reply?: components["schemas"]["ChatReply"] | null;
+        };
+        /** ChatHistory */
+        ChatHistory: {
+            /**
+             * Disclaimer
+             * @default Research use only
+             * @constant
+             */
+            disclaimer: "Research use only";
+            /** Items */
+            items: components["schemas"]["ChatMessage"][];
+        };
+        /** ChatMessage */
+        ChatMessage: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "user" | "assistant";
+            /** Question */
+            question?: string | null;
+            reply?: components["schemas"]["ChatReply"] | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** ChatQuestion */
+        ChatQuestion: {
+            /** Question */
+            question: string;
+        };
+        /**
+         * ChatReply
+         * @description Safe to show: `sentences` holds verified sentences only.
+         */
+        ChatReply: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "declined" | "count" | "no_data" | "failed" | "answer";
+            /**
+             * Message
+             * @default
+             */
+            message: string;
+            /** Sentences */
+            sentences?: components["schemas"]["Sentence"][];
+            /**
+             * Disclaimer
+             * @default Research use only
+             * @constant
+             */
+            disclaimer: "Research use only";
+        };
         /** ChromosomeCount */
         ChromosomeCount: {
             /** Count */
@@ -400,6 +548,8 @@ export interface components {
             message: string;
             /** Line */
             line?: number | null;
+            /** Reason */
+            reason?: ("hourly_limit" | "busy") | null;
         };
         /** ErrorResponse */
         ErrorResponse: {
@@ -507,6 +657,13 @@ export interface components {
             daily_requests: number | null;
             /** Daily Tokens */
             daily_tokens: number | null;
+        };
+        /** Sentence */
+        Sentence: {
+            /** Text */
+            text: string;
+            /** Source Ids */
+            source_ids: string[];
         };
         /** UsageTodayOut */
         UsageTodayOut: {
@@ -1072,6 +1229,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     create_demo_job_api_jobs_demo_post: {
@@ -1103,6 +1269,15 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1302,6 +1477,15 @@ export interface operations {
             };
             /** @description Validation Error */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1516,6 +1700,64 @@ export interface operations {
             };
         };
     };
+    download_variants_csv_api_jobs__job_id__variants_csv_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": unknown;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     list_claims_api_jobs__job_id__claims_get: {
         parameters: {
             query?: never;
@@ -1601,6 +1843,135 @@ export interface operations {
             };
             /** @description Validation Error */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_history_api_jobs__job_id__chat_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatHistory"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ask_api_jobs__job_id__chat_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatQuestion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": unknown;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

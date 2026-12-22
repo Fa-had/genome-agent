@@ -1,13 +1,16 @@
+import csv
 import datetime as dt
+import io
 import uuid
 from collections import Counter
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Response
 from pydantic import BaseModel, Field
 
 from app.api.deps import Database, OwnedJob
-from app.core.errors import ApiError
+from app.api.jobs import report_filename
+from app.core.errors import ApiError, ErrorResponse
 from bio.keys import PRIMARY_CHROMS, normalize_chrom
 
 router = APIRouter(prefix="/jobs/{job_id}", tags=["variants"])
@@ -144,6 +147,71 @@ def list_variants(job: OwnedJob, db: Database, query: Annotated[VariantQuery, Qu
             [*args, query.page_size, (query.page - 1) * query.page_size],
         ).fetchall()
     return VariantPage(items=items, page=query.page, page_size=query.page_size, total=total)
+
+
+CSV_COLUMNS = {
+    "rank": "rank",
+    "research_priority_score": "priority_score",
+    "gene": "gene",
+    "chrom": "chrom",
+    "pos": "pos",
+    "ref": "ref",
+    "alt": "alt",
+    "consequence": "consequence",
+    "gnomad_af": "gnomad_af",
+    "clinvar_significance": "clinvar_sig",
+    "clinvar_id": "clinvar_id",
+    "cadd": "cadd",
+    "score_breakdown": "score_breakdown",
+}
+
+
+def _csv_cell(value):
+    """One CSV cell. Only text can hold a formula, so numbers are never changed."""
+    if value is None:
+        return ""
+    if isinstance(value, dict):
+        value = ", ".join(f"{k} {v:g}" for k, v in value.items() if v is not None)
+    if isinstance(value, float) and value.is_integer():
+        return int(value)  # 8, as in the table, not 8.0
+    # A lone "-" is a real allele (deletion) and not a formula.
+    if isinstance(value, str) and value != "-" and value.startswith(("=", "+", "-", "@")):
+        return f"'{value}"
+    return value
+
+
+@router.get(
+    "/variants.csv",
+    response_class=Response,
+    responses={
+        200: {"content": {"text/csv": {}}},
+        **{status: {"model": ErrorResponse} for status in (401, 403, 404)},
+    },
+)
+def download_variants_csv(job: OwnedJob, db: Database):
+    """All QC-passed variants as CSV, highest research priority score first."""
+    if job["state"] != "done":
+        raise ApiError(404, "NOT_FOUND", "The analysis of this job is not finished yet")
+    rows = db.execute(
+        f"SELECT {COLUMNS} {FROM} AND v.passed_qc "
+        f"ORDER BY v.rank NULLS LAST, {LOCUS}, v.ref, v.alt",
+        (job["id"],),
+    ).fetchall()
+    out = io.StringIO()
+    writer = csv.writer(out)
+    writer.writerow(["Research use only. Not a diagnostic tool."])
+    writer.writerow(CSV_COLUMNS)
+    for row in rows:
+        variant = Variant.model_validate(row)  # same types as the Variants tab
+        writer.writerow([_csv_cell(getattr(variant, field)) for field in CSV_COLUMNS.values()])
+    name = report_filename(
+        (job.get("params") or {}).get("name"), job.get("filename"), suffix="variants.csv"
+    )
+    return Response(
+        content=out.getvalue(),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{name}"'},
+    )
 
 
 def _verified_claims(db: Database, job_id: uuid.UUID, variant_id: uuid.UUID | None = None):

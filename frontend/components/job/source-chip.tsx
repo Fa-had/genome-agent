@@ -9,7 +9,7 @@ export function SourceChip({ id }: { id: string }) {
     <a
       href={url}
       target="_blank"
-      rel="noreferrer"
+      rel="noopener noreferrer"
       className={`${cls} hover:bg-teal-100 hover:text-teal-800`}
     >
       {label}

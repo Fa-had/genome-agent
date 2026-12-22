@@ -120,7 +120,7 @@ def test_rate_limit_fallback_cache_and_usage(llm_job, monkeypatch):
     monkeypatch.setattr(client, "sleep", waits.append)
     monkeypatch.setattr(client, "_post", post)
     assert _complete(store, job).count == _complete(store, job).count == 2
-    assert calls == [provider.name for provider in providers] and waits == [1, 2, 4, 8]
+    assert calls == [provider.name for provider in providers] and waits == [1]  # then the daily limit
     with store.connect() as conn:
         assert conn.execute(
             "SELECT llm_requests, tokens_in, tokens_out FROM jobs WHERE id = %s", (job,)
@@ -148,6 +148,107 @@ def test_rate_limit_fallback_cache_and_usage(llm_job, monkeypatch):
         assert [row["message"] for row in answers] == [
             f"LLM answer from: {providers[1].name} ({providers[1].model})"
         ]
+
+
+def test_our_daily_limit_fails_at_once_without_a_request(llm_job, monkeypatch):
+    store, job, providers, _ = llm_job
+    providers[0].daily_requests = providers[1].daily_tokens = 1
+    with store.connect() as conn:
+        client._reserve(conn, providers[0], 1)
+    monkeypatch.setattr(client, "sleep", lambda _seconds: pytest.fail("no retry"))
+    # The fixture's _post fails the test if anything is sent.
+    with pytest.raises(client.LLMError, match="our daily limit is reached") as failure:
+        _complete(store, job)
+    assert failure.value.reason == "ai_daily_limit"
+
+
+def test_our_limit_per_minute_waits_and_then_says_busy(llm_job, monkeypatch):
+    store, job, providers, _ = llm_job
+    with store.connect() as conn:
+        for provider in providers:
+            provider.rpm = 1
+            assert client._reserve(conn, provider, 1)
+    waits = []
+    monkeypatch.setattr(client, "sleep", waits.append)
+    # The fixture's _post fails the test if anything is sent.
+    with pytest.raises(client.LLMError) as failure:
+        _complete(store, job)
+    assert (failure.value.reason, waits) == ("ai_busy", [1, 2, 4, 8] * 2)
+
+
+@pytest.mark.parametrize("status, second_daily_tokens, reason", [
+    (429, None, "ai_busy"),
+    (429, 1, "ai_busy"),  # one provider is busy, the other one is done for today
+    (500, 1, None),
+])
+def test_the_reason_covers_all_providers(
+    llm_job, monkeypatch, status, second_daily_tokens, reason
+):
+    store, job, providers, _ = llm_job
+    providers[1].daily_tokens = second_daily_tokens
+    waits = []
+
+    def post(*_args):
+        raise client._HTTPFailure(status)
+
+    monkeypatch.setattr(client, "sleep", waits.append)
+    monkeypatch.setattr(client, "_post", post)
+    with pytest.raises(client.LLMError) as failure:
+        _complete(store, job)
+    assert failure.value.reason == reason
+    assert waits[:4] == ([1, 2, 4, 8] if status == 429 else [])
+
+
+def test_a_cached_answer_names_the_model_that_wrote_it(llm_job, monkeypatch):
+    store, job, providers, _ = llm_job
+    model = f"{providers[0].name} ({providers[0].model})"
+    monkeypatch.setattr(client, "_post", lambda *_: _reply())
+    with store.connect() as conn:
+        second = conn.execute(
+            "INSERT INTO jobs (user_id, filename, file_path) "
+            "SELECT user_id, 'fixture', 'fixture' FROM jobs WHERE id = %s RETURNING id", (job,),
+        ).fetchone()["id"]
+
+    def ask_from_second_job():
+        answer = asyncio.run(client.complete_json(
+            store, second, Answer, system="Count items", prompt=f"Fixture {job}",
+        ))
+        with store.connect() as conn:
+            return answer.count, conn.execute(
+                "SELECT message FROM job_events WHERE job_id = %s ORDER BY id DESC LIMIT 1",
+                (second,),
+            ).fetchone()["message"]
+
+    _complete(store, job)
+    monkeypatch.setattr(client, "_post", lambda *_: pytest.fail("the cache must answer"))
+    assert ask_from_second_job() == (2, f"LLM answer from cache: {model}")
+    with store.connect() as conn:  # an entry from before the model was stored: only the text
+        conn.execute(
+            "UPDATE api_cache SET response = response->'content' "
+            "WHERE key LIKE 'llm:answer:%%' AND response->>'model' = %s", (model,),
+        )
+    assert ask_from_second_job() == (2, "LLM answer from cache: model not recorded")
+
+
+@pytest.mark.parametrize("entry, message", [
+    ({"content": '{"count":7}', "model": 5}, "LLM answer from cache: model not recorded"),
+    ({"content": 5, "model": "m"}, None), ({}, None), ([1], None), ("no json", None),
+])
+def test_a_damaged_cache_entry_never_crashes(llm_job, monkeypatch, entry, message):
+    store, job, providers, _ = llm_job
+    monkeypatch.setattr(client, "_post", lambda *_: _reply())
+    _complete(store, job)
+    with store.connect() as conn:
+        conn.execute(
+            "UPDATE api_cache SET response = %s WHERE response->>'model' = %s",
+            (client.Jsonb(entry), f"{providers[0].name} ({providers[0].model})"),
+        )
+    assert _complete(store, job).count == (7 if message else 2)
+    with store.connect() as conn:
+        last = conn.execute(
+            "SELECT message FROM job_events WHERE job_id = %s ORDER BY id DESC LIMIT 1", (job,)
+        ).fetchone()["message"]
+    assert last == (message or f"LLM answer from: {providers[0].name} ({providers[0].model})")
 
 
 def test_invalid_json_retries_and_payment_error(llm_job, monkeypatch):
@@ -180,7 +281,8 @@ def test_provider_pacing_and_job_caps(llm_job, monkeypatch):
         assert client._reserve(conn, providers[0], 2)
         assert client._reserve(conn, providers[0], 2) is None
         assert client._reserve(conn, providers[1], 19)
-        assert client._reserve(conn, providers[1], 2) is None
+        with pytest.raises(client._DailyLimit):
+            client._reserve(conn, providers[1], 2)
 
     providers[0].rpm = None
     monkeypatch.setattr(client, "_post", lambda *_: _reply())

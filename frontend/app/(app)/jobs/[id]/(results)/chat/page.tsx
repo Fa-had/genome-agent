@@ -1,179 +1,221 @@
 "use client";
 
-import { ArrowRight, ShieldCheck } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useParams } from "next/navigation";
+import { useEffect, useState } from "react";
 
+import { Disclaimer } from "@/components/disclaimer";
 import { SourceChip } from "@/components/job/source-chip";
+import { LogoMark } from "@/components/shell/logo";
+import { useSession } from "@/components/shell/session";
 import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
-import { Card, CardTitle, PreviewNote } from "@/components/ui/card";
-import { Input } from "@/components/ui/field";
-import { LogoMark } from "@/components/shell/logo";
-import {
-  INITIAL,
-  SUGGESTIONS,
-  answer,
-  type ChatMessage,
-} from "@/lib/mock/chat";
-import { VARIANTS } from "@/lib/mock/results";
-import { parseSource } from "@/lib/sources";
+import { Card, CardTitle } from "@/components/ui/card";
+import { Field, Input } from "@/components/ui/field";
+import { Spinner } from "@/components/ui/spinner";
+import { api, askQuestion, unwrap } from "@/lib/api/client";
+import { describeError } from "@/lib/api/errors";
+import { checkQuestion, runQuestion } from "@/lib/chat-ask";
+import { citedSources, toExchanges, type Exchange } from "@/lib/chat-history";
+import type { LiveAnswer } from "@/lib/chat-stream";
+import { suggestQuestions } from "@/lib/chat-suggestions";
+import { useQuery } from "@/lib/use-query";
 
-const LIMIT = 20;
+const STATUS = {
+  searching: "Searching this job's data…",
+  writing: "Writing the answer…",
+  correcting: "Correcting the answer…",
+};
 
 export default function ChatPage() {
-  const [messages, setMessages] = useState<ChatMessage[]>(INITIAL);
-  const [text, setText] = useState("");
-  const [thinking, setThinking] = useState(false);
-  const [asked, setAsked] = useState(2);
-  const endRef = useRef<HTMLDivElement>(null);
-  const limited = asked >= LIMIT;
-
-  useEffect(() => {
-    endRef.current?.scrollIntoView({ block: "nearest" });
-  }, [messages, thinking]);
-
-  function send(q: string) {
-    const question = q.trim();
-    if (!question || thinking || limited) return;
-    setMessages((m) => [...m, { role: "user", text: question }]);
-    setText("");
-    setAsked((n) => n + 1);
-    setThinking(true);
-    setTimeout(() => {
-      setMessages((m) => [...m, answer(question)]);
-      setThinking(false);
-    }, 700);
-  }
-
-  const cited = [
-    ...new Set(
-      messages.flatMap((m) =>
-        "parts" in m ? m.parts.flatMap((p) => p.sources) : [],
+  const { id } = useParams<{ id: string }>();
+  const [asked, setAsked] = useState<Exchange[]>([]);
+  const { data, error, loading } = useQuery(async () => {
+    const history = unwrap(
+      await api.GET("/api/jobs/{job_id}/chat", {
+        params: { path: { job_id: id } },
+      }),
+    );
+    // Next keeps this page's state while another tab is open and loads again on return. The
+    // history then has the answers of this visit too, so they would be shown twice.
+    setAsked([]);
+    return history;
+  }, [id]);
+  // Only for the suggestions, so without it the chat still works.
+  const { data: stats } = useQuery(
+    async () =>
+      unwrap(
+        await api.GET("/api/jobs/{job_id}/stats", {
+          params: { path: { job_id: id } },
+        }),
       ),
-    ),
-  ];
+    [id],
+  );
+  const [live, setLive] = useState<LiveAnswer | null>(null);
+  const [running, setRunning] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [invalid, setInvalid] = useState<string | null>(null);
+  const [closed, setClosed] = useState(false);
+  const [text, setText] = useState("");
+
+  // Checks the login again; without one, AuthGuard opens the login page.
+  const { reload: checkLogin } = useSession();
+  const loggedOut = error?.status === 401;
+  useEffect(() => {
+    if (loggedOut) checkLogin();
+  }, [loggedOut, checkLogin]);
+
+  const exchanges = [...toExchanges(data?.items ?? []), ...asked];
+  if (live) {
+    const { question, sentences } = live;
+    exchanges.push({ id: "live", question, sentences, notice: false, message: "", dropped: 0 });
+  }
+  const cited = citedSources(exchanges);
+
+  // Not cancelled when the user leaves the tab: the reply is then saved and in the history later.
+  async function send(input: string) {
+    const question = input.trim();
+    if (running || loading || closed) return;
+    const reason = checkQuestion(question);
+    setInvalid(reason);
+    if (reason) return;
+    setRunning(true);
+    setProblem(null);
+    setText("");
+    const { exchange, problem, retry, next } = await runQuestion(
+      `asked-${asked.length}`,
+      question,
+      (q) => askQuestion(id, q),
+      setLive,
+      describeError,
+    );
+    if (exchange) setAsked((a) => [...a, exchange]);
+    setLive(null);
+    setProblem(problem);
+    // Unless the next question was already typed while waiting.
+    if (retry) setText((typed) => typed || question);
+    setClosed(next === "closed");
+    setRunning(false);
+    if (next === "login") checkLogin();
+  }
 
   return (
     <main className="mx-auto w-full max-w-336 px-8 py-8">
-      <Banner tone="info" className="mb-5">
-        Preview: answers here are canned examples. The real chat (with the free
-        language model and the Citation Verifier) is not connected yet.
-      </Banner>
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <Card className="flex min-h-140 flex-col overflow-hidden">
           <div
             className="flex flex-1 flex-col gap-5 overflow-y-auto p-6"
             role="log"
-            aria-live="polite"
             aria-label="Conversation"
           >
-            {messages.map((m, i) =>
-              m.role === "user" ? (
-                <div
-                  key={i}
-                  className="ml-auto max-w-[80%] rounded-2xl rounded-br-sm bg-teal-700 px-4 py-3 text-[15px] text-white"
-                >
-                  {m.text}
+            {loading && <Spinner label="Loading the chat" />}
+            {error && (
+              <Banner tone="error">
+                The chat could not be loaded. {describeError(error)}
+              </Banner>
+            )}
+            {data && exchanges.length === 0 && (
+              <p className="m-0 text-[15px] text-slate-600">
+                No questions yet. Your questions about this job and their
+                answers will appear here.
+              </p>
+            )}
+            {exchanges.map((e) => (
+              <div key={e.id} className="flex flex-col gap-5">
+                <div className="ml-auto max-w-[80%] whitespace-pre-wrap wrap-anywhere rounded-2xl rounded-br-sm bg-teal-700 px-4 py-3 text-[15px] text-white">
+                  {e.question}
                 </div>
-              ) : (
-                <div key={i} className="flex gap-3">
+                <div className="flex gap-3">
                   <span className="mt-1 flex size-7 flex-none items-center justify-center rounded-full bg-teal-50">
                     <LogoMark size={16} />
                   </span>
-                  {"refusal" in m ? (
-                    <div className="max-w-[80%] rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-[15px] leading-relaxed text-amber-900">
-                      {m.refusal}
-                    </div>
-                  ) : (
-                    <div className="min-w-0 max-w-[85%]">
-                      {m.parts.map((p, j) => (
-                        <p
-                          key={j}
-                          className="m-0 mb-2 text-[15px] leading-relaxed"
-                        >
-                          {p.text}{" "}
-                          {p.sources.map((s) => (
-                            <SourceChip key={s} id={s} />
+                  <div className="min-w-0 max-w-[85%] text-[15px] leading-relaxed">
+                    {e.sentences.map((s, i) => (
+                      <p key={i} className="m-0 mb-2">
+                        {s.text}{" "}
+                        <span className="inline-flex flex-wrap gap-1">
+                          {s.source_ids.map((source) => (
+                            <SourceChip key={source} id={source} />
                           ))}
-                        </p>
+                        </span>
+                      </p>
+                    ))}
+                    {e.message &&
+                      (e.notice ? (
+                        <Banner tone="warning">{e.message}</Banner>
+                      ) : (
+                        <p className="m-0">{e.message}</p>
                       ))}
-                      {m.verified && (
-                        <p className="m-0 flex items-center gap-1.5 text-xs font-semibold text-green-800">
-                          <ShieldCheck className="size-3.5" aria-hidden />{" "}
-                          {m.verified}
-                        </p>
-                      )}
-                    </div>
-                  )}
+                    {e.dropped > 0 && (
+                      <p className="m-0 mt-2 text-xs text-slate-600">
+                        {e.dropped === 1 ? "1 sentence" : `${e.dropped} sentences`}{" "}
+                        could not be verified against this job&apos;s sources
+                        and {e.dropped === 1 ? "was" : "were"} left out.
+                      </p>
+                    )}
+                  </div>
                 </div>
-              ),
+              </div>
+            ))}
+            {running && (
+              <Spinner label={live?.status ? STATUS[live.status] : "Sending…"} />
             )}
-            {thinking && (
-              <p className="m-0 text-sm text-slate-600" role="status">
-                Reading this job&apos;s evidence…
-              </p>
+            {problem && (
+              <Banner tone={closed ? "info" : "error"}>{problem}</Banner>
             )}
-            <div ref={endRef} />
           </div>
-
           <div className="border-t border-slate-200 p-5">
-            <div className="mb-3 flex flex-wrap gap-2">
-              {SUGGESTIONS.map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  disabled={limited || thinking}
-                  onClick={() => send(s)}
-                  className="rounded-full border border-teal-200 bg-teal-50 px-3.5 py-2 text-[13px] font-medium text-teal-800 hover:bg-teal-100 disabled:opacity-50"
-                >
-                  {s}
-                </button>
-              ))}
-            </div>
-            {limited && (
-              <Banner tone="warning" className="mb-3">
-                <strong>You have asked {LIMIT} questions this hour.</strong> You
-                can ask again later. Your earlier answers and the report are
-                still here.
-              </Banner>
+            {stats && !running && !loading && !closed && (
+              <div className="mb-4 flex flex-wrap gap-2">
+                {suggestQuestions(stats.top_variants).map((question) => (
+                  <button
+                    key={question}
+                    type="button"
+                    onClick={() => send(question)}
+                    className="rounded-full border border-teal-200 bg-teal-50 px-3.5 py-2 text-[13px] font-medium text-teal-800 hover:bg-teal-100"
+                  >
+                    {question}
+                  </button>
+                ))}
+              </div>
             )}
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 send(text);
               }}
-              className="flex gap-3"
+              className="flex items-end gap-3"
             >
-              <div className="flex-1">
-                <label
-                  htmlFor="q"
-                  className="mb-1.5 block text-[13px] font-semibold"
-                >
-                  Ask about this job&apos;s data
-                </label>
-                <Input
-                  id="q"
-                  value={text}
-                  onChange={(e) => setText(e.target.value)}
-                  placeholder={
-                    limited
-                      ? "Questions resume later"
-                      : "e.g. Which pathway is BRCA1 in?"
-                  }
-                  disabled={limited}
-                />
-              </div>
-              <Button
-                type="submit"
-                disabled={!text.trim() || thinking || limited}
-                className="mt-6"
+              <Field
+                label="Ask about this job's data"
+                htmlFor="question"
+                className="flex-1"
               >
-                Send <ArrowRight className="size-4" aria-hidden />
+                <Input
+                  id="question"
+                  value={text}
+                  onChange={(e) => {
+                    setText(e.target.value);
+                    setInvalid(null);
+                  }}
+                  disabled={closed}
+                  aria-invalid={invalid !== null}
+                  aria-describedby="question-error"
+                  autoComplete="off"
+                />
+              </Field>
+              <Button type="submit" disabled={running || loading || closed}>
+                Send
               </Button>
             </form>
-            <p className="m-0 mt-2 text-xs text-slate-600">
-              Answers use only this job&apos;s evidence. Up to {LIMIT} questions
-              per hour.
+            <p
+              id="question-error"
+              role="alert"
+              className="m-0 mt-2 text-[13px] text-red-800 empty:hidden"
+            >
+              {invalid}
+            </p>
+            <p className="m-0 mt-3 text-xs text-slate-600">
+              <Disclaimer />
             </p>
           </div>
         </Card>
@@ -186,45 +228,27 @@ export default function ChatPage() {
                 The language model reads only this job&apos;s annotations,
                 papers and gene info.
               </li>
-              <li>Every sentence must cite one source ID.</li>
+              <li>Every sentence must cite at least one source ID.</li>
               <li>
                 The Citation Verifier checks each ID and drops unsupported
                 claims.
               </li>
             </ol>
           </Card>
-          <Card className="p-5">
-            <CardTitle className="mb-3 text-[15px]">
-              Sources cited in this chat
-            </CardTitle>
-            <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-xs">
-              {cited.map((s) => (
-                <li key={s}>
-                  <SourceChip id={s} />{" "}
-                  <span className="ml-1 text-slate-600">
-                    {parseSource(s).url ? "" : ""}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </Card>
-          <Card className="p-5">
-            <CardTitle className="mb-3 text-[15px]">Shortlist</CardTitle>
-            <div className="flex flex-wrap gap-2">
-              {VARIANTS.slice(0, 5).map((v) => (
-                <span
-                  key={v.id}
-                  className="rounded-md bg-slate-100 px-2.5 py-1 text-xs font-semibold"
-                >
-                  {v.gene}
-                </span>
-              ))}
-              <span className="px-1 py-1 text-xs font-semibold text-teal-700">
-                +15 more
-              </span>
-            </div>
-          </Card>
-          <PreviewNote />
+          {cited.length > 0 && (
+            <Card className="p-5">
+              <CardTitle className="mb-3 text-[15px]">
+                Sources cited in this chat
+              </CardTitle>
+              <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-xs">
+                {cited.map((s) => (
+                  <li key={s}>
+                    <SourceChip id={s} />
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
         </div>
       </div>
     </main>

@@ -12,6 +12,7 @@ from alembic.config import Config
 from agents import explain, pipeline
 from agents.state import Claim, PipelineState
 from agents.steps import report
+from llm import client as llm_client
 from llm.client import LLMError
 from tests.helpers_vcf import HEADER_META, row, write_vcf
 from worker.store import JobStore
@@ -489,6 +490,55 @@ def test_verify_step_saves_verdicts_and_reports_only_verified_claims(explain_job
         assert "not in the evidence set" in rejected["No variant."]
         assert all(sentence not in markdown for sentence in rejected)
         assert FINDING.format("BRCA1") in markdown and "Research use only" in markdown
+
+
+def test_report_names_the_model_of_new_and_of_cached_answers(explain_job, monkeypatch):
+    """The real client with a fake provider: only the HTTP call is replaced."""
+    state, context = explain_job
+    provider = llm_client.Provider(
+        _env_file=None, name="groq", base_url="https://x.invalid", model="m1", api_key="k"
+    )
+    monkeypatch.setattr(llm_client, "_providers", lambda: iter([provider]))
+
+    def post(_provider, messages, _max_output):
+        gene = re.search(r"gene: (\w+)", messages[1]["content"])[1]
+        source = {"BRCA1": "PMID:990001", "TP53": "PMID:990002"}[gene]
+        claim = {"sentence": FINDING.format(gene), "source_ids": [source]}
+        return {"choices": [{"message": {"content": json.dumps({"claims": [claim]})}}]}
+
+    def methods():
+        run_step("explain", state, context)
+        run_step("verify_report", state, context)
+        markdown = saved_verdicts(context)[1]
+        assert FINDING.format("BRCA1") in markdown
+        with context.store.connect() as conn:  # the next run looks like a new job
+            conn.execute("DELETE FROM job_events WHERE job_id = %s", (context.job["id"],))
+            conn.execute(
+                "UPDATE jobs SET llm_requests = 0, tokens_in = 0, tokens_out = 0 WHERE id = %s",
+                (context.job["id"],),
+            )
+        return markdown.split("## Methods")[1]
+
+    def clear_cache():
+        with context.store.connect() as conn:
+            conn.execute("DELETE FROM api_cache WHERE key LIKE 'llm:%'")
+
+    clear_cache()
+    monkeypatch.setattr(llm_client, "_post", post)
+    fresh = methods()
+    assert "- AI provider (model): groq (m1)\n" in fresh and "- AI use: 2 requests" in fresh
+    monkeypatch.setattr(llm_client, "_post", lambda *_: pytest.fail("the cache must answer"))
+    cached = methods()
+    assert "- AI provider (model): groq (m1), from cache of an earlier run\n" in cached
+    assert "- AI use: 0 new AI requests, 0 tokens" in cached
+    clear_cache()
+
+
+def test_report_without_ai_findings_says_none_used(papers_job):
+    state, context = papers_job  # no papers and no ClinVar record, so the AI is never asked
+    run_step("explain", state, context)
+    run_step("verify_report", state, context)
+    assert "- AI provider (model): none used\n" in saved_verdicts(context)[1]
 
 
 def test_verify_step_keeps_a_repeated_claim_once(explain_job, monkeypatch):

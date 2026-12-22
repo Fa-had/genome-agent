@@ -2,6 +2,7 @@
 
 import { Download } from "lucide-react";
 import { useParams } from "next/navigation";
+import { useState } from "react";
 
 import { useJob } from "@/components/job/job-context";
 import { Markdown } from "@/components/markdown";
@@ -11,6 +12,7 @@ import { Card, CardTitle } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
 import { describeError } from "@/lib/api/errors";
 import { formatNumber } from "@/lib/format";
+import { fetchDownload, type DownloadKind } from "@/lib/report-download";
 import { useQuery } from "@/lib/use-query";
 
 export default function ReportPage() {
@@ -27,6 +29,28 @@ export default function ReportPage() {
     if (!res.ok) throw new Error(String(res.status));
     return res.text();
   }, [id]);
+  const [busy, setBusy] = useState<DownloadKind | null>(null);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
+
+  // Not a plain link: a failed request would open the API's error instead of this page.
+  async function download(kind: DownloadKind) {
+    setBusy(kind);
+    setDownloadError(null);
+    try {
+      const { blob, filename } = await fetchDownload(id, kind);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      link.click();
+      // Give the browser time to start saving before the URL goes away.
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    } catch (err) {
+      setDownloadError((err as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  }
 
   return (
     <main className="mx-auto w-full max-w-336 px-8 py-8">
@@ -39,11 +63,12 @@ export default function ReportPage() {
             </Banner>
           )}
           {markdown && <Markdown>{markdown}</Markdown>}
-          <p className="mb-0 mt-8 text-xs text-slate-600">
-            This is the placeholder report from the early pipeline. The full
-            report (evidence table, citations, methods) comes with the later
-            pipeline steps.
-          </p>
+          {markdown && (
+            <p className="mb-0 mt-8 text-xs text-slate-600">
+              The report above is generated from this job&apos;s results.
+              Download it as Markdown or PDF.
+            </p>
+          )}
         </Card>
         <div className="flex flex-col gap-5">
           <Card className="p-5">
@@ -58,14 +83,21 @@ export default function ReportPage() {
               </a>
               <Button
                 variant="outline"
-                disabled
-                title="PDF reports arrive with the report builder (FR-10)"
+                disabled={busy !== null}
+                onClick={() => download("pdf")}
               >
-                PDF report (coming soon)
+                <Download className="size-4" aria-hidden />
+                {busy === "pdf" ? "Preparing PDF…" : "PDF report"}
               </Button>
-              <Button variant="outline" disabled>
-                Variant table CSV (coming soon)
+              <Button
+                variant="outline"
+                disabled={busy !== null}
+                onClick={() => download("csv")}
+              >
+                <Download className="size-4" aria-hidden />
+                {busy === "csv" ? "Preparing CSV…" : "Variant table (CSV)"}
               </Button>
+              {downloadError && <Banner tone="error">{downloadError}</Banner>}
             </div>
           </Card>
           <Card className="p-5">

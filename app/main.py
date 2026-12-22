@@ -2,10 +2,10 @@ import logging
 
 from fastapi import FastAPI
 
-from app.api import auth, health, jobs, usage, variants
+from app.api import auth, chat, health, jobs, usage, variants
 from app.core.config import settings
 from app.core.errors import install_error_handlers
-from app.core.limits import UploadSizeLimit
+from app.core.limits import MAX_QUESTION_BYTES, BodySizeLimit, question_too_large
 
 logging.basicConfig(level=logging.INFO)
 if settings.jwt_secret == "change-me":
@@ -15,9 +15,14 @@ if settings.jwt_secret == "change-me":
 
 app = FastAPI(title="Genome Agent API", docs_url="/api/docs", openapi_url="/api/openapi.json")
 install_error_handlers(app)
-app.add_middleware(UploadSizeLimit, path="/api/jobs")
-app.add_middleware(UploadSizeLimit, path="/api/jobs/build-check")
-for module in (health, auth, jobs, usage, variants):
+app.add_middleware(BodySizeLimit, path="/api/jobs(/build-check)?")
+app.add_middleware(
+    BodySizeLimit,
+    path="/api/jobs/[^/]+/chat",
+    limit=MAX_QUESTION_BYTES,
+    error=question_too_large,
+)
+for module in (health, auth, jobs, usage, variants, chat):
     app.include_router(module.router, prefix="/api")
 
 _default_openapi = app.openapi

@@ -27,7 +27,7 @@ from agents.steps import ingest, report
 from bio.annotation import annotate_job
 from bio.prioritiser import rank_variants
 from bio.vcf import VcfError
-from llm.client import LLMError
+from llm.client import ANSWER_EVENT, CACHED_EVENT, LLMError
 from worker.store import JobStore
 
 log = logging.getLogger("pipeline")
@@ -386,11 +386,6 @@ async def verify_report(state: PipelineState, ctx: StepContext) -> str:  # PDF: 
     return f"Verified {len(verified)} of {len(rows)} claims, report ready"
 
 
-# Written by llm/client.py after a valid answer, so a provider that failed is not named.
-# Like jobs.llm_requests, it counts every run of a retried job.
-_PROVIDER_EVENT = "LLM answer from: "
-
-
 def _report_data(store: JobStore, job_id: uuid.UUID) -> tuple[dict | None, list[dict], dict]:
     """Filename, the shortlist in rank order (as the Variants tab) and the job's AI usage."""
     with store.connect() as conn:
@@ -408,17 +403,24 @@ def _report_data(store: JobStore, job_id: uuid.UUID) -> tuple[dict | None, list[
             "WHERE v.job_id = %s AND v.shortlisted ORDER BY v.rank",
             (job_id,),
         ).fetchall()
-        # The model is only recorded in these events; one line per distinct provider and model.
+        # Written by llm/client.py after a valid answer, so a provider that failed is not named.
+        # Like jobs.llm_requests, they cover every run of a retried job.
         events = conn.execute(
-            "SELECT DISTINCT message FROM job_events WHERE job_id = %s AND message LIKE %s "
+            "SELECT DISTINCT message FROM job_events WHERE job_id = %s AND message LIKE ANY(%s) "
             "ORDER BY message",
-            (job_id, _PROVIDER_EVENT + "%"),
+            (job_id, [ANSWER_EVENT + "%", CACHED_EVENT + "%"]),
         ).fetchall()
+    messages = [row["message"] for row in events]
     usage = {
         "requests": job["llm_requests"] if job else 0,
         "tokens_in": job["tokens_in"] if job else 0,
         "tokens_out": job["tokens_out"] if job else 0,
-        "models": [row["message"].removeprefix(_PROVIDER_EVENT) for row in events],
+        "models": [
+            m.removeprefix(ANSWER_EVENT) for m in messages if m.startswith(ANSWER_EVENT)
+        ],
+        "cached_models": [
+            m.removeprefix(CACHED_EVENT) for m in messages if m.startswith(CACHED_EVENT)
+        ],
     }
     return job, shortlist, usage
 

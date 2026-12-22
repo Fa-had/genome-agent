@@ -75,6 +75,32 @@ def test_methods_section(text):
         assert part in text
 
 
+@pytest.mark.parametrize("new, cached, findings, expected", [
+    (["groq (m)"], [], True, "groq (m)"),
+    ([], ["groq (m)"], True, "groq (m), from cache of an earlier run"),
+    (["groq (m)"], ["groq (m)"], True, "groq (m), some answers from cache"),
+    (["a (m)"], ["b (n)"], True, "a (m); b (n), from cache of an earlier run"),
+    ([], ["model not recorded"], True, "model not recorded (cached answer)"),
+    ([], [], True, "model not recorded (cached answer)"),  # findings always have an author
+    ([], [], False, "none used"),
+])
+def test_methods_names_who_wrote_the_findings(new, cached, findings, expected):
+    claims = [Claim(sentence="S", source_ids=["PMID:1"], variant_key="1:1:A:G", verified=findings)]
+    usage = {"requests": len(new), "models": new, "cached_models": cached}
+    state = PipelineState(job_id="j", file_path="f")
+    methods = report_markdown(state, "f", claims, usage=usage).split("## Methods")[1]
+    assert f"- AI provider (model): {expected}\n" in methods
+    word = "new AI requests" if "cache" in expected else "requests"
+    assert f"- AI use: {len(new)} {word}, 0 tokens\n" in methods
+
+
+def test_methods_does_not_guess_the_cache_when_the_job_made_requests():
+    claims = [Claim(sentence="S", source_ids=["PMID:1"], variant_key="1:1:A:G", verified=True)]
+    state = PipelineState(job_id="j", file_path="f")
+    methods = report_markdown(state, "f", claims, usage={"requests": 5}).split("## Methods")[1]
+    assert "- AI provider (model): model not recorded\n- AI use: 5 requests, 0 tokens\n" in methods
+
+
 def test_ai_and_vcf_text_is_escaped_in_markdown():
     md = _markdown()
     assert "\\!\\[x\\](http://evil.test/a.png)" in md

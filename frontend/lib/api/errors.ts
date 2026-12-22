@@ -1,20 +1,25 @@
-import { formatBytes } from "@/lib/format";
+import { formatBytes } from "../format.ts";
 
 export class ApiClientError extends Error {
-  constructor(
-    public status: number,
-    public code: string,
-    message: string,
-    public line?: number | null,
-  ) {
+  // Written out, because Node's test runner cannot read `public` in a constructor.
+  status: number;
+  code: string;
+  line?: number | null;
+  reason?: string | null;
+
+  constructor(status: number, code: string, message: string, line?: number | null, reason?: string | null) {
     super(message);
+    this.status = status;
+    this.code = code;
+    this.line = line;
+    this.reason = reason;
   }
 }
 
 /** Turn whatever the API sent back into an ApiClientError. */
 export function toApiError(status: number, body: unknown): ApiClientError {
-  const e = (body as { error?: { code?: string; message?: string; line?: number | null } } | null)?.error;
-  if (e?.code) return new ApiClientError(status, e.code, e.message ?? e.code, e.line);
+  const e = (body as { error?: { code?: string; message?: string; line?: number | null; reason?: string | null } } | null)?.error;
+  if (e?.code) return new ApiClientError(status, e.code, e.message ?? e.code, e.line, e.reason);
   return new ApiClientError(status, "UNKNOWN", "Something went wrong. Try again in a moment.");
 }
 

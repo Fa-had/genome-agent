@@ -6,6 +6,7 @@ import json
 from datetime import UTC, datetime
 from http.client import HTTPException
 from time import sleep
+from typing import Literal
 from urllib.error import HTTPError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
@@ -16,7 +17,19 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class LLMError(RuntimeError):
-    """The client could not produce a schema-valid response within its limits."""
+    """The client could not produce a schema-valid response within its limits.
+
+    `reason` is set when a limit is the cause: every provider reached our daily limit, a provider
+    is busy for the moment, or the job used up its budget.
+    """
+
+    def __init__(
+        self,
+        message: str,
+        reason: Literal["ai_daily_limit", "ai_busy", "job_budget"] | None = None,
+    ):
+        super().__init__(message)
+        self.reason = reason
 
 
 class Provider(BaseSettings):
@@ -64,6 +77,10 @@ class _HTTPFailure(Exception):
         self.status = status
 
 
+class _DailyLimit(Exception):
+    """Our own limit for this UTC day. Waiting a few seconds does not help."""
+
+
 class _NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, *_args, **_kwargs):
         return None
@@ -98,6 +115,12 @@ def _post(provider, messages, max_output):
     except (ValueError, RecursionError):
         payload = None
     return payload if isinstance(payload, dict) else {}
+
+
+# Job events that name the model of every valid answer; the report's Methods reads them.
+ANSWER_EVENT = "LLM answer from: "
+CACHED_EVENT = "LLM answer from cache: "
+NOT_RECORDED = "model not recorded"
 
 
 def _lock(conn, key, *, transaction=False):
@@ -140,21 +163,22 @@ def daily_usage(conn):
 
 
 def _reserve(conn, provider, tokens):
+    """Count the request before it is sent. None if it is too early for the provider's rpm."""
     key = f"llm:provider:{provider.name}"
     with conn.transaction():
         _lock(conn, key, transaction=True)
         now = datetime.now(UTC)
         day = _day_key(provider, now)
         counts = _read(conn, day) or {"requests": 0, "tokens": 0}
+        if (provider.daily_requests and counts["requests"] >= provider.daily_requests) or (
+            provider.daily_tokens and counts["tokens"] + tokens > provider.daily_tokens
+        ):
+            raise _DailyLimit
         previous = _read(conn, key)
         if (
-            (
-                provider.rpm
-                and previous is not None
-                and now.timestamp() - previous < 60 / provider.rpm
-            )
-            or (provider.daily_requests and counts["requests"] >= provider.daily_requests)
-            or (provider.daily_tokens and counts["tokens"] + tokens > provider.daily_tokens)
+            provider.rpm
+            and previous is not None
+            and now.timestamp() - previous < 60 / provider.rpm
         ):
             return None
         counts["requests"] += 1
@@ -190,11 +214,18 @@ def _complete(store, job_id, schema, system, prompt, max_output, keep):
     with store.connect() as conn:
         _lock(conn, key)
         cached = _read(conn, key)
-        if isinstance(cached, str):
+        # Entries written before the model was stored are only the answer text.
+        entry = {"content": cached} if isinstance(cached, str) else cached
+        if isinstance(entry, dict):
             try:
-                return schema.model_validate_json(cached, strict=True)
+                value = schema.model_validate_json(entry.get("content") or "", strict=True)
             except ValidationError:
                 pass
+            else:
+                model = entry.get("model")
+                named = isinstance(model, str) and model
+                store.add_event(job_id, None, CACHED_EVENT + (model if named else NOT_RECORDED))
+                return value
         _lock(conn, f"llm:job:{job_id}")
         return _run_chain(conn, store, job_id, schema, messages, max_output, key, keep)
 
@@ -203,7 +234,7 @@ def _run_chain(conn, store, job_id, schema, messages, max_output, key, keep):
     budget = JobBudget()
     keep_requests, keep_tokens = keep
     invalid = 0
-    failures = []
+    failures, reasons = [], set()
     for provider in _providers():
         delays = iter((1, 2, 4, 8))
         while True:
@@ -219,9 +250,12 @@ def _run_chain(conn, store, job_id, schema, messages, max_output, key, keep):
                 used["llm_requests"] + keep_requests >= budget.max_requests_per_job
                 or used["tokens"] + sum(reserved) + keep_tokens > budget.max_tokens_per_job
             ):
-                raise LLMError("Job LLM budget exhausted")
-            day = _reserve(conn, provider, sum(reserved))
+                raise LLMError("Job LLM budget exhausted", "job_budget")
             status = 429
+            try:
+                day = _reserve(conn, provider, sum(reserved))
+            except _DailyLimit:
+                day, status = None, "daily"
             if day:
                 store.add_usage(job_id, requests=1, tokens_in=prompt_tokens, tokens_out=max_output)
                 store.add_event(
@@ -256,11 +290,10 @@ def _run_chain(conn, store, job_id, schema, messages, max_output, key, keep):
                                 "\nReturn only a JSON value matching the schema."
                             )
                         continue
-                    _write(conn, key, content)
+                    model = f"{provider.name} ({provider.model})"
+                    _write(conn, key, {"content": content, "model": model})
                     # The report's Methods names only providers that gave a valid answer.
-                    store.add_event(
-                        job_id, None, f"LLM answer from: {provider.name} ({provider.model})"
-                    )
+                    store.add_event(job_id, None, ANSWER_EVENT + model)
                     return value
             if status == 429:
                 delay = next(delays, None)
@@ -270,14 +303,23 @@ def _run_chain(conn, store, job_id, schema, messages, max_output, key, keep):
             detail = {
                 0: "connection failed",
                 402: "HTTP 402: free credits unavailable",
-                429: "HTTP 429 or provider quota exhausted",
+                429: "HTTP 429 or too many requests per minute",
+                "daily": "our daily limit is reached",
             }.get(status, f"HTTP {status}")
+            reasons.add({429: "ai_busy", "daily": "ai_daily_limit"}.get(status))
             failures.append(f"{provider.name}: {detail}")
             store.add_event(
                 job_id, None, f"LLM provider unavailable: {failures[-1]}", level="warning"
             )
             break
-    raise LLMError("; ".join(failures) if failures else "No free LLM providers are configured")
+    if not failures:
+        raise LLMError("No free LLM providers are configured")
+    # A busy provider can answer in a minute, so "tomorrow" is only true if none is just busy.
+    if "ai_busy" in reasons:
+        reason = "ai_busy"
+    else:
+        reason = "ai_daily_limit" if reasons == {"ai_daily_limit"} else None
+    raise LLMError("; ".join(failures), reason)
 
 
 async def complete_json(
