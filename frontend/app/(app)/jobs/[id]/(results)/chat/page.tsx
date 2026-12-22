@@ -20,6 +20,7 @@ import {
   type Exchange,
 } from "@/lib/chat-history";
 import { applyEvent, startAnswer, type LiveAnswer } from "@/lib/chat-stream";
+import { suggestQuestions } from "@/lib/chat-suggestions";
 import { useQuery } from "@/lib/use-query";
 
 const STATUS = {
@@ -39,6 +40,16 @@ export default function ChatPage() {
       ),
     [id],
   );
+  // Only for the suggestions, so without it the chat still works.
+  const { data: stats } = useQuery(
+    async () =>
+      unwrap(
+        await api.GET("/api/jobs/{job_id}/stats", {
+          params: { path: { job_id: id } },
+        }),
+      ),
+    [id],
+  );
   const [asked, setAsked] = useState<Exchange[]>([]);
   const [live, setLive] = useState<LiveAnswer | null>(null);
   const [running, setRunning] = useState(false);
@@ -53,8 +64,8 @@ export default function ChatPage() {
   const cited = citedSources(exchanges);
 
   // Not cancelled when the user leaves the tab: the reply is then saved and in the history later.
-  async function send() {
-    const question = text.trim();
+  async function send(input: string) {
+    const question = input.trim();
     if (!question || running || loading) return;
     let answer = startAnswer(question);
     setLive(answer);
@@ -114,9 +125,11 @@ export default function ChatPage() {
                     {e.sentences.map((s, i) => (
                       <p key={i} className="m-0 mb-2">
                         {s.text}{" "}
-                        {s.source_ids.map((source) => (
-                          <SourceChip key={source} id={source} />
-                        ))}
+                        <span className="inline-flex flex-wrap gap-1">
+                          {s.source_ids.map((source) => (
+                            <SourceChip key={source} id={source} />
+                          ))}
+                        </span>
                       </p>
                     ))}
                     {e.message &&
@@ -135,10 +148,24 @@ export default function ChatPage() {
             {problem && <Banner tone="error">{problem}</Banner>}
           </div>
           <div className="border-t border-slate-200 p-5">
+            {stats && !running && !loading && (
+              <div className="mb-4 flex flex-wrap gap-2">
+                {suggestQuestions(stats.top_variants).map((question) => (
+                  <button
+                    key={question}
+                    type="button"
+                    onClick={() => send(question)}
+                    className="rounded-full border border-teal-200 bg-teal-50 px-3.5 py-2 text-[13px] font-medium text-teal-800 hover:bg-teal-100"
+                  >
+                    {question}
+                  </button>
+                ))}
+              </div>
+            )}
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                send();
+                send(text);
               }}
               className="flex items-end gap-3"
             >
