@@ -1,31 +1,40 @@
-/** What to tell the user when the PDF request comes back with an error status. */
-function failureMessage(status: number, body: string): string {
+const DOWNLOADS = {
+  pdf: { path: "report?format=pdf", what: "report", file: "PDF", fallback: "job-report.pdf" },
+  csv: { path: "variants.csv", what: "variant table", file: "CSV", fallback: "job-variants.csv" },
+};
+export type DownloadKind = keyof typeof DOWNLOADS;
+
+/** What to tell the user when the request comes back with an error status. */
+function failureMessage(kind: DownloadKind, status: number, body: string): string {
+  const { what, file } = DOWNLOADS[kind];
   if (status === 401) return "Your session ended. Log in again.";
-  if (status === 403) return "You do not have access to this report.";
+  if (status === 403) return `You do not have access to this ${what}.`;
   // Both 404s share the code NOT_FOUND, so only the API's message tells them apart (app/api/deps.py).
   if (status === 404 && body.includes("Job not found")) return "This job no longer exists.";
-  if (status === 404) return "The report is not ready yet. Try again when the job is finished.";
-  return "The PDF could not be created. Try again in a moment.";
+  if (status === 404) return `The ${what} is not ready yet. Try again when the job is finished.`;
+  return `The ${file} could not be created. Try again in a moment.`;
 }
 
 /**
- * Fetch the PDF report with the login cookie, like the Markdown report.
+ * Fetch the PDF report or the variant table CSV with the login cookie, like the Markdown report.
  * Throws an Error whose message can be shown to the user as it is.
  */
-export async function fetchReportPdf(
+export async function fetchDownload(
   jobId: string,
+  kind: DownloadKind,
   fetcher: typeof fetch = fetch,
 ): Promise<{ blob: Blob; filename: string }> {
+  const { path, fallback } = DOWNLOADS[kind];
   let res: Response;
   let blob: Blob;
   try {
-    res = await fetcher(`/api/jobs/${jobId}/report?format=pdf`, { credentials: "include" });
+    res = await fetcher(`/api/jobs/${jobId}/${path}`, { credentials: "include" });
     blob = await res.blob();
   } catch {
     throw new Error("Could not reach the server. Check your connection and try again.");
   }
-  if (!res.ok) throw new Error(failureMessage(res.status, await blob.text()));
+  if (!res.ok) throw new Error(failureMessage(kind, res.status, await blob.text()));
   // The API builds a safe file name from the job name.
   const header = res.headers.get("Content-Disposition") ?? "";
-  return { blob, filename: /filename="([^"]+)"/.exec(header)?.[1] ?? "job-report.pdf" };
+  return { blob, filename: /filename="([^"]+)"/.exec(header)?.[1] ?? fallback };
 }

@@ -12,7 +12,7 @@ import { Card, CardTitle } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
 import { describeError } from "@/lib/api/errors";
 import { formatNumber } from "@/lib/format";
-import { fetchReportPdf } from "@/lib/report-download";
+import { fetchDownload, type DownloadKind } from "@/lib/report-download";
 import { useQuery } from "@/lib/use-query";
 
 export default function ReportPage() {
@@ -29,15 +29,15 @@ export default function ReportPage() {
     if (!res.ok) throw new Error(String(res.status));
     return res.text();
   }, [id]);
-  const [pdfBusy, setPdfBusy] = useState(false);
-  const [pdfError, setPdfError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<DownloadKind | null>(null);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
 
   // Not a plain link: a failed request would open the API's error instead of this page.
-  async function downloadPdf() {
-    setPdfBusy(true);
-    setPdfError(null);
+  async function download(kind: DownloadKind) {
+    setBusy(kind);
+    setDownloadError(null);
     try {
-      const { blob, filename } = await fetchReportPdf(id);
+      const { blob, filename } = await fetchDownload(id, kind);
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
@@ -46,9 +46,9 @@ export default function ReportPage() {
       // Give the browser time to start saving before the URL goes away.
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
     } catch (err) {
-      setPdfError((err as Error).message);
+      setDownloadError((err as Error).message);
     } finally {
-      setPdfBusy(false);
+      setBusy(null);
     }
   }
 
@@ -83,16 +83,21 @@ export default function ReportPage() {
               </a>
               <Button
                 variant="outline"
-                disabled={pdfBusy}
-                onClick={downloadPdf}
+                disabled={busy !== null}
+                onClick={() => download("pdf")}
               >
                 <Download className="size-4" aria-hidden />
-                {pdfBusy ? "Preparing PDF…" : "PDF report"}
+                {busy === "pdf" ? "Preparing PDF…" : "PDF report"}
               </Button>
-              {pdfError && <Banner tone="error">{pdfError}</Banner>}
-              <Button variant="outline" disabled>
-                Variant table CSV (coming soon)
+              <Button
+                variant="outline"
+                disabled={busy !== null}
+                onClick={() => download("csv")}
+              >
+                <Download className="size-4" aria-hidden />
+                {busy === "csv" ? "Preparing CSV…" : "Variant table (CSV)"}
               </Button>
+              {downloadError && <Banner tone="error">{downloadError}</Banner>}
             </div>
           </Card>
           <Card className="p-5">
