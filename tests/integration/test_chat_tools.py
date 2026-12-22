@@ -3,6 +3,7 @@
 The rules live in the SQL, so these run on the throwaway test Postgres with made-up rows.
 """
 
+import asyncio
 import os
 import uuid
 from types import SimpleNamespace
@@ -12,7 +13,15 @@ from alembic import command
 from alembic.config import Config
 from psycopg.types.json import Jsonb
 
-from agents.chat_agent import MAX_ABSTRACT, MAX_CLAIMS, MAX_PAPERS, MAX_VARIANTS, ChatTools
+from agents.chat_agent import (
+    MAX_ABSTRACT,
+    MAX_CLAIMS,
+    MAX_PAPERS,
+    MAX_VARIANTS,
+    ChatTools,
+    answer_question,
+)
+from llm import client
 from worker.store import JobStore
 
 URL = os.environ.get("TEST_DATABASE_URL")
@@ -162,3 +171,25 @@ def test_summary_has_counts_but_no_filename(db, mine):
         "state": "done", "genome_build": None, "variants": 3, "passed_qc": 2,
         "shortlisted": 1, "verified_claims": 1,
     }
+
+
+@pytest.mark.parametrize("content, kind", [
+    (
+        '{"sentences": [{"text": "BRCA1 was sequenced in families.", "source_ids": ["PMID:1"]}]}',
+        "answer",
+    ),
+    ('{"sentences": [{"text": "No source."}]}', "failed"),
+    ('{"sentences": [{"text": "Invented.", "source_ids": ["PMID:999"]}]}', "no_data"),
+])
+def test_answer_through_the_real_client(db, mine, monkeypatch, content, kind):
+    """Real tools and real llm/client.py; only the HTTP call to the provider is fake."""
+    _paper(db, mine.variant, "1", "BRCA1 was sequenced in families.")
+    db.execute("DELETE FROM api_cache WHERE key LIKE 'llm:%'")
+    provider = client.Provider(name="fake", base_url="https://x.invalid", model="m", api_key="k")
+    monkeypatch.setattr(client, "_providers", lambda: iter([provider]))
+    monkeypatch.setattr(
+        client, "_post", lambda *_: {"choices": [{"message": {"content": content}}]}
+    )
+    reply = asyncio.run(answer_question(JobStore(URL), mine.tools, "Tell me about BRCA1"))
+    db.execute("DELETE FROM api_cache WHERE key LIKE 'llm:%'")
+    assert reply.kind == kind
