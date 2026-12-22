@@ -2,12 +2,16 @@
 
 import logging
 import os
+import time
+import uuid
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
 from alembic import command
 from alembic.config import Config
 
+from app.core.config import settings
 from worker import main
 from worker.cleanup import delete_old_uploads
 from worker.store import JobStore
@@ -19,7 +23,8 @@ TABLES = ("jobs", "variants", "annotations", "papers", "variant_papers", "claims
 
 
 @pytest.fixture
-def db(monkeypatch):
+def db(monkeypatch, tmp_path):
+    monkeypatch.setattr(settings, "upload_dir", str(tmp_path))
     monkeypatch.setenv("DATABASE_URL", URL)
     command.upgrade(Config("alembic.ini"), "head")
     with JobStore(URL).connect() as conn:
@@ -98,6 +103,43 @@ def test_a_file_that_cannot_be_removed_does_not_stop_the_others(db, add_job, cap
     assert delete_old_uploads(JobStore(URL)) == 1
     assert locked.exists() and not other.exists()
     assert "PermissionError" in caplog.text and "jane-doe" not in caplog.text
+
+
+def test_a_retry_during_the_cleanup_keeps_the_file(db, add_job):
+    job, path = add_job(8, "failed")
+    with ThreadPoolExecutor(1) as pool, JobStore(URL).connect() as retry:
+        with retry.transaction():
+            retry.execute("UPDATE jobs SET state = 'queued' WHERE id = %s", (job,))
+            cleanup = pool.submit(delete_old_uploads, JobStore(URL))
+            for _ in range(100):  # until the cleanup waits for the row lock of the retry
+                if db.execute(
+                    "SELECT 1 FROM pg_stat_activity WHERE datname = current_database() "
+                    "AND wait_event_type = 'Lock'"
+                ).fetchone():
+                    break
+                time.sleep(0.05)
+            else:
+                pytest.fail("the cleanup did not wait for the row lock")
+        assert cleanup.result(10) == 0
+    assert path.exists()
+
+
+def test_old_files_without_a_job_go_but_nothing_else(db, tmp_path):
+    old = time.time() - 8 * 86_400
+
+    def put(name, when=old):
+        path = tmp_path / name
+        path.write_text("x")
+        os.utime(path, (when, when))
+        return path
+
+    gone = [put(f"{uuid.uuid4()}.vcf"), put(f"{uuid.uuid4()}.vcf.gz"), tmp_path / "build-check-ab"]
+    gone[2].mkdir()
+    (gone[2] / "preview").write_text("x")
+    os.utime(gone[2], (old, old))
+    kept = [put(f"{uuid.uuid4()}.vcf", time.time()), put("notes.txt"), put("sample.vcf")]
+    assert delete_old_uploads(JobStore(URL)) == 3
+    assert not any(path.exists() for path in gone) and all(path.exists() for path in kept)
 
 
 def test_the_worker_loop_runs_the_cleanup(monkeypatch, tmp_path):

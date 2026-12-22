@@ -160,7 +160,8 @@ def check_build(
         raise ApiError(400, "CONFIRMATION_REQUIRED", "Confirm that the file contains no real patient data")
     upload_dir = Path(settings.upload_dir)
     upload_dir.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(dir=upload_dir) as folder:
+    # The prefix lets the cleanup find a folder that a killed API left behind.
+    with TemporaryDirectory(dir=upload_dir, prefix="build-check-") as folder:
         dest = Path(folder) / "preview"
         _save_upload(file, dest)
         try:
@@ -195,6 +196,7 @@ def create_job(
             400, "CONFIRMATION_REQUIRED", "Confirm that the file contains no real patient data"
         )
 
+    check_job_limit(db, user["id"])  # before the work; _queue_job makes the exact check
     filename = (file.filename or "upload.vcf").strip()[:255]
     job_id = uuid.uuid4()
     upload_dir = Path(settings.upload_dir)

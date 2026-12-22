@@ -1,6 +1,9 @@
 """Delete the uploaded files of old jobs (X-07). The worker runs this between two jobs."""
 
 import logging
+import re
+import shutil
+import time
 from pathlib import Path
 
 import psycopg
@@ -12,6 +15,10 @@ log = logging.getLogger("worker")
 
 # A queued job still needs its file, for example after a retry.
 _OLD = "state NOT IN ('queued', 'running') AND created_at < now() - make_interval(days => %s)"
+
+
+# The only names the API writes: nothing else in the folder is ever touched.
+_UPLOAD = re.compile(r"([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\.vcf(?:\.gz)?")
 
 
 def delete_old_uploads(store: JobStore) -> int:
@@ -38,5 +45,27 @@ def delete_old_uploads(store: JobStore) -> int:
             except (psycopg.Error, OSError) as exc:
                 # Only the type: the text of an OSError holds the path. The next run tries again.
                 log.error("cleanup: upload of job %s not deleted: %s", job_id, type(exc).__name__)
+        deleted += _delete_orphans(conn, days)
     log.info("cleanup: %d old uploads deleted", deleted)
+    return deleted
+
+
+def _delete_orphans(conn: psycopg.Connection, days: int) -> int:
+    """Old files that no job knows: the API was stopped in the middle of an upload."""
+    folder, deleted = Path(settings.upload_dir), 0
+    for path in list(folder.iterdir()) if folder.is_dir() else []:
+        try:
+            if path.stat().st_mtime > time.time() - days * 86_400:
+                continue
+            if path.name.startswith("build-check-"):
+                shutil.rmtree(path)
+            elif (match := _UPLOAD.fullmatch(path.name)) and not conn.execute(
+                "SELECT 1 FROM jobs WHERE id = %s", (match[1],)
+            ).fetchone():
+                path.unlink(missing_ok=True)
+            else:
+                continue
+            deleted += 1
+        except (psycopg.Error, OSError) as exc:
+            log.error("cleanup: a file without a job was not deleted: %s", type(exc).__name__)
     return deleted

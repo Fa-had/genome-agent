@@ -127,6 +127,7 @@ def test_unfinished_job_is_refused(user, job, db, state):
 
 @pytest.mark.parametrize("body", [
     b"{}", b"no json", b'{"question": null}', b'{"question": ""}', b'{"question": " \\n "}',
+    b'{"question": "' + b"x" * 100_000 + b'"}',  # refused before the JSON is read
     b'{"question": "a\\u0000b"}', b'{"question": "\\ud800"}',
     json.dumps({"question": "x" * (MAX_QUESTION + 1)}).encode(),
 ])

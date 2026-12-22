@@ -1,12 +1,16 @@
 """X-05: 20 chat questions per hour and 2 active jobs per user, counted in the database."""
 
+import asyncio
+import json
+import threading
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
 from agents.chat_agent import ChatEvent
-from app.api import chat
+from app.api import chat, jobs
 from app.core.config import settings
+from app.main import app
 from tests.api.conftest import make_client, upload, vcf_bytes
 
 
@@ -64,9 +68,77 @@ def test_parallel_questions_cannot_pass_the_limit(user, db, monkeypatch):
     monkeypatch.setattr(settings, "chat_limit_per_hour", 3)
     with ThreadPoolExecutor(8) as pool:
         codes = [r.status_code for r in pool.map(lambda _: _ask(user, jid), range(8))]
-    assert sorted(codes) == [200] * 3 + [429] * 5
+    answered = codes.count(200)  # others may be refused because one was being answered
+    assert 1 <= answered <= 3 and codes.count(429) == 8 - answered
     items = user.get(f"/api/jobs/{jid}/chat").json()["items"]
-    assert [item["role"] for item in items] == ["user", "assistant"] * 3
+    assert [item["role"] for item in items] == ["user", "assistant"] * answered
+
+
+def test_closing_the_page_stops_the_answer_and_the_user_can_ask_again(user, db, monkeypatch):
+    jid = upload(user, vcf_bytes()).json()["id"]
+    db.execute("UPDATE jobs SET state = 'done'")
+    seen = []
+
+    async def slow(*_args):
+        yield ChatEvent(type="status", status="writing")
+        # A second question of the same user, while this one is being answered.
+        seen.append(await asyncio.to_thread(_ask, user, jid))
+        page_open.clear()
+        try:
+            await asyncio.sleep(30)
+        except asyncio.CancelledError:
+            seen.append("stopped")
+            raise
+
+    async def open_and_close_the_page():
+        body = [{"type": "http.request", "body": json.dumps({"question": "Q"}).encode()}]
+
+        async def receive():
+            if body:
+                return body.pop()
+            while page_open.is_set():
+                await asyncio.sleep(0.02)
+            return {"type": "http.disconnect"}
+
+        async def send(message):
+            sent.append(message)
+
+        cookie = "; ".join(f"{name}={value}" for name, value in user.cookies.items())
+        scope = {
+            "type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1", "method": "POST",
+            "path": f"/api/jobs/{jid}/chat", "raw_path": b"", "query_string": b"",
+            "root_path": "", "scheme": "http", "server": ("test", 80), "client": ("test", 1),
+            "headers": [(b"content-type", b"application/json"), (b"cookie", cookie.encode())],
+        }
+        await asyncio.wait_for(app(scope, receive, send), 10)
+
+    sent, page_open = [], threading.Event()
+    page_open.set()
+    with monkeypatch.context() as patch:
+        patch.setattr(chat, "stream_answer", slow)
+        asyncio.run(open_and_close_the_page())
+    assert sent[0]["status"] == 200
+    _refused(seen[0])
+    assert seen[1] == "stopped"
+    assert db.execute("SELECT role FROM chat_messages").fetchall() == [("user",)]
+    assert _ask(user, jid).status_code == 200  # the lock is gone
+
+
+def test_parallel_uploads_cannot_pass_the_job_limit(user, monkeypatch):
+    # Without the early check, so that only the one in the transaction decides.
+    check, calls = jobs.check_job_limit, []
+    barrier = threading.Barrier(4)
+
+    def second_check_only(db, user_id):
+        if threading.get_ident() in calls:
+            return check(db, user_id)
+        calls.append(threading.get_ident())
+        barrier.wait(10)
+
+    monkeypatch.setattr(jobs, "check_job_limit", second_check_only)
+    with ThreadPoolExecutor(4) as pool:
+        codes = [r.status_code for r in pool.map(lambda _: upload(user, vcf_bytes()), range(4))]
+    assert sorted(codes) == [202, 202, 429, 429]
 
 
 @pytest.mark.parametrize("state", ["queued", "running"])

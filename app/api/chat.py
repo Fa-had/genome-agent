@@ -18,7 +18,7 @@ from agents.chat_agent import MAX_QUESTION, ChatEvent, ChatReply, ChatTools, str
 from app.api.deps import Database, OwnedJob
 from app.api.variants import ResearchResult
 from app.core.errors import ApiError
-from app.core.limits import check_chat_limit
+from app.core.limits import check_chat_limit, end_question
 from worker.store import JobStore
 
 log = logging.getLogger("chat")
@@ -71,30 +71,32 @@ def start_question(
     """
     # Without this the Next.js proxy may gzip the stream and hold the events back.
     response.headers["Cache-Control"] = "no-transform"
-    with db.transaction():
-        check_chat_limit(db, job["user_id"])
-        question = db.execute(
-            # clock_timestamp: read after the lock, so two questions of a user never share a time.
-            "INSERT INTO chat_messages (job_id, user_id, role, content, created_at) "
-            "SELECT id, user_id, 'user', %s, clock_timestamp() FROM jobs WHERE id = %s "
-            "FOR KEY SHARE RETURNING job_id, user_id, content, created_at",
-            (body.question, job["id"]),
-        ).fetchone()
+    check_chat_limit(db, job["user_id"])
+    question = db.execute(
+        "INSERT INTO chat_messages (job_id, user_id, role, content) "
+        "SELECT id, user_id, 'user', %s FROM jobs WHERE id = %s "
+        "FOR KEY SHARE RETURNING job_id, user_id, content, created_at",
+        (body.question, job["id"]),
+    ).fetchone()
     if question is None:  # deleted a moment ago
         raise ApiError(404, "NOT_FOUND", "Job not found")
     return question
 
 
 def _save_reply(db: psycopg.Connection, question: dict, reply: ChatReply) -> None:
+    """Save it and let the user ask again; both before "done", or the next question gets a 429."""
     source_ids = list(dict.fromkeys(sid for s in reply.sentences for sid in s.source_ids))
-    db.execute(
-        "INSERT INTO chat_messages (job_id, user_id, role, content, source_ids, created_at) "
-        "VALUES (%s, %s, 'assistant', %s, %s, %s)",
-        # The reply is stored as JSON, so every sentence keeps its own source IDs. The time is the
-        # question's: that is what makes the two a pair, see get_history.
-        (question["job_id"], question["user_id"], reply.model_dump_json(), Jsonb(source_ids),
-         question["created_at"]),
-    )
+    try:
+        db.execute(
+            "INSERT INTO chat_messages (job_id, user_id, role, content, source_ids, created_at) "
+            "VALUES (%s, %s, 'assistant', %s, %s, %s)",
+            # The reply is stored as JSON, so every sentence keeps its own source IDs. The time is
+            # the question's: that is what makes the two a pair, see get_history.
+            (question["job_id"], question["user_id"], reply.model_dump_json(), Jsonb(source_ids),
+             question["created_at"]),
+        )
+    finally:
+        end_question(db, question["user_id"])
 
 
 @router.post(
