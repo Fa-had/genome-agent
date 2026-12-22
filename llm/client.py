@@ -1,19 +1,29 @@
-"""Free-tier chat completions with validated JSON and durable usage budgets."""
+"""Free-tier chat completions with validated JSON and durable usage budgets.
+
+A 429 does not count toward the job's request budget (15 by default), because the provider did no
+work. It has its own caps instead: one job gets at most MAX_RATE_LIMIT_RETRIES retries after a 429
+and waits at most MAX_RATE_LIMIT_WAIT seconds for them. After that a 429 means the next provider.
+"""
 
 import asyncio
 import hashlib
 import json
 from datetime import UTC, datetime
 from http.client import HTTPException
-from time import sleep
+from time import monotonic, sleep
 from typing import Literal
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from psycopg.types.json import Jsonb
 from pydantic import Field, PositiveInt, SecretStr, ValidationError
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+MAX_RATE_LIMIT_RETRIES = 10  # per job, over all calls and providers
+MAX_RATE_LIMIT_WAIT = 120  # seconds per job
+BACKOFF = (4, 8, 16, 32)  # after a 429 without Retry-After: 60 s, so a per-minute window has passed
+MAX_PACING_WAIT = 120  # seconds one call waits for our own limits per minute, for each provider
 
 
 class LLMError(RuntimeError):
@@ -39,6 +49,7 @@ class Provider(BaseSettings):
     api_key: SecretStr = SecretStr("")
     model: str = ""
     rpm: PositiveInt | None = None
+    tpm: PositiveInt = 8_000  # tokens per minute; Groq's free limit for gpt-oss-20b
     daily_requests: PositiveInt | None = None
     daily_tokens: PositiveInt | None = None
 
@@ -73,8 +84,16 @@ def _providers():
 
 
 class _HTTPFailure(Exception):
-    def __init__(self, status):
+    def __init__(self, status, retry_after=None):
         self.status = status
+        self.retry_after = retry_after
+
+
+class _TooEarly(Exception):
+    """Our own limit per minute. The request fits after `seconds`."""
+
+    def __init__(self, seconds):
+        self.seconds = seconds
 
 
 class _DailyLimit(Exception):
@@ -106,10 +125,14 @@ def _post(provider, messages, max_output):
         with build_opener(_NoRedirect()).open(request, timeout=20) as response:
             raw = response.read(1_048_577)
     except HTTPError as exc:
+        header = (exc.headers.get("Retry-After") if exc.headers else None) or ""
         exc.close()
-        raise _HTTPFailure(exc.code) from None
-    except (HTTPException, OSError):
-        raise _HTTPFailure(0) from None
+        # The header can also be a date. Then the normal backoff is used.
+        seconds = float(header) if header.replace(".", "", 1).isdecimal() else None
+        raise _HTTPFailure(exc.code, seconds) from None
+    except (HTTPException, OSError) as exc:
+        cause = exc.reason if isinstance(exc, URLError) else exc
+        raise _HTTPFailure("timeout" if isinstance(cause, TimeoutError) else 0) from None
     try:
         payload = json.loads(raw) if len(raw) <= 1_048_576 else None
     except (ValueError, RecursionError):
@@ -162,8 +185,25 @@ def daily_usage(conn):
     return usage
 
 
-def _reserve(conn, provider, tokens):
-    """Count the request before it is sent. None if it is too early for the provider's rpm."""
+def _pacing_wait(provider, recent, now, tokens):
+    """Seconds until a request of `tokens` fits. `recent` is [time, tokens] of the last minute."""
+    wait = recent[-1][0] + 60 / provider.rpm - now if provider.rpm and recent else 0
+    # A request above the whole limit is sent alone; the provider decides about it.
+    room = provider.tpm - min(tokens, provider.tpm)
+    used = sum(spent for _, spent in recent)
+    for at, spent in recent:
+        if used <= room:
+            break
+        used -= spent
+        wait = max(wait, at + 60 - now)
+    return wait
+
+
+def _reserve(conn, provider, tokens, likely_tokens=0):
+    """Count the request before it is sent. Returns the day key and the time, for _settle.
+
+    `tokens` is the safe upper limit for the daily count, `likely_tokens` the estimate for pacing.
+    """
     key = f"llm:provider:{provider.name}"
     with conn.transaction():
         _lock(conn, key, transaction=True)
@@ -174,28 +214,43 @@ def _reserve(conn, provider, tokens):
             provider.daily_tokens and counts["tokens"] + tokens > provider.daily_tokens
         ):
             raise _DailyLimit
-        previous = _read(conn, key)
-        if (
-            provider.rpm
-            and previous is not None
-            and now.timestamp() - previous < 60 / provider.rpm
-        ):
-            return None
+        at = now.timestamp()
+        recent = [item for item in _read(conn, f"{key}:recent") or [] if at - item[0] < 60]
+        if (wait := _pacing_wait(provider, recent, at, likely_tokens)) > 0:
+            raise _TooEarly(wait)
         counts["requests"] += 1
         counts["tokens"] += tokens
         _write(conn, day, counts)
-        _write(conn, key, now.timestamp())
-        return day
+        _write(conn, f"{key}:recent", [*recent, [at, likely_tokens]])
+        return day, at
 
 
-def _settle(conn, store, job_id, provider, day, reserved, actual):
+def _settle(conn, store, job_id, provider, slot, reserved, actual, requests=0):
+    """Replace the reserved tokens by the actual ones. `requests=-1` gives the job one back."""
+    day, sent_at = slot
+    key = f"llm:provider:{provider.name}"
     delta_in, delta_out = actual[0] - reserved[0], actual[1] - reserved[1]
     with conn.transaction():
-        _lock(conn, f"llm:provider:{provider.name}", transaction=True)
+        _lock(conn, key, transaction=True)
         counts = _read(conn, day)
         counts["tokens"] += delta_in + delta_out
         _write(conn, day, counts)
-    store.add_usage(job_id, tokens_in=delta_in, tokens_out=delta_out)
+        recent = _read(conn, f"{key}:recent") or []
+        _write(
+            conn, f"{key}:recent",
+            [[at, sum(actual) if at == sent_at else tokens] for at, tokens in recent],
+        )
+    store.add_usage(job_id, requests=requests, tokens_in=delta_in, tokens_out=delta_out)
+
+
+def _allow_retry(conn, job_id, delay):
+    """Count one retry after a 429. False if the job has none left; the caller holds its lock."""
+    key = f"llm:job:{job_id}:rate_limits"
+    retries, waited = _read(conn, key) or (0, 0)
+    if retries >= MAX_RATE_LIMIT_RETRIES or waited + delay > MAX_RATE_LIMIT_WAIT:
+        return False
+    _write(conn, key, [retries + 1, waited + delay])
+    return True
 
 
 def _answer(reply):
@@ -203,6 +258,20 @@ def _answer(reply):
         return reply["choices"][0]["message"]["content"] or ""
     except (KeyError, IndexError, TypeError):
         return ""
+
+
+def _why_invalid(reply, content, error):
+    """The reason for the log. Never the answer itself: it is unverified AI text."""
+    try:
+        cut_off = reply["choices"][0]["finish_reason"] == "length"
+    except (KeyError, IndexError, TypeError):
+        cut_off = False
+    if cut_off:
+        return "cut off at the output limit"
+    if not content:
+        return "empty answer"
+    not_json = error.errors()[0]["type"] == "json_invalid"
+    return "not JSON" if not_json else "does not match the schema"
 
 
 def _complete(store, job_id, schema, system, prompt, max_output, keep):
@@ -236,7 +305,8 @@ def _run_chain(conn, store, job_id, schema, messages, max_output, key, keep):
     invalid = 0
     failures, reasons = [], set()
     for provider in _providers():
-        delays = iter((1, 2, 4, 8))
+        model = f"{provider.name} ({provider.model})"
+        delays, paced = iter(BACKOFF), 0
         while True:
             used = conn.execute(
                 "SELECT llm_requests, tokens_in + tokens_out AS tokens FROM jobs WHERE id = %s",
@@ -251,22 +321,45 @@ def _run_chain(conn, store, job_id, schema, messages, max_output, key, keep):
                 or used["tokens"] + sum(reserved) + keep_tokens > budget.max_tokens_per_job
             ):
                 raise LLMError("Job LLM budget exhausted", "job_budget")
-            status = 429
             try:
-                day = _reserve(conn, provider, sum(reserved))
+                # English text has about 4 bytes per token; 3 leaves a margin.
+                slot = _reserve(conn, provider, sum(reserved), prompt_tokens // 3 + max_output)
             except _DailyLimit:
-                day, status = None, "daily"
-            if day:
+                status = "daily"
+            except _TooEarly as exc:
+                paced += exc.seconds
+                if paced <= MAX_PACING_WAIT:
+                    sleep(exc.seconds)
+                    continue
+                status = "paced"
+            else:
                 store.add_usage(job_id, requests=1, tokens_in=prompt_tokens, tokens_out=max_output)
-                store.add_event(
-                    job_id, None, f"LLM provider used: {provider.name} ({provider.model})"
-                )
+                started = monotonic()
+
+                def log(outcome, level="warning", *, model=model, started=started):
+                    took = f"{monotonic() - started:.1f} s"
+                    store.add_event(
+                        job_id, None, f"LLM request to {model}: {outcome} ({took})", level
+                    )
+
                 try:
                     reply = _post(provider, messages, max_output)
                 except _HTTPFailure as exc:
                     status = exc.status
                     if status in (402, 429):
-                        _settle(conn, store, job_id, provider, day, reserved, (0, 0))
+                        refund = -1 if status == 429 else 0
+                        _settle(conn, store, job_id, provider, slot, reserved, (0, 0), refund)
+                    if status != 429:
+                        log({0: "connection failed"}.get(status, str(status)))
+                    else:
+                        delay = next(delays, None)
+                        if delay is not None and exc.retry_after is not None:
+                            delay = exc.retry_after
+                        if delay is not None and _allow_retry(conn, job_id, delay):
+                            log(f"429, retry in {delay:g} s")
+                            sleep(delay)
+                            continue
+                        log("429, no retry")
                 else:
                     usage = reply.get("usage")
                     if isinstance(usage, dict):
@@ -275,11 +368,12 @@ def _run_chain(conn, store, job_id, schema, messages, max_output, key, keep):
                             total = usage.get("total_tokens")
                             if isinstance(total, int) and total > sum(actual):
                                 actual = actual[0], total - actual[0]
-                            _settle(conn, store, job_id, provider, day, reserved, actual)
+                            _settle(conn, store, job_id, provider, slot, reserved, actual)
                     content = _answer(reply)
                     try:
                         value = schema.model_validate_json(content, strict=True)
-                    except ValidationError:
+                    except ValidationError as exc:
+                        log(f"invalid JSON, {_why_invalid(reply, content, exc)}")
                         invalid += 1
                         if invalid == 3:
                             raise LLMError(
@@ -290,23 +384,20 @@ def _run_chain(conn, store, job_id, schema, messages, max_output, key, keep):
                                 "\nReturn only a JSON value matching the schema."
                             )
                         continue
-                    model = f"{provider.name} ({provider.model})"
+                    log("success", "info")
                     _write(conn, key, {"content": content, "model": model})
                     # The report's Methods names only providers that gave a valid answer.
                     store.add_event(job_id, None, ANSWER_EVENT + model)
                     return value
-            if status == 429:
-                delay = next(delays, None)
-                if delay is not None:
-                    sleep(delay)
-                    continue
             detail = {
                 0: "connection failed",
                 402: "HTTP 402: free credits unavailable",
-                429: "HTTP 429 or too many requests per minute",
+                429: "HTTP 429, too many requests or tokens",
+                "timeout": "no answer in time",
+                "paced": "our limit per minute is reached",
                 "daily": "our daily limit is reached",
             }.get(status, f"HTTP {status}")
-            reasons.add({429: "ai_busy", "daily": "ai_daily_limit"}.get(status))
+            reasons.add({429: "ai_busy", "paced": "ai_busy", "daily": "ai_daily_limit"}.get(status))
             failures.append(f"{provider.name}: {detail}")
             store.add_event(
                 job_id, None, f"LLM provider unavailable: {failures[-1]}", level="warning"

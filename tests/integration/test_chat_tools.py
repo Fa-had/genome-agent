@@ -205,7 +205,7 @@ def test_answer_through_the_real_client(db, mine, monkeypatch, content, kind):
 
 
 @pytest.mark.parametrize("status, used_before, daily_tokens, message, requests", [
-    (429, 0, None, AI_BUSY, 5),  # the first try and four retries
+    (429, 0, None, AI_BUSY, 0),  # a 429 does not use the job's budget
     (0, 0, None, FAILED, 1),  # no connection or a timeout
     (None, 15, None, BUDGET_USED, 0),
     (None, 0, 1, DAILY_LIMIT, 0),

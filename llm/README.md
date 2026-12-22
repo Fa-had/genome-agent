@@ -6,8 +6,8 @@ Use API credentials and models on a free tier. A slot is skipped if its URL, key
 
 Must have:
 
-- per-provider rate limiter (requests/min) and daily counters (requests and tokens, UTC day)
-- exponential backoff on 429 and automatic fallback to the next provider; clear handling of 402
+- per-provider rate limiter (requests/min and tokens/min) and daily counters (requests and tokens, UTC day)
+- on 429 wait for `Retry-After`, or 4, 8, 16, 32 s without it, and automatic fallback to the next provider; clear handling of 402
 - response cache by prompt hash (`api_cache`): a repeat run uses 0 new requests
 - JSON-schema validation, max 2 retries
 - per-job usage: llm_requests, tokens_in, tokens_out, provider (no dollar cost)
@@ -19,5 +19,6 @@ prompt and send any resulting claims through the citation verifier before report
 
 The client shares response caching, provider quotas, and pacing across workers through Postgres.
 It reserves a conservative token allowance before a request and reconciles that allowance when the
-provider reports usage. Requests count toward budgets even if they fail. Job events record the
-provider and model for every attempted request.
+provider reports usage. Failed requests count toward the budgets, except a 429: it does not use the
+job's request budget, but one job gets at most 10 retries and 120 s of waiting after 429s. A job
+event records the provider, model, outcome and time of every request, never the prompt or answer.

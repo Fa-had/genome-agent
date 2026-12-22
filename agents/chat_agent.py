@@ -265,7 +265,7 @@ class ChatReply(BaseModel):
 class ChatCounts(BaseModel):
     shown: int = 0  # "sentence" events sent
     dropped: int = 0  # sentences that failed the verifier and were not corrected
-    ai_requests: int = 0  # requests sent to AI providers, 0 if the answer came from the cache
+    ai_requests: int = 0  # requests AI providers accepted (no 429s), 0 for a cached answer
 
 
 class ChatEvent(BaseModel):
