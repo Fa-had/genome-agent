@@ -233,6 +233,11 @@ export default function ChatPage() {
                 The Citation Verifier checks each ID and drops unsupported
                 claims.
               </li>
+              <li>
+                Counts, lists of papers and findings that were verified during
+                the analysis come straight from this job&apos;s data, without
+                asking the language model again.
+              </li>
             </ol>
           </Card>
           {cited.length > 0 && (

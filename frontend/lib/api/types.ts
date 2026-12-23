@@ -493,7 +493,7 @@ export interface components {
         };
         /**
          * ChatReply
-         * @description Safe to show: `sentences` holds verified sentences only.
+         * @description Safe to show: `sentences` holds verified sentences, or saved papers listed by code.
          */
         ChatReply: {
             /**

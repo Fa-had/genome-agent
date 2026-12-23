@@ -12,7 +12,7 @@ from tests.api.conftest import make_client, upload, vcf_bytes
 
 SENTENCE = {"text": "BRCA1 was sequenced in families.", "source_ids": ["PMID:1"]}
 INVENTED = {"text": "BRCA1 invented finding.", "source_ids": ["PMID:999"]}
-QUESTION = "Tell me about BRCA1"
+QUESTION = "What do the records say about BRCA1?"
 
 
 @pytest.fixture

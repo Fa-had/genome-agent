@@ -215,6 +215,7 @@ There is no paid API. One OpenAI-compatible client in `llm/` tries free provider
 | 3     | OpenRouter free models | 20 requests per minute and only 50 per day without a $10 top-up (we do not top up) | Last resort   |
 
 - **Budget per job:** at most about 15 LLM requests and a token cap. Explain only the top 10 shortlisted variants.
+- **Chat budget:** separate from the job's 15 requests. At most 2 AI answers per question (`LLM_CHAT_MAX_ANSWERS_PER_QUESTION`; an empty reply is not an answer, but it is a request, so one question can take up to 6 requests, or more if a provider fails) and 30 AI requests per job per UTC day (`LLM_CHAT_MAX_REQUESTS_PER_JOB_PER_DAY`). Chat does not change `llm_requests` or the job's token counts. It has no token cap of its own and shares the providers' daily limits with the pipeline. Simple counts, "Which papers discuss <gene>?" and "What is known about the <gene> variant?" (from its verified claims, if it has any) are answered by code from the job's data, without the AI.
 - **Cache:** answers are cached by prompt hash in `api_cache`, so a repeat run costs no requests. Empty answers are not cached, so those variants are asked again.
 - **Format:** ask for JSON, validate it with a schema, retry at most twice.
 - **On a 429:** wait as long as `Retry-After` says (without it 4, 8, 16, 32 seconds), then use the next provider. A 429 does not count toward the 15 requests, but one job gets at most 10 such retries and 120 seconds of waiting. If any wait would be longer than 60 seconds (`LLM_SWITCH_AFTER_SECONDS`), the next provider is asked first.
@@ -271,7 +272,7 @@ Error codes: `FILE_TOO_LARGE`, `INVALID_VCF` (with the line number), `UNSUPPORTE
 
 Report download: `format=pdf` returns `application/pdf` (`<job-name>-report.pdf`), made from the same Markdown as `format=md`. Unfinished job or no report: 404 `NOT_FOUND` "The report is not ready yet". Unknown job: 404 `NOT_FOUND`. Another user's job: 403 `NOT_OWNER`.
 
-Chat: a question on an unfinished job (queued, running or failed) gives 404 `NOT_FOUND` "The analysis of this job is not finished yet". Both chat limits give 429 `RATE_LIMITED` with an extra field `reason`: `hourly_limit` (too many questions in an hour) or `busy` (the last question is still being answered). The stream's "error" event has a `reason` too: `ai_daily_limit`, `ai_busy`, `job_budget`, `failed` or `not_saved`.
+Chat: a question on an unfinished job (queued, running or failed) gives 404 `NOT_FOUND` "The analysis of this job is not finished yet". Both chat limits give 429 `RATE_LIMITED` with an extra field `reason`: `hourly_limit` (too many questions in an hour) or `busy` (the last question is still being answered). The stream's "error" event has a `reason` too: `ai_daily_limit`, `ai_busy`, `job_budget` (this job's chat budget for today is used up), `failed` or `not_saved`.
 
 ### External services
 
