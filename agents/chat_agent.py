@@ -39,7 +39,6 @@ MAX_PROMPT_VARIANTS = 3
 MAX_QUESTION = 500
 MAX_OUTPUT_TOKENS = 1_024
 MAX_WAIT = 20  # seconds one AI call may wait for a provider; then the user reads "AI is busy"
-MAX_LISTED = 20  # papers in one list
 MAX_JOURNAL = 80
 
 # Every query starts from the job AND its owner, so another user's job simply has no rows.
@@ -139,8 +138,15 @@ class ChatTools:
             for row in rows
         ]
 
+    def is_gene(self, word: str) -> bool:
+        """Whether ClinVar knows a gene with this name, whatever its case. Not about this job."""
+        # upper() on the word, not on the column: that reads 4.5 million rows twice as fast.
+        return self._conn.execute(
+            "SELECT 1 FROM clinvar_local WHERE gene = upper(%s) LIMIT 1", (word,)
+        ).fetchone() is not None
+
     def list_papers(self, gene: str) -> list[dict]:
-        """Every saved paper of the gene's variants once, best first; one more than may be shown.
+        """Every saved paper of the gene's variants once, best first: at most 5 for each variant.
 
         For the user, not for a prompt: the titles are untrusted text and not escaped here.
         """
@@ -149,8 +155,8 @@ class ChatTools:
             f"{_JOB_VARIANTS} JOIN annotations a ON a.variant_id = v.id "
             "JOIN variant_papers vp ON vp.variant_id = v.id JOIN papers p ON p.id = vp.paper_id "
             f"{_OWNED} AND v.passed_qc AND lower(a.gene) = lower(%s) "
-            "GROUP BY p.id ORDER BY max(vp.score) DESC NULLS LAST, p.pmid LIMIT %s",
-            (*self._owner, gene, MAX_LISTED + 1),
+            "GROUP BY p.id ORDER BY max(vp.score) DESC NULLS LAST, p.pmid",
+            (*self._owner, gene),
         ).fetchall()
 
     def get_summary(self) -> dict | None:
@@ -196,12 +202,11 @@ DECLINED = (
 NO_DATA = "I could not find a verified answer in this job's data."
 FAILED = "The AI could not give a valid answer. Please try again later."
 NOT_FINISHED = "The analysis of this job is not finished, so there is nothing to answer from yet."
-NOT_IN_JOB = "{0} is not in this job: no variant that passed QC has the gene name {0}."
+NOT_IN_JOB = "{0} is not in this job: I found no gene with this name among the variants that passed QC."
 NO_PAPERS = (
     "No papers are saved for {} in this job. Papers are searched only for shortlisted variants."
 )
 AI_BUSY = "The AI is busy right now. Please try again in a minute."
-ONLY_BEST = f"Only the best {MAX_LISTED} papers are listed."
 PARTIAL = "The AI stopped before the answer was complete. The sentences shown are verified."
 
 
@@ -274,7 +279,7 @@ class ChatAnswer(BaseModel):
 
 
 class ChatReply(BaseModel):
-    """Safe to show: `sentences` holds verified sentences only."""
+    """Safe to show: `sentences` holds verified sentences, or saved papers listed by code."""
 
     kind: Literal["declined", "count", "no_data", "failed", "answer"]
     message: str = ""
@@ -316,20 +321,21 @@ def _plain_count(question: str) -> tuple[str, str] | None:
     return _COUNTS.get(frozenset(words - _FILLER))
 
 
-_GENE = r"(?P<{}>[a-z][a-z0-9-]+)"
+_GENE = r"(?P<{}>[a-z][\w.-]*\w)"
 _PAPERS = r"(?:papers?|articles?|publications?|studies|study|literature)"
+_HAVE = r"do\s+(?:we|you|i)\s+have"
 _ABOUT = (
-    r"(?:(?:that\s+|which\s+)?(?:discuss(?:es)?|mentions?|describes?|covers?)"
-    r"|(?:do\s+(?:we|you|i)\s+have\s+)?(?:(?:that|which)\s+)?(?:(?:is|are)\s+)?"
-    r"(?:there\s+)?(?:about|on|for|related\s+to))"
+    rf"(?:{_HAVE}\s+)?(?:(?:that|which)\s+)?"
+    r"(?:discuss(?:es|ing)?|mention(?:s|ing)?|describ(?:es?|ing)|cover(?:s|ing)?"
+    r"|(?:(?:is|are)\s+)?(?:there\s+)?(?:about|on|for|related\s+to))"
 )
 # The whole question must match: any other word ("in mice", "since 2020") may be a filter.
 _PAPER_LIST = re.compile(
     r"\s*(?:please\s+|(?:can|could)\s+you\s+)?"
-    r"(?:(?:which|what|(?:list|show|find|give)(?:\s+me)?|(?:are|is)\s+there|do\s+(?:we|you|i)\s+have)"
-    r"\s+)?(?:(?:all|any|a|the|saved)\s+)*"
-    rf"(?:{_PAPERS}\s+{_ABOUT}\s+(?:the\s+)?(?:gene\s+)?{_GENE.format('after')}"
-    rf"|{_GENE.format('before')}\s+{_PAPERS}(?:\s+(?:are|is)\s+there)?)"
+    r"(?:(?:which|what|(?:list|show|find|give)(?:\s+me)?|(?:are|is)\s+there|do(?=\s+any\b)"
+    rf"|{_HAVE})\s+)?(?:(?:all|any|a|the|saved)\s+)*"
+    rf"(?:{_PAPERS}\s+{_ABOUT}\s+(?:the\s+)?(?P<gene>gene\s+)?{_GENE.format('after')}"
+    rf"|{_GENE.format('before')}\s+{_PAPERS}(?:\s+(?:(?:are|is)\s+there|{_HAVE}))?)"
     # Not "the CRB2 variant": the saved papers may be about other variants of the gene.
     r"(?:\s+(?:gene|variants|mutations))?(?:\s+in\s+(?:this|my|the)\s+(?:job|file|analysis))?"
     r"(?:\s+please)?\s*[?.!]*\s*",
@@ -419,29 +425,34 @@ def _plain(value: str | None, limit: int) -> str:
 def _paper_list(tools: ChatTools, question: str) -> ChatReply | None:
     """The saved papers of the one gene the question asks about; None if it asks something else.
 
-    No AI and no verifier: every line is a record of this job with its own PMID.
+    No AI and no verifier: every line is a record of this job with its own PMID. The title is in
+    quotes, so it does not read as a finding of this tool.
     """
     if not (match := _PAPER_LIST.fullmatch(question)):
         return None
     word = match["after"] or match["before"]
-    if word in _WORD_GENES:
+    if match["before"] and word in _WORD_GENES:  # "all papers"
         return None
     if not (genes := tools.known_genes([word])):
-        named = (word.isupper() and not question.isupper()) or any(c.isdigit() for c in word)
-        if not named or any(p.fullmatch(word) for p in (_NO_GENE, _RSID, _PROTEIN)):
-            return None  # "cancer" or "rs123": not a gene name
+        if _MEDICAL.search(word) or any(p.fullmatch(word) for p in (_NO_GENE, _RSID, _PROTEIN)):
+            return None
+        named = match["gene"] or any(char.isdigit() for char in word)
+        named = named or (word.isupper() and not question.isupper())
+        # "pten" or "WHICH PAPERS DISCUSS PTEN?": the capitals do not tell, so look it up.
+        if not named and (word in _WORD_GENES or not tools.is_gene(word)):
+            return None
         return ChatReply(kind="no_data", message=NOT_IN_JOB.format(word))
     if not (papers := tools.list_papers(genes[0])):
         return ChatReply(kind="no_data", message=NO_PAPERS.format(genes[0]))
     sentences = []
-    for paper in papers[:MAX_LISTED]:
+    for paper in papers:
         title = _plain(paper["title"], MAX_FIELD) or "Title not available"
         details = [_plain(paper["journal"], MAX_JOURNAL), str(paper["year"] or "")]
-        where = ", ".join(part for part in details if part) or "journal and year not available"
-        end = "" if title[-1] in ".?!" else "."
-        sentences.append(Sentence(text=f"{title}{end} {where}.", source_ids=[f"PMID:{paper['pmid']}"]))
-    message = ONLY_BEST if len(papers) > MAX_LISTED else ""
-    return ChatReply(kind="answer", message=message, sentences=sentences)
+        where = ", ".join(part for part in details if part) or "Journal and year not available"
+        sentences.append(
+            Sentence(text=f"\u201c{title}\u201d {where}.", source_ids=[f"PMID:{paper['pmid']}"])
+        )
+    return ChatReply(kind="answer", sentences=sentences)
 
 
 class Source(NamedTuple):
