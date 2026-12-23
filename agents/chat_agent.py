@@ -382,7 +382,17 @@ _RSID = re.compile(r"\brs\d+\b", re.IGNORECASE)
 _PROTEIN = re.compile(
     r"(?<![\w.:>-])([A-Z]\d+[A-Z*]|[A-Z][a-z]{2}\d+(?:[A-Z][a-z]{2}|\*|=|fs\w*))(?!\w)"
 )
-_CHANGE = re.compile(r"\d(?:del|dup|ins|inv|fs)", re.IGNORECASE)  # "F508del", "68_69delAG"
+# Names of variants in any case, to not call them genes: "F508del", "delF508", "r175h", "IVS5-2A",
+# "VCV000012345.5", "chr17-100-A-G". Some short genes (F8, C8A) look the same: ask is_gene too.
+_AMINO = (
+    r"(?:ala|arg|asn|asp|cys|gln|glu|gly|his|ile|leu|lys|met|phe|pro|ser|thr|trp|tyr|val|ter"
+    r"|[ac-ik-np-twy])"
+)
+_VARIANT_NAME = re.compile(
+    rf".*\d(?:del|dup|ins|inv|fs).*|(?:del|dup|ins){_AMINO}?\d.*|{_AMINO}\d+{_AMINO}?|IVS\d.*"
+    r"|VCV\d+(?:\.\d+)?|(?:chr)?(?:\d+|X|Y|MT?)-\d+-[ACGT]+-[ACGT]+",
+    re.IGNORECASE,
+)
 _PLACE = re.compile(
     r"\b(exon|intron|codon|residue|position|nucleotide|chromosome)s?\s+"
     r"(\d+(?:,\d{3})*|(?:X|Y|MT)\b)",
@@ -396,7 +406,7 @@ _WORD_GENES = frozenset(_WORD_GENE_LIST.split())
 # Words in capitals or with a digit that are not genes.
 _NO_GENE = re.compile(
     r"ACMG|AF|AI|CADD|CLINVAR|DNA|GNOMAD|HGVS|ID|MAF|OK|PDF|PMC|PMID|PUBMED|QC|RNA|SIFT|SNPS?|SNVS?"
-    r"|VCF|VCV\d*|VUS|(?:CHR|EXON|GRCH|HG|RANK|TOP)\d+",
+    r"|VCF|VCV|VUS|(?:CHR|EXON|GRCH|HG|RANK|TOP)\d+",
     re.IGNORECASE,
 )
 
@@ -460,8 +470,12 @@ def _absent_gene(
     """The reply if `word`, which is no gene of this job, is a gene name at all; otherwise None."""
     if _MEDICAL.search(word) or any(p.fullmatch(word) for p in (_NO_GENE, _RSID, _PROTEIN)):
         return None
-    # The name of a variant, or "BRCA1-related": _pick_variants looks those up.
-    if _HGVS.search(word) or _CHANGE.search(word) or tools.known_genes([word.split("-")[0]]):
+    if _HGVS.search(word) or (_VARIANT_NAME.fullmatch(word) and not tools.is_gene(word)):
+        return None  # a variant: _pick_variants looks it up
+    # "BRCA1-related" is about BRCA1, but HNF1A-AS1 is another gene than HNF1A.
+    start, _, end = word.partition("-")
+    other_gene = re.fullmatch(r"AS\d*", end, re.IGNORECASE)
+    if end and not other_gene and tools.known_genes([start]) and not tools.is_gene(word):
         return None
     named = called_gene or any(char.isdigit() for char in word)
     named = named or (word.isupper() and not question.isupper())
@@ -491,7 +505,10 @@ def _known_findings(tools: ChatTools, question: str) -> ChatReply | None:
     sentences, notes = [], []
     for row in variants:
         # A claim may say only "this variant", so with several variants code adds which one.
-        name = f"{row['gene']} {_plain(row['hgvs'] or row['key'], MAX_NAME)}: " if several else ""
+        name = row["hgvs"] or row["key"]
+        if len(name) > MAX_NAME:  # keep the start: it has the position
+            name = name[:MAX_NAME] + "..."
+        name = f"{row['gene']} {name}: " if several else ""
         claims = tools.list_claims(row["id"])
         for claim in claims:
             try:
