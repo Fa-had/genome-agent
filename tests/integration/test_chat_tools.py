@@ -251,9 +251,11 @@ def test_paper_list_has_each_paper_of_the_gene_once_and_only_from_this_job(db, m
     _paper(db, failed_qc, "3", "C")
     _paper(db, other.variant, "4", "D")
     db.execute("UPDATE papers SET journal = 'J', year = 2020")
+    _paper(db, mine.variant, "5", "E", score=None)  # last
+    db.execute("UPDATE papers SET journal = 'J', year = 2020")
 
     assert mine.tools.list_papers("brca1") == [
-        {"pmid": pmid, "title": f"Title {pmid}", "journal": "J", "year": 2020} for pmid in "21"
+        {"pmid": pmid, "title": f"Title {pmid}", "journal": "J", "year": 2020} for pmid in "215"
     ]
     assert ChatTools(db, other.id, mine.user).list_papers("BRCA1") == []
 
@@ -287,3 +289,53 @@ def test_a_question_gets_two_ai_answers_and_leaves_the_pipeline_budget_alone(
     assert db.execute(
         "SELECT llm_requests, tokens_in, tokens_out FROM jobs WHERE id = %s", (mine.id,)
     ).fetchone() == {"llm_requests": 15, "tokens_in": 60000, "tokens_out": 7}
+
+
+def test_is_gene_ignores_the_case_of_the_word(db, mine):
+    row = {"build": "test", "chrom": "1", "pos": 1, "ref": "A", "alt": "C", "gene": "PTEN"}
+    db.execute("DELETE FROM clinvar_local WHERE build = 'test'")
+    _insert(db, "clinvar_local", **row)
+    assert mine.tools.is_gene("pten") and mine.tools.is_gene("PTEN")
+    assert not mine.tools.is_gene("cancer")
+    db.execute("DELETE FROM clinvar_local WHERE build = 'test'")
+
+
+def test_chat_day_limit_cache_and_separate_counters(db, mine, monkeypatch):
+    """The limit stops the correction, a cached answer is free, pipeline failures do not count."""
+    _paper(db, mine.variant, "1", "BRCA1 was sequenced in families.")
+    db.execute("DELETE FROM api_cache WHERE key LIKE 'llm:%'")
+    day = f"llm:chat:{mine.id}:{client.datetime.now(client.UTC).date()}"
+    client._write(db, day, {"requests": 29, "tokens": 0})
+    pipeline = {f"llm:job:{mine.id}:rate_limits": [10, 120], f"llm:job:{mine.id}:failed": {"fake": 2}}
+    for key, value in pipeline.items():
+        client._write(db, key, value)
+    replies = [client._HTTPFailure(429), {"choices": [{"message": {"content": (
+        '{"sentences": [{"text": "BRCA1 was sequenced in families.", "source_ids": ["PMID:1"]}, '
+        '{"text": "Invented.", "source_ids": ["PMID:999"]}]}'
+    )}}]}]
+
+    def post(*_args):
+        reply = replies.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
+
+    provider = client.Provider(name="fake", base_url="https://x.invalid", model="m", api_key="k")
+    monkeypatch.setattr(client, "_providers", lambda: iter([provider]))
+    monkeypatch.setattr(client, "_post", post)
+    monkeypatch.setattr(client, "sleep", lambda _seconds: None)
+
+    async def collect():
+        stream = stream_answer(JobStore(URL), mine.tools, "Tell me about BRCA1")
+        return [event async for event in stream]
+
+    first, second = asyncio.run(collect()), asyncio.run(collect())
+    used = client._read(db, day)["requests"]
+    kept = {key: client._read(db, key) for key in pipeline}
+    chat_retries = client._read(db, f"{day}:rate_limits")
+    db.execute("DELETE FROM api_cache WHERE key LIKE 'llm:%'")
+    for events, requests in ((first, 1), (second, 0)):
+        assert [event.reason for event in events if event.type == "error"] == ["job_budget"]
+        assert events[-1].reply.kind == "answer" and len(events[-1].reply.sentences) == 1
+        assert events[-1].counts.ai_requests == requests
+    assert (used, kept, chat_retries[0], replies) == (30, pipeline, 1, [])

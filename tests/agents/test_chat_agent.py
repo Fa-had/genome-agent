@@ -51,6 +51,9 @@ class FakeTools:
     def get_papers(self, _variant_id, limit):
         return [{"pmid": "1", "title": "T", "abstract": self.abstract}]
 
+    def is_gene(self, word):
+        return word.upper() in ("PTEN", "MET")
+
     def list_papers(self, gene):
         return self.papers.get(gene, [])
 
@@ -490,13 +493,15 @@ def paper_tools():
     "Are there any studies on BRCA1 in this job?", "Which papers are about the gene BRCA1?",
     "What articles do we have on BRCA1?", "Which publications describe BRCA1 variants?",
     "WHICH PAPERS DISCUSS BRCA1?", "Do you have papers related to BRCA1?",
+    "What BRCA1 papers do we have?", "Which papers do I have that mention BRCA1?",
+    "List papers discussing BRCA1", "Do any papers discuss BRCA1?",
 ])
 def test_papers_of_a_gene_are_listed_without_the_ai(stream, paper_tools, question):
     events, calls = stream(question, tools=paper_tools)
     assert (steps(events), calls) == (["searching", "sentence", "sentence", "done"], [])
     assert [(event.text, event.source_ids) for event, _ in events[1:3]] == [
-        ("BRCA1 mutations in kidneys. AJHG, 2015.", ["PMID:25557780"]),
-        ("Is it BRCA1? journal and year not available.", ["PMID:2"]),
+        ("\u201cBRCA1 mutations in kidneys.\u201d AJHG, 2015.", ["PMID:25557780"]),
+        ("\u201cIs it BRCA1?\u201d Journal and year not available.", ["PMID:2"]),
     ]
     done = events[-1][0]
     assert (done.reply.kind, done.reply.message) == ("answer", "")
@@ -515,6 +520,10 @@ def test_a_question_with_a_filter_still_goes_to_the_ai(ask, paper_tools, questio
 
 @pytest.mark.parametrize("question, message", [
     ("Which papers discuss PTEN?", chat_agent.NOT_IN_JOB.format("PTEN")),
+    ("which papers discuss pten?", chat_agent.NOT_IN_JOB.format("pten")),
+    ("WHICH PAPERS DISCUSS PTEN?", chat_agent.NOT_IN_JOB.format("PTEN")),
+    ("papers about the gene abcd", chat_agent.NOT_IN_JOB.format("abcd")),
+    ("papers about AC004556.1", chat_agent.NOT_IN_JOB.format("AC004556.1")),
     ("papers about brca9", chat_agent.NOT_IN_JOB.format("brca9")),
     ("Which papers discuss TP53?", chat_agent.NO_PAPERS.format("TP53")),
     ("Which papers discuss rs123?", NO_DATA),
@@ -524,19 +533,25 @@ def test_no_paper_to_list_is_said_without_the_ai(ask, paper_tools, question, mes
     assert (reply.kind, reply.message, reply.sentences, calls) == ("no_data", message, [], [])
 
 
-@pytest.mark.parametrize("word", ["treatment", "therapy"])
+@pytest.mark.parametrize("word", ["treatment", "therapy", "CHEMOTHERAPY"])
 def test_a_medical_word_in_place_of_the_gene_is_still_declined(ask, paper_tools, word):
     reply, calls = ask(f"Which papers discuss {word}?", tools=paper_tools)
     assert (reply.kind, calls) == ("declined", [])
 
 
-def test_paper_list_is_short_and_says_so(ask, paper_tools):
+def test_a_gene_that_is_also_a_word_is_listed(ask):
+    tools = FakeTools(rows=[{**ROW, "gene": "MET"}])
+    tools.papers = {"MET": PAPERS}
+    reply, calls = ask("which papers discuss met?", tools=tools)
+    assert (len(reply.sentences), calls) == (2, [])
+
+
+def test_long_titles_are_cut_and_every_paper_is_listed(ask, paper_tools):
     long = {"title": "word " * 200, "journal": "journal " * 50, "year": 2020}
-    paper_tools.papers = {"BRCA1": [{**long, "pmid": str(n)} for n in range(1, 22)]}
+    paper_tools.papers = {"BRCA1": [{**long, "pmid": str(n)} for n in range(1, 31)]}
     reply, _ = ask("Which papers discuss BRCA1?", tools=paper_tools)
-    assert len(reply.sentences) == chat_agent.MAX_LISTED == 20
-    assert reply.message == chat_agent.ONLY_BEST
-    assert "word... journal" in reply.sentences[0].text
+    assert (len(reply.sentences), reply.message) == (30, "")
+    assert "word...\u201d journal" in reply.sentences[0].text
 
 
 def test_paper_list_of_an_unfinished_job_is_not_given(ask, paper_tools):
