@@ -63,6 +63,9 @@ class FakeTools:
             {"sentence": "Finding of a paper not shown.", "source_ids": ["PMID:9"]},
         ]
 
+    def list_claims(self, variant_id):
+        return self.get_claims(variant_id)
+
     def get_summary(self):
         counts = {
             "state": self.state, "variants": 40, "passed_qc": 30, "shortlisted": 10,
@@ -476,7 +479,7 @@ def test_reader_who_leaves_early_causes_no_retry(stream):
 
 
 PAPERS = [
-    {"pmid": "25557780", "title": "<i>BRCA1</i> mutations in kidneys.", "journal": "AJHG", "year": 2015},
+    {"pmid": "25557780", "title": "<i>BRCA1</i> \u201cmutations\u201d in kidneys.", "journal": "AJHG", "year": 2015},
     {"pmid": "2", "title": "Is it BRCA1?", "journal": None, "year": None},
 ]
 
@@ -501,7 +504,7 @@ def test_papers_of_a_gene_are_listed_without_the_ai(stream, paper_tools, questio
     events, calls = stream(question, tools=paper_tools)
     assert (steps(events), calls) == (["searching", "sentence", "sentence", "done"], [])
     assert [(event.text, event.source_ids) for event, _ in events[1:3]] == [
-        ("\u201cBRCA1 mutations in kidneys.\u201d AJHG, 2015.", ["PMID:25557780"]),
+        ("\u201cBRCA1 'mutations' in kidneys.\u201d AJHG, 2015.", ["PMID:25557780"]),
         ("\u201cIs it BRCA1?\u201d Journal and year not available.", ["PMID:2"]),
     ]
     done = events[-1][0]
@@ -562,7 +565,8 @@ def test_paper_list_of_an_unfinished_job_is_not_given(ask, paper_tools):
 
 
 @pytest.mark.parametrize("question", [
-    "What is known about the BRCA1 variant?", "what's known about brca1", "Tell me about BRCA1",
+    "What is known about the BRCA1 variant?", "what's known about brca1",
+    "What is currently known about the variant in BRCA1?", "Tell me about BRCA1",
     "What do we know about the BRCA1 gene?", "Explain the BRCA1 variant c.1A>G in this job.",
     "Tell me more about BRCA1 c.1A>G", "WHAT IS KNOWN ABOUT THE BRCA1 VARIANT?",
 ])
@@ -576,7 +580,7 @@ def test_verified_claims_are_the_answer_without_the_ai(stream, question):
 
 def test_with_several_variants_each_finding_says_which_one_it_is_about(ask, monkeypatch):
     tools = FakeTools(rows=[ROW, SECOND])
-    monkeypatch.setattr(tools, "get_claims", lambda variant_id: [
+    monkeypatch.setattr(tools, "list_claims", lambda variant_id: [
         {"sentence": "This variant is rare.", "source_ids": ["PMID:1"]}
     ] if variant_id == ROW["id"] else [])
     for question in ("What is known about BRCA1?", "What is known about BRCA1 c.1A>G?"):
@@ -584,6 +588,44 @@ def test_with_several_variants_each_finding_says_which_one_it_is_about(ask, monk
         assert ([item.text for item in reply.sentences], calls) == (
             ["BRCA1 c.1A>G: This variant is rare."], []
         )
+        other = "" if "c.1A" in question else chat_agent.OTHER_VARIANTS.format("BRCA1")
+        assert reply.message == other
+
+
+def test_a_finding_that_is_too_long_is_not_left_out_silently(ask, monkeypatch):
+    tools = FakeTools()
+    monkeypatch.setattr(tools, "list_claims", lambda _variant_id: [
+        {"sentence": text, "source_ids": ["PMID:1"]} for text in ("Short.", "x" * 401)
+    ])
+    reply, _ = ask("What is known about BRCA1?", tools=tools)
+    assert ([item.text for item in reply.sentences], reply.message) == (
+        ["Short."], chat_agent.TOO_LONG
+    )
+
+
+@pytest.mark.parametrize("name", ["c.1A>G", "c.68_69delAG", "p.Arg175His", "F508del", "VCV000012345"])
+@pytest.mark.parametrize("start", ["What is known about", "Which papers discuss"])
+def test_the_name_of_a_variant_is_not_called_an_absent_gene(ask, name, start):
+    reply, _ = ask(f"{start} {name}?")
+    assert "not in this job" not in reply.message
+
+
+@pytest.mark.parametrize("start", ["Tell me about", "Which papers discuss"])
+def test_gene_with_a_hyphenated_word_is_still_found(ask, start):
+    reply, calls = ask(f"{start} BRCA1-related variants")
+    assert "[VCV:000012345]" in calls[0]["prompt"] and reply.kind == "answer"
+
+
+def test_variant_known_by_its_hgvs_only_reaches_the_ai(ask):
+    row = {**ROW, "hgvs": "c.5266dupC"}
+    _, calls = ask("What is known about c.5266dupC?", tools=FakeTools(rows=[row]))
+    assert "c.5266dupC" in calls[0]["prompt"]
+
+
+def test_ordinary_word_is_a_gene_only_when_it_is_called_one(ask):
+    tools = FakeTools(rows=[{**ROW, "gene": "REST"}])
+    assert ask("Tell me about the rest", tools=tools)[1]
+    assert not ask("Tell me about the rest variant", tools=tools)[1]
 
 
 @pytest.mark.parametrize("claims", [
@@ -591,7 +633,7 @@ def test_with_several_variants_each_finding_says_which_one_it_is_about(ask, monk
 ])
 def test_without_a_verified_claim_to_show_the_ai_answers(ask, monkeypatch, claims):
     tools = FakeTools()
-    monkeypatch.setattr(tools, "get_claims", lambda _variant_id: claims)
+    monkeypatch.setattr(tools, "list_claims", lambda _variant_id: claims)
     reply, calls = ask("What is known about the BRCA1 variant?", tools=tools)
     assert (reply.kind, len(calls)) == ("answer", 1)
 
