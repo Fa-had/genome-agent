@@ -75,7 +75,7 @@ class JobBudget(BaseSettings):
 
 class ChatBudget(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_prefix="LLM_CHAT_", extra="ignore")
-    max_answers_per_question: PositiveInt = 2  # answers of the AI, also invalid ones
+    max_answers_per_question: PositiveInt = 2  # answers of the AI, also invalid ones, but no empty replies
     max_requests_per_job_per_day: PositiveInt = 30  # UTC day
 
 
@@ -85,7 +85,7 @@ class ChatUsage:
     def __init__(self):
         self.budget = ChatBudget()
         self.requests = 0  # requests that providers accepted, so no 429s
-        self.answers = 0  # answers received, valid or not; a cached one is not counted
+        self.answers = 0  # answers received, valid or not, but no cached or empty ones
 
     def may_ask_again(self):
         return self.answers < self.budget.max_answers_per_question
@@ -490,9 +490,9 @@ def _run_chain(
                         log("429, no retry")
                 else:
                     keep_requests, keep_tokens = keep
-                    if chat:
-                        chat.answers += 1
                     content = _answer(reply)
+                    if chat and content.strip():  # an empty reply only counts as a request
+                        chat.answers += 1
                     actual = _real_usage(reply, reserved, content)
                     _settle(conn, add_usage, provider, slot, reserved, actual)
                     try:

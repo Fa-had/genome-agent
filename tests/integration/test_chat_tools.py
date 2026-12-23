@@ -198,7 +198,7 @@ def test_answer_through_the_real_client(db, mine, monkeypatch, content, kind):
     monkeypatch.setattr(
         client, "_post", lambda *_: {"choices": [{"message": {"content": content}}]}
     )
-    reply = asyncio.run(answer_question(JobStore(URL), mine.tools, "Tell me about BRCA1"))
+    reply = asyncio.run(answer_question(JobStore(URL), mine.tools, "What do the records say about BRCA1?"))
     db.execute("DELETE FROM api_cache WHERE key LIKE 'llm:%'")
     assert reply.kind == kind
 
@@ -231,7 +231,7 @@ def test_provider_failure_through_the_real_client(
     monkeypatch.setattr(chat_agent, "daily_limit_message", lambda reason: reason)
 
     async def collect():
-        stream = stream_answer(JobStore(URL), mine.tools, "Tell me about BRCA1")
+        stream = stream_answer(JobStore(URL), mine.tools, "What do the records say about BRCA1?")
         return [event async for event in stream]
 
     events = asyncio.run(collect())
@@ -262,6 +262,10 @@ def test_paper_list_has_each_paper_of_the_gene_once_and_only_from_this_job(db, m
 
 @pytest.mark.parametrize("contents, kind, requests", [
     (["not json", "not json"], "failed", 2),
+    # An empty reply is a request, but not one of the two answers.
+    (["", "not json", ('{"sentences": [{"text": "BRCA1 was sequenced in families.", '
+      '"source_ids": ["PMID:1"]}]}')], "answer", 3),
+    (["", "", " "], "failed", 3),
     (["not json", '{"sentences": [{"text": "Invented.", "source_ids": ["PMID:9"]}]}'], "no_data", 2),
     (['{"sentences": [{"text": "Invented.", "source_ids": ["PMID:9"]}]}', "not json"], "failed", 2),
 ])
@@ -279,7 +283,7 @@ def test_a_question_gets_two_ai_answers_and_leaves_the_pipeline_budget_alone(
     monkeypatch.setattr(
         client, "_post", lambda *_: {"choices": [{"message": {"content": contents.pop(0)}}]}
     )
-    reply = asyncio.run(answer_question(JobStore(URL), mine.tools, "Tell me about BRCA1"))
+    reply = asyncio.run(answer_question(JobStore(URL), mine.tools, "What do the records say about BRCA1?"))
     counted = db.execute(
         "SELECT response FROM api_cache WHERE key LIKE %s", (f"llm:chat:{mine.id}:%",)
     ).fetchall()
@@ -326,7 +330,7 @@ def test_chat_day_limit_cache_and_separate_counters(db, mine, monkeypatch):
     monkeypatch.setattr(client, "sleep", lambda _seconds: None)
 
     async def collect():
-        stream = stream_answer(JobStore(URL), mine.tools, "Tell me about BRCA1")
+        stream = stream_answer(JobStore(URL), mine.tools, "What do the records say about BRCA1?")
         return [event async for event in stream]
 
     first, second = asyncio.run(collect()), asyncio.run(collect())
@@ -339,3 +343,10 @@ def test_chat_day_limit_cache_and_separate_counters(db, mine, monkeypatch):
         assert events[-1].reply.kind == "answer" and len(events[-1].reply.sentences) == 1
         assert events[-1].counts.ai_requests == requests
     assert (used, kept, chat_retries[0], replies) == (30, pipeline, 1, [])
+
+
+def test_known_findings_never_include_a_rejected_claim(db, mine):
+    _claim(db, mine.id, mine.variant, "Rejected.", verified=False, reason="ABSTRACT_MISMATCH: x")
+    _claim(db, mine.id, mine.variant, "Not checked yet.", verified=False)
+    reply = asyncio.run(answer_question(None, mine.tools, "What is known about the BRCA1 variant?"))
+    assert [item.text for item in reply.sentences] == ["Mine."]
