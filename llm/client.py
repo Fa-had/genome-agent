@@ -3,6 +3,9 @@
 A 429 does not count toward the job's request budget (15 by default), because the provider did no
 work. It has its own caps instead: one job gets at most MAX_RATE_LIMIT_RETRIES retries after a 429
 and waits at most MAX_RATE_LIMIT_WAIT seconds for them. After that a 429 means the next provider.
+
+The chat has its own budget (ChatBudget) and never touches the pipeline's: other counters, other 429
+caps and no change to the jobs row.
 """
 
 import asyncio
@@ -10,6 +13,7 @@ import hashlib
 import json
 import math
 from datetime import UTC, datetime
+from functools import partial
 from http.client import HTTPException
 from time import monotonic, sleep
 from typing import Any, Literal
@@ -34,7 +38,7 @@ class LLMError(RuntimeError):
     """The client could not produce a schema-valid response within its limits.
 
     `reason` is set when a limit is the cause: every provider reached our daily limit, a provider
-    is busy for the moment, or the job used up its budget.
+    is busy for the moment, or the job used up its budget (for a chat question: its chat budget).
     """
 
     def __init__(
@@ -67,6 +71,24 @@ class JobBudget(BaseSettings):
     max_tokens_per_job: PositiveInt = 60_000
     explain_output_tokens: PositiveInt = 1_500  # output limit of one explain answer
     switch_after_seconds: PositiveInt = 60  # for a longer wait the next provider is asked first
+
+
+class ChatBudget(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", env_prefix="LLM_CHAT_", extra="ignore")
+    max_answers_per_question: PositiveInt = 2  # answers of the AI, also invalid ones
+    max_requests_per_job_per_day: PositiveInt = 30  # UTC day
+
+
+class ChatUsage:
+    """What one chat question has used. Give the same object to every call for that question."""
+
+    def __init__(self):
+        self.budget = ChatBudget()
+        self.requests = 0  # requests that providers accepted, so no 429s
+        self.answers = 0  # answers received, valid or not; a cached one is not counted
+
+    def may_ask_again(self):
+        return self.answers < self.budget.max_answers_per_question
 
 
 def _providers():
@@ -238,7 +260,7 @@ def _reserve(conn, provider, tokens, likely_tokens=0):
         return day, at
 
 
-def _settle(conn, store, job_id, provider, slot, reserved, actual, requests=0):
+def _settle(conn, add_usage, provider, slot, reserved, actual, requests=0):
     """Replace the reserved tokens by the actual ones. `requests=-1` gives the job one back."""
     day, sent_at = slot
     key = f"llm:provider:{provider.name}"
@@ -253,12 +275,21 @@ def _settle(conn, store, job_id, provider, slot, reserved, actual, requests=0):
             conn, f"{key}:recent",
             [[at, sum(actual) if at == sent_at else tokens] for at, tokens in recent],
         )
-    store.add_usage(job_id, requests=requests, tokens_in=delta_in, tokens_out=delta_out)
+    add_usage(requests=requests, tokens_in=delta_in, tokens_out=delta_out)
 
 
-def _allow_retry(conn, job_id, delay):
-    """Count one retry after a 429. False if the job has none left; the caller holds its lock."""
-    key = f"llm:job:{job_id}:rate_limits"
+def _add_chat_usage(conn, scope, chat, requests=0, tokens_in=0, tokens_out=0):
+    """Count for the question and for the job's day; the caller holds the lock of the scope."""
+    chat.requests += requests
+    counts = _read(conn, scope) or {"requests": 0, "tokens": 0}
+    counts["requests"] += requests
+    counts["tokens"] += tokens_in + tokens_out
+    _write(conn, scope, counts)
+
+
+def _allow_retry(conn, scope, delay):
+    """Count one retry after a 429. False if none is left; the caller holds the lock of the scope."""
+    key = f"{scope}:rate_limits"
     retries, waited = _read(conn, key) or (0, 0)
     if retries >= MAX_RATE_LIMIT_RETRIES or waited + delay > MAX_RATE_LIMIT_WAIT:
         return False
@@ -309,7 +340,7 @@ def _is_empty(value):
 
 
 def _complete(
-    store, job_id, schema, system, prompt, max_output, keep, json_retries, cache_empty, max_wait
+    store, job_id, schema, system, prompt, max_output, keep, json_retries, cache_empty, max_wait, chat
 ):
     instruction = f"{system}\nReturn JSON matching this schema:\n"
     instruction += json.dumps(schema.model_json_schema(), sort_keys=True)
@@ -331,15 +362,19 @@ def _complete(
                 named = isinstance(model, str) and model
                 store.add_event(job_id, None, CACHED_EVENT + (model if named else NOT_RECORDED))
                 return value
-        _lock(conn, f"llm:job:{job_id}")
+        # Everything that is counted for this job lives under this key: the pipeline and each day of
+        # the chat are apart.
+        scope = f"llm:chat:{job_id}:{datetime.now(UTC).date()}" if chat else f"llm:job:{job_id}"
+        _lock(conn, scope)
         return _run_chain(
             conn, store, job_id, schema, messages, max_output, key, keep, json_retries, cache_empty,
-            max_wait,
+            max_wait, scope, chat,
         )
 
 
 def _run_chain(
-    conn, store, job_id, schema, messages, max_output, key, keep, json_retries, cache_empty, max_wait
+    conn, store, job_id, schema, messages, max_output, key, keep, json_retries, cache_empty, max_wait,
+    scope, chat,
 ):
     """Ask the providers in order until one gives a valid answer.
 
@@ -347,7 +382,11 @@ def _run_chain(
     only wait for it there, when no other provider has answered.
     """
     budget = JobBudget()
-    failed_key = f"llm:job:{job_id}:failed"
+    if chat:
+        add_usage = partial(_add_chat_usage, conn, scope, chat)
+    else:
+        add_usage = partial(store.add_usage, job_id)
+    failed_key = f"{scope}:failed"
     failed = _read(conn, failed_key) or {}
     providers = list(_providers())
     healthy = [p for p in providers if failed.get(p.name, 0) < MAX_FAILURES]
@@ -382,7 +421,11 @@ def _run_chain(
             reserved = prompt_tokens, max_output
             if used is None:
                 raise LLMError("Job not found")
-            if (
+            if chat:
+                today = (_read(conn, scope) or {"requests": 0})["requests"]
+                if today >= chat.budget.max_requests_per_job_per_day:
+                    raise LLMError("Chat LLM budget of this job exhausted", "job_budget")
+            elif (
                 used["llm_requests"] + keep_requests >= budget.max_requests_per_job
                 or used["tokens"] + sum(reserved) + keep_tokens > budget.max_tokens_per_job
             ):
@@ -405,7 +448,7 @@ def _run_chain(
                     continue
                 status = "paced"
             else:
-                store.add_usage(job_id, requests=1, tokens_in=prompt_tokens, tokens_out=max_output)
+                add_usage(requests=1, tokens_in=prompt_tokens, tokens_out=max_output)
                 started = monotonic()
 
                 def log(outcome, level="warning", *, model=model, started=started):
@@ -422,7 +465,7 @@ def _run_chain(
                         keep_requests, keep_tokens = keep
                     # No answer means no known usage: a timeout must not starve later variants.
                     refund = -1 if status == 429 else 0
-                    _settle(conn, store, job_id, provider, slot, reserved, (0, 0), refund)
+                    _settle(conn, add_usage, provider, slot, reserved, (0, 0), refund)
                     if status != 429:
                         log({0: "connection failed"}.get(status, str(status)))
                         count_failure(provider.name)
@@ -438,7 +481,7 @@ def _run_chain(
                         if (
                             delay is not None
                             and waited + delay <= max_wait
-                            and _allow_retry(conn, job_id, delay)
+                            and _allow_retry(conn, scope, delay)
                         ):
                             waited += delay
                             log(f"429, retry in {delay:g} s")
@@ -447,9 +490,11 @@ def _run_chain(
                         log("429, no retry")
                 else:
                     keep_requests, keep_tokens = keep
+                    if chat:
+                        chat.answers += 1
                     content = _answer(reply)
                     actual = _real_usage(reply, reserved, content)
-                    _settle(conn, store, job_id, provider, slot, reserved, actual)
+                    _settle(conn, add_usage, provider, slot, reserved, actual)
                     try:
                         value = schema.model_validate_json(content, strict=True)
                     except ValidationError as exc:
@@ -458,7 +503,7 @@ def _run_chain(
                         if why == CUT_OFF:
                             count_failure(provider.name)
                         invalid += 1
-                        if invalid > json_retries:
+                        if invalid > json_retries or (chat and not chat.may_ask_again()):
                             raise LLMError(
                                 f"Provider returned invalid JSON (tries: {invalid})"
                             ) from None
@@ -499,7 +544,7 @@ def _run_chain(
 
 async def complete_json(
     store, job_id, schema, *, system, prompt, max_output_tokens=512, keep_requests=0, keep_tokens=0,
-    json_retries=2, cache_empty=False, max_wait=math.inf,
+    json_retries=2, cache_empty=False, max_wait=math.inf, chat=None,
 ):
     """Return a Pydantic model validated against the supplied schema.
 
@@ -508,11 +553,12 @@ async def complete_json(
     `json_retries` is how often it may ask again after invalid JSON. Empty answers are
     cached only with `cache_empty`, for a prompt to which "nothing" is a complete answer.
     `max_wait` is how many seconds the call may wait in total, for a caller with a user behind it.
+    With `chat`, the ChatUsage of a question, the call uses the chat budget instead of the pipeline's.
     """
     if max_output_tokens < 1:
         raise ValueError("max_output_tokens must be positive")
     keep = keep_requests, keep_tokens
     return await asyncio.to_thread(
         _complete, store, job_id, schema, system, prompt, max_output_tokens, keep,
-        json_retries, cache_empty, max_wait,
+        json_retries, cache_empty, max_wait, chat,
     )

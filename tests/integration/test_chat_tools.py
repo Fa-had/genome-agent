@@ -16,7 +16,6 @@ from psycopg.types.json import Jsonb
 from agents import chat_agent
 from agents.chat_agent import (
     AI_BUSY,
-    BUDGET_USED,
     FAILED,
     MAX_ABSTRACT,
     MAX_CLAIMS,
@@ -204,21 +203,24 @@ def test_answer_through_the_real_client(db, mine, monkeypatch, content, kind):
     assert reply.kind == kind
 
 
-@pytest.mark.parametrize("status, used_before, daily_tokens, message, requests", [
-    (429, 0, None, AI_BUSY, 0),  # a 429 does not use the job's budget
+@pytest.mark.parametrize("status, chat_used, daily_tokens, message, requests", [
+    (429, 0, None, AI_BUSY, 0),  # a 429 does not use the chat budget
     (0, 0, None, FAILED, 1),  # no connection or a timeout
-    (None, 15, None, BUDGET_USED, 0),
-    (None, 0, 1, "daily limit", 0),
+    (0, 29, None, FAILED, 1),  # the last request of the day
+    (None, 30, None, "job_budget", 0),
+    (None, 0, 1, "ai_daily_limit", 0),
 ])
 def test_provider_failure_through_the_real_client(
-    db, mine, monkeypatch, status, used_before, daily_tokens, message, requests
+    db, mine, monkeypatch, status, chat_used, daily_tokens, message, requests
 ):
     def post(*_args):
         raise client._HTTPFailure(status)
 
     _paper(db, mine.variant, "1", "BRCA1 was sequenced in families.")
     db.execute("DELETE FROM api_cache WHERE key LIKE 'llm:%'")
-    db.execute("UPDATE jobs SET llm_requests = %s WHERE id = %s", (used_before, mine.id))
+    db.execute("UPDATE jobs SET llm_requests = 15 WHERE id = %s", (mine.id,))  # must not matter
+    chat_key = f"llm:chat:{mine.id}:{client.datetime.now(client.UTC).date()}"
+    client._write(db, chat_key, {"requests": chat_used, "tokens": 0})
     provider = client.Provider(
         name="fake", base_url="https://x.invalid", model="m", api_key="k",
         daily_tokens=daily_tokens,
@@ -226,14 +228,62 @@ def test_provider_failure_through_the_real_client(
     monkeypatch.setattr(client, "_providers", lambda: iter([provider]))
     monkeypatch.setattr(client, "_post", post)
     monkeypatch.setattr(client, "sleep", lambda _seconds: None)
-    monkeypatch.setattr(chat_agent, "daily_limit_message", lambda: "daily limit")
+    monkeypatch.setattr(chat_agent, "daily_limit_message", lambda reason: reason)
 
     async def collect():
         stream = stream_answer(JobStore(URL), mine.tools, "Tell me about BRCA1")
         return [event async for event in stream]
 
     events = asyncio.run(collect())
+    assert client._read(db, chat_key)["requests"] == chat_used + requests
     db.execute("DELETE FROM api_cache WHERE key LIKE 'llm:%'")
     assert [event.type for event in events] == ["status", "status", "error", "done"]
     assert events[2].message == message
     assert events[3].counts.ai_requests == requests
+
+
+def test_paper_list_has_each_paper_of_the_gene_once_and_only_from_this_job(db, mine, other):
+    second = _variant(db, mine.id, 200, 2, "BRCA1")
+    failed_qc = _variant(db, mine.id, 300, None, "BRCA1", passed_qc=False)
+    _paper(db, mine.variant, "1", "A", score=0.2)
+    _paper(db, second, "2", "B", score=0.9)
+    db.execute("INSERT INTO variant_papers SELECT %s, id, 0.5 FROM papers WHERE pmid = '1'", (second,))
+    _paper(db, failed_qc, "3", "C")
+    _paper(db, other.variant, "4", "D")
+    db.execute("UPDATE papers SET journal = 'J', year = 2020")
+
+    assert mine.tools.list_papers("brca1") == [
+        {"pmid": pmid, "title": f"Title {pmid}", "journal": "J", "year": 2020} for pmid in "21"
+    ]
+    assert ChatTools(db, other.id, mine.user).list_papers("BRCA1") == []
+
+
+@pytest.mark.parametrize("contents, kind, requests", [
+    (["not json", "not json"], "failed", 2),
+    (["not json", '{"sentences": [{"text": "Invented.", "source_ids": ["PMID:9"]}]}'], "no_data", 2),
+    (['{"sentences": [{"text": "Invented.", "source_ids": ["PMID:9"]}]}', "not json"], "failed", 2),
+])
+def test_a_question_gets_two_ai_answers_and_leaves_the_pipeline_budget_alone(
+    db, mine, monkeypatch, contents, kind, requests
+):
+    _paper(db, mine.variant, "1", "BRCA1 was sequenced in families.")
+    db.execute("DELETE FROM api_cache WHERE key LIKE 'llm:%'")
+    db.execute(
+        "UPDATE jobs SET llm_requests = 15, tokens_in = 60000, tokens_out = 7 WHERE id = %s",
+        (mine.id,),
+    )
+    provider = client.Provider(name="fake", base_url="https://x.invalid", model="m", api_key="k")
+    monkeypatch.setattr(client, "_providers", lambda: iter([provider]))
+    monkeypatch.setattr(
+        client, "_post", lambda *_: {"choices": [{"message": {"content": contents.pop(0)}}]}
+    )
+    reply = asyncio.run(answer_question(JobStore(URL), mine.tools, "Tell me about BRCA1"))
+    counted = db.execute(
+        "SELECT response FROM api_cache WHERE key LIKE %s", (f"llm:chat:{mine.id}:%",)
+    ).fetchall()
+    db.execute("DELETE FROM api_cache WHERE key LIKE 'llm:%'")
+    assert (reply.kind, contents) == (kind, [])
+    assert [row["response"]["requests"] for row in counted] == [requests]
+    assert db.execute(
+        "SELECT llm_requests, tokens_in, tokens_out FROM jobs WHERE id = %s", (mine.id,)
+    ).fetchone() == {"llm_requests": 15, "tokens_in": 60000, "tokens_out": 7}

@@ -1,12 +1,13 @@
 """Chat agent (T-29): answer a question about one job from that job's own data.
 
-Code declines medical questions and answers simple counts. For the rest, read-only tools fetch the
+Code declines medical questions, answers simple counts and lists a gene's papers. For the rest, read-only tools fetch the
 evidence, the LLM writes cited sentences and only those that pass the citation verifier leave here.
 """
 
 import asyncio
 import logging
 import re
+import textwrap
 import traceback
 import uuid
 from collections.abc import AsyncIterator
@@ -38,7 +39,8 @@ MAX_PROMPT_VARIANTS = 3
 MAX_QUESTION = 500
 MAX_OUTPUT_TOKENS = 1_024
 MAX_WAIT = 20  # seconds one AI call may wait for a provider; then the user reads "AI is busy"
-MAX_ANSWERS = 2  # the first answer and one retry
+MAX_LISTED = 20  # papers in one list
+MAX_JOURNAL = 80
 
 # Every query starts from the job AND its owner, so another user's job simply has no rows.
 _JOB_VARIANTS = "FROM jobs j JOIN variants v ON v.job_id = j.id "
@@ -137,6 +139,20 @@ class ChatTools:
             for row in rows
         ]
 
+    def list_papers(self, gene: str) -> list[dict]:
+        """Every saved paper of the gene's variants once, best first; one more than may be shown.
+
+        For the user, not for a prompt: the titles are untrusted text and not escaped here.
+        """
+        return self._conn.execute(
+            "SELECT p.pmid, p.title, p.journal, p.year "
+            f"{_JOB_VARIANTS} JOIN annotations a ON a.variant_id = v.id "
+            "JOIN variant_papers vp ON vp.variant_id = v.id JOIN papers p ON p.id = vp.paper_id "
+            f"{_OWNED} AND v.passed_qc AND lower(a.gene) = lower(%s) "
+            "GROUP BY p.id ORDER BY max(vp.score) DESC NULLS LAST, p.pmid LIMIT %s",
+            (*self._owner, gene, MAX_LISTED + 1),
+        ).fetchall()
+
     def get_summary(self) -> dict | None:
         """The job's state, build and counts; None if the job is not this user's."""
         # No filename: it may hold a person's name, and this text goes to an LLM provider.
@@ -150,13 +166,6 @@ class ChatTools:
             f"{_OWNED} GROUP BY j.id",
             self._owner,
         ).fetchone()
-
-    def ai_requests(self) -> int:
-        """AI requests this job has used so far, counted by the LLM client."""
-        row = self._conn.execute(
-            f"SELECT j.llm_requests FROM jobs j {_OWNED}", self._owner
-        ).fetchone()
-        return row["llm_requests"] if row else 0
 
 
 def _cap(limit: int, most: int) -> int:
@@ -187,18 +196,22 @@ DECLINED = (
 NO_DATA = "I could not find a verified answer in this job's data."
 FAILED = "The AI could not give a valid answer. Please try again later."
 NOT_FINISHED = "The analysis of this job is not finished, so there is nothing to answer from yet."
-BUDGET_USED = "The AI limit for this job is used up."
+NOT_IN_JOB = "{0} is not in this job: no variant that passed QC has the gene name {0}."
+NO_PAPERS = (
+    "No papers are saved for {} in this job. Papers are searched only for shortlisted variants."
+)
 AI_BUSY = "The AI is busy right now. Please try again in a minute."
-_LIMITS = {"ai_busy": AI_BUSY, "job_budget": BUDGET_USED}
+ONLY_BEST = f"Only the best {MAX_LISTED} papers are listed."
 PARTIAL = "The AI stopped before the answer was complete. The sentences shown are verified."
 
 
-def daily_limit_message(now: datetime | None = None) -> str:
-    """The limit resets at 00:00 UTC, which is 6:00 AM in Bangladesh (UTC+6)."""
+def daily_limit_message(reason: str, now: datetime | None = None) -> str:
+    """Both daily limits reset at 00:00 UTC, which is 6:00 AM in Bangladesh (UTC+6)."""
     # From 18:00 UTC it is already after midnight there, so the reset is not "tomorrow".
     day = "" if (now or datetime.now(UTC)).astimezone(UTC).hour >= 18 else "tomorrow "
+    limit = "AI limit for questions about this job" if reason == "job_budget" else "free AI limit"
     return (
-        "Today's free AI limit is used up. "
+        f"Today's {limit} is used up. "
         f"Please try again {day}after 6:00 AM Bangladesh time."
     )
 
@@ -303,6 +316,27 @@ def _plain_count(question: str) -> tuple[str, str] | None:
     return _COUNTS.get(frozenset(words - _FILLER))
 
 
+_GENE = r"(?P<{}>[a-z][a-z0-9-]+)"
+_PAPERS = r"(?:papers?|articles?|publications?|studies|study|literature)"
+_ABOUT = (
+    r"(?:(?:that\s+|which\s+)?(?:discuss(?:es)?|mentions?|describes?|covers?)"
+    r"|(?:do\s+(?:we|you|i)\s+have\s+)?(?:(?:that|which)\s+)?(?:(?:is|are)\s+)?"
+    r"(?:there\s+)?(?:about|on|for|related\s+to))"
+)
+# The whole question must match: any other word ("in mice", "since 2020") may be a filter.
+_PAPER_LIST = re.compile(
+    r"\s*(?:please\s+|(?:can|could)\s+you\s+)?"
+    r"(?:(?:which|what|(?:list|show|find|give)(?:\s+me)?|(?:are|is)\s+there|do\s+(?:we|you|i)\s+have)"
+    r"\s+)?(?:(?:all|any|a|the|saved)\s+)*"
+    rf"(?:{_PAPERS}\s+{_ABOUT}\s+(?:the\s+)?(?:gene\s+)?{_GENE.format('after')}"
+    rf"|{_GENE.format('before')}\s+{_PAPERS}(?:\s+(?:are|is)\s+there)?)"
+    # Not "the CRB2 variant": the saved papers may be about other variants of the gene.
+    r"(?:\s+(?:gene|variants|mutations))?(?:\s+in\s+(?:this|my|the)\s+(?:job|file|analysis))?"
+    r"(?:\s+please)?\s*[?.!]*\s*",
+    re.IGNORECASE,
+)
+
+
 _LOCUS = re.compile(
     r"(?<![\w.:])(?:chr)?(\d{1,2}|X|Y|MT?):(\d+(?:,\d{3})*)(?::([ACGT]+):([ACGT]+))?", re.IGNORECASE
 )
@@ -376,6 +410,40 @@ def _pick_variants(tools: ChatTools, question: str) -> list[dict]:
     return list({row["id"]: row for row in turns}.values())[:limit]
 
 
+def _plain(value: str | None, limit: int) -> str:
+    """A title or journal for the user: one line without markup like <i>, cut at a word."""
+    text = " ".join(re.sub(r"</?[a-z]+>", "", value or "", flags=re.IGNORECASE).split())
+    return textwrap.shorten(text, limit, placeholder="...")
+
+
+def _paper_list(tools: ChatTools, question: str) -> ChatReply | None:
+    """The saved papers of the one gene the question asks about; None if it asks something else.
+
+    No AI and no verifier: every line is a record of this job with its own PMID.
+    """
+    if not (match := _PAPER_LIST.fullmatch(question)):
+        return None
+    word = match["after"] or match["before"]
+    if word in _WORD_GENES:
+        return None
+    if not (genes := tools.known_genes([word])):
+        named = (word.isupper() and not question.isupper()) or any(c.isdigit() for c in word)
+        if not named or any(p.fullmatch(word) for p in (_NO_GENE, _RSID, _PROTEIN)):
+            return None  # "cancer" or "rs123": not a gene name
+        return ChatReply(kind="no_data", message=NOT_IN_JOB.format(word))
+    if not (papers := tools.list_papers(genes[0])):
+        return ChatReply(kind="no_data", message=NO_PAPERS.format(genes[0]))
+    sentences = []
+    for paper in papers[:MAX_LISTED]:
+        title = _plain(paper["title"], MAX_FIELD) or "Title not available"
+        details = [_plain(paper["journal"], MAX_JOURNAL), str(paper["year"] or "")]
+        where = ", ".join(part for part in details if part) or "journal and year not available"
+        end = "" if title[-1] in ".?!" else "."
+        sentences.append(Sentence(text=f"{title}{end} {where}.", source_ids=[f"PMID:{paper['pmid']}"]))
+    message = ONLY_BEST if len(papers) > MAX_LISTED else ""
+    return ChatReply(kind="answer", message=message, sentences=sentences)
+
+
 class Source(NamedTuple):
     """One variant: the text the LLM sees, and the same records for the verifier."""
 
@@ -417,7 +485,9 @@ def _prepare(tools: ChatTools, question: str) -> ChatReply | tuple[str, list[Sou
     # Counts first: "how many variants do I have" would look medical. A plain count holds only
     # known words, so nothing medical can hide in it.
     count = _plain_count(question)
-    if not count and _MEDICAL.search(question):
+    # Also first: "which papers do we have on BRCA1" would look medical. It needs a real gene name.
+    papers = None if count else _paper_list(tools, question)
+    if not count and not papers and _MEDICAL.search(question):
         return ChatReply(kind="declined", message=DECLINED)
     if (summary := tools.get_summary()) is None:
         return ChatReply(kind="no_data", message=NO_DATA)
@@ -427,6 +497,8 @@ def _prepare(tools: ChatTools, question: str) -> ChatReply | tuple[str, list[Sou
     if count:
         field, text = count
         return ChatReply(kind="count", message=text.format(summary[field]))
+    if papers:
+        return papers
     if not (sources := _sources(tools, _pick_variants(tools, question))):
         return ChatReply(kind="no_data", message=NO_DATA)
     # _clean and build_evidence escape "<", so no text can close these tags.
@@ -532,24 +604,25 @@ async def _run(
     prepared = await asyncio.to_thread(_prepare, tools, question)
     if isinstance(prepared, ChatReply):
         reply.kind, reply.message = prepared.kind, prepared.message
-        yield ChatEvent(type="sentence", text=reply.message, source_ids=[])
+        reply.sentences = prepared.sentences
+        for sentence in reply.sentences:
+            yield ChatEvent(type="sentence", text=sentence.text, source_ids=sentence.source_ids)
+        if not reply.sentences:
+            yield ChatEvent(type="sentence", text=reply.message, source_ids=[])
         return
     prompt, sources = prepared
-    used_before = await asyncio.to_thread(tools.ai_requests)
+    usage = client.ChatUsage()
     feedback = ""
-    for attempt in range(MAX_ANSWERS):
+    for attempt in range(usage.budget.max_answers_per_question):
         yield ChatEvent(type="status", status="correcting" if attempt else "writing")
         try:
-            # TODO(T-29): plug the separate chat budget in here (2 AI answers per question, 20
-            # questions per job per day) once the team lead agrees. Until then a question uses the
-            # job's own budget, and the client itself may ask up to 3 times if the JSON is invalid.
             answer = await client.complete_json(
                 store, tools.job_id, ChatAnswer,
                 system=SYSTEM_PROMPT, prompt=prompt + feedback, max_output_tokens=MAX_OUTPUT_TOKENS,
-                max_wait=MAX_WAIT,
+                max_wait=MAX_WAIT, chat=usage,
             )
         finally:
-            counts.ai_requests = await asyncio.to_thread(tools.ai_requests) - used_before
+            counts.ai_requests = usage.requests
         # Checked together with the earlier ones, so a retry cannot repeat a sentence that passed.
         checked = _verify(reply.sentences + answer.sentences, sources)
         passed = [
@@ -574,7 +647,7 @@ async def _run(
         ]
         # In the retry every new sentence is the correction of a rejected one.
         counts.dropped = max(0, counts.dropped - len(new)) if attempt else len(rejected)
-        if not rejected:
+        if not rejected or not usage.may_ask_again():
             break
         feedback = _feedback(rejected)
     if not reply.sentences:
@@ -595,7 +668,7 @@ async def stream_answer(store, tools: ChatTools, question: str) -> AsyncIterator
     - status: what the agent is doing now. "correcting" is the one retry of rejected sentences.
     - sentence: show it, with a chip for each source ID. It is sent as soon as it is verified and
       never taken back. Text written by code (declined, count, nothing found) comes the same way,
-      with an empty source_ids list.
+      with an empty source_ids list. A list of papers is also written by code, one with its PMID each.
     - error: at most one. The AI, a provider or the database failed. Sentences sent before it are
       verified and stay valid. `reason` says why, so nobody has to read the text: ai_daily_limit,
       ai_busy, job_budget, failed (no valid answer), or not_saved (added by the API).
@@ -616,7 +689,10 @@ async def stream_answer(store, tools: ChatTools, question: str) -> AsyncIterator
     except client.LLMError as exc:
         log.warning("job %s chat failed: %s", tools.job_id, exc)
         reason = exc.reason or "failed"
-        error = daily_limit_message() if reason == "ai_daily_limit" else _LIMITS.get(reason, FAILED)
+        if reason in ("ai_daily_limit", "job_budget"):
+            error = daily_limit_message(reason)
+        else:
+            error = AI_BUSY if reason == "ai_busy" else FAILED
     except Exception as exc:  # noqa: BLE001 - the stream must end with "done", not crash
         # The exception text may hold unverified AI text, so only its type and place are logged.
         place = "".join(traceback.format_tb(exc.__traceback__))
