@@ -52,7 +52,7 @@ class FakeTools:
         return [{"pmid": "1", "title": "T", "abstract": self.abstract}]
 
     def is_gene(self, word):
-        return word.upper() in ("PTEN", "MET")
+        return word.upper() in ("PTEN", "MET", "F8", "BRCA1-X")
 
     def list_papers(self, gene):
         return self.papers.get(gene, [])
@@ -603,7 +603,31 @@ def test_a_finding_that_is_too_long_is_not_left_out_silently(ask, monkeypatch):
     )
 
 
-@pytest.mark.parametrize("name", ["c.1A>G", "c.68_69delAG", "p.Arg175His", "F508del", "VCV000012345"])
+@pytest.mark.parametrize("start", ["What is known about", "Which papers discuss"])
+@pytest.mark.parametrize("name", [
+    "VCV000099999", "VCV000099999.5", "c.68_69delAG", "p.Arg175His", "F508del", "delF508",
+    "arg175his", "r175h", "R175", "IVS5-2A", "chr17-43045712-A-G",
+])
+def test_an_unknown_variant_gets_no_answer_about_other_variants(ask, name, start):
+    reply, calls = ask(f"{start} {name}?")
+    assert (reply.kind, reply.message, calls) == ("no_data", NO_DATA, [])
+
+
+@pytest.mark.parametrize("start", ["What is known about", "Which papers discuss"])
+@pytest.mark.parametrize("name", ["F8", "BRCA1-AS1", "BRCA1-X", "HLA-A"])
+def test_an_absent_gene_that_looks_like_something_else_is_still_absent(ask, name, start):
+    reply, calls = ask(f"{start} {name}?")
+    assert (reply.message, calls) == (chat_agent.NOT_IN_JOB.format(name), [])
+
+
+def test_a_long_variant_name_still_says_which_variant(ask):
+    rows = [{**ROW, "id": f"v{n}", "hgvs": f"c.{n}_99delins" + "ACGT" * 40} for n in (1, 2)]
+    reply, _ = ask("What is known about BRCA1?", tools=FakeTools(rows=rows))
+    starts = [item.text.split("delins")[0] for item in reply.sentences]
+    assert starts == ["BRCA1 c.1_99"] * 2 + ["BRCA1 c.2_99"] * 2
+
+
+@pytest.mark.parametrize("name", ["c.1A>G", "VCV000012345"])
 @pytest.mark.parametrize("start", ["What is known about", "Which papers discuss"])
 def test_the_name_of_a_variant_is_not_called_an_absent_gene(ask, name, start):
     reply, _ = ask(f"{start} {name}?")
