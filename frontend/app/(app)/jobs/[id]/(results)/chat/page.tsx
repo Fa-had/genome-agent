@@ -234,8 +234,9 @@ export default function ChatPage() {
                 claims.
               </li>
               <li>
-                Counts and lists of papers come straight from this job&apos;s
-                data, without the language model.
+                Counts, lists of papers and findings that were verified during
+                the analysis come straight from this job&apos;s data, without
+                asking the language model again.
               </li>
             </ol>
           </Card>
