@@ -41,6 +41,7 @@ MAX_QUESTION = 500
 MAX_OUTPUT_TOKENS = 1_024
 MAX_WAIT = 20  # seconds one AI call may wait for a provider; then the user reads "AI is busy"
 MAX_JOURNAL = 80
+MAX_NAME = 60  # a variant name in front of a finding
 
 # Every query starts from the job AND its owner, so another user's job simply has no rows.
 _JOB_VARIANTS = "FROM jobs j JOIN variants v ON v.job_id = j.id "
@@ -119,6 +120,16 @@ class ChatTools:
             # A cut sentence can lose its "not", so a too long claim is left out, not shortened.
             "AND octet_length(c.sentence) <= %s ORDER BY c.created_at, c.id LIMIT %s",
             (*self._owner, variant_id, MAX_CLAIM_BYTES, _cap(limit, MAX_CLAIMS)),
+        ).fetchall()
+
+    def list_claims(self, variant_id: uuid.UUID) -> list[dict]:
+        """Every verified claim of the variant, whatever its length. For the user, not a prompt."""
+        return self._conn.execute(
+            "SELECT c.sentence, c.source_ids "
+            f"{_JOB_VARIANTS} JOIN claims c ON c.variant_id = v.id AND c.job_id = j.id "
+            f"{_OWNED} AND v.id = %s AND c.verified AND c.reject_reason IS NULL "
+            "ORDER BY c.created_at, c.id",
+            (*self._owner, variant_id),
         ).fetchall()
 
     def get_papers(self, variant_id: uuid.UUID, limit: int = MAX_PAPERS) -> list[dict]:
@@ -208,6 +219,8 @@ NOT_IN_JOB = "{0} is not in this job: I found no gene with this name among the v
 NO_PAPERS = (
     "No papers are saved for {} in this job. Papers are searched only for shortlisted variants."
 )
+OTHER_VARIANTS = "This job also has other {} variants. No verified finding is shown for them."
+TOO_LONG = "Some verified findings are too long to show here."
 AI_BUSY = "The AI is busy right now. Please try again in a minute."
 PARTIAL = "The AI stopped before the answer was complete. The sentences shown are verified."
 
@@ -348,10 +361,11 @@ _PAPER_LIST = re.compile(
 # The whole question must match here too: "in children" or "since 2020" goes to the AI.
 _KNOWN = re.compile(
     r"\s*(?:please\s+|(?:can|could)\s+you\s+)?"
-    r"(?:what(?:\s+is|['\u2019]?s)\s+(?:already\s+)?known\s+(?:about|on|for|of)"
+    r"(?:what(?:\s+is|['\u2019]?s)\s+(?:(?:already|currently)\s+)?known\s+(?:about|on|for|of)"
     r"|what\s+do\s+(?:we|you)\s+know\s+about|(?:tell\s+(?:me|us)|show\s+me)\s+(?:more\s+)?about"
     r"|describe|explain|summari[sz]e)\s+"
-    rf"(?:the\s+|my\s+|this\s+)?(?P<gene>gene\s+)?{_GENE.format('name')}"
+    r"(?:the\s+|my\s+|this\s+)?(?:variants?\s+(?:in|of)\s+(?:the\s+)?)?"
+    rf"(?P<gene>gene\s+)?{_GENE.format('name')}"
     r"(?:\s+(?:gene|variants?|mutations?))?(?:\s+(?P<hgvs>[cgmnpr]\.[\w>*=+-]+))?"
     r"(?:\s+(?:variant|mutation))?(?:\s+in\s+(?:this|my|the)\s+(?:job|file|analysis))?"
     r"(?:\s+please)?\s*[?.!]*\s*",
@@ -368,6 +382,7 @@ _RSID = re.compile(r"\brs\d+\b", re.IGNORECASE)
 _PROTEIN = re.compile(
     r"(?<![\w.:>-])([A-Z]\d+[A-Z*]|[A-Z][a-z]{2}\d+(?:[A-Z][a-z]{2}|\*|=|fs\w*))(?!\w)"
 )
+_CHANGE = re.compile(r"\d(?:del|dup|ins|inv|fs)", re.IGNORECASE)  # "F508del", "68_69delAG"
 _PLACE = re.compile(
     r"\b(exon|intron|codon|residue|position|nucleotide|chromosome)s?\s+"
     r"(\d+(?:,\d{3})*|(?:X|Y|MT)\b)",
@@ -381,7 +396,7 @@ _WORD_GENES = frozenset(_WORD_GENE_LIST.split())
 # Words in capitals or with a digit that are not genes.
 _NO_GENE = re.compile(
     r"ACMG|AF|AI|CADD|CLINVAR|DNA|GNOMAD|HGVS|ID|MAF|OK|PDF|PMC|PMID|PUBMED|QC|RNA|SIFT|SNPS?|SNVS?"
-    r"|VCF|VCV|VUS|(?:CHR|EXON|GRCH|HG|RANK|TOP)\d+",
+    r"|VCF|VCV\d*|VUS|(?:CHR|EXON|GRCH|HG|RANK|TOP)\d+",
     re.IGNORECASE,
 )
 
@@ -435,6 +450,7 @@ def _pick_variants(tools: ChatTools, question: str) -> list[dict]:
 def _plain(value: str | None, limit: int) -> str:
     """A title or journal for the user: one line without markup like <i>, cut at a word."""
     text = " ".join(re.sub(r"</?[a-z]+>", "", value or "", flags=re.IGNORECASE).split())
+    text = re.sub("[\u201c\u201d]", "'", text)  # a title cannot close the quotes around it
     return textwrap.shorten(text, limit, placeholder="...")
 
 
@@ -443,6 +459,9 @@ def _absent_gene(
 ) -> ChatReply | None:
     """The reply if `word`, which is no gene of this job, is a gene name at all; otherwise None."""
     if _MEDICAL.search(word) or any(p.fullmatch(word) for p in (_NO_GENE, _RSID, _PROTEIN)):
+        return None
+    # The name of a variant, or "BRCA1-related": _pick_variants looks those up.
+    if _HGVS.search(word) or _CHANGE.search(word) or tools.known_genes([word.split("-")[0]]):
         return None
     named = called_gene or any(char.isdigit() for char in word)
     named = named or (word.isupper() and not question.isupper())
@@ -462,22 +481,29 @@ def _known_findings(tools: ChatTools, question: str) -> ChatReply | None:
         return None
     if not (genes := tools.known_genes([match["name"]])):
         return _absent_gene(tools, question, match["name"], match["gene"])
+    # "Tell me about the rest" is not about the gene REST, "the rest variant" is.
+    if match["name"] in _WORD_GENES and not re.search(r"\b(?:gene|variants?)\b", question, re.IGNORECASE):
+        return None
     variants = tools.find_variants(gene=genes[0], limit=MAX_VARIANTS)
     several = len(variants) > 1
     if match["hgvs"]:
         variants = tools.find_variants(gene=genes[0], hgvs=match["hgvs"], limit=MAX_VARIANTS)
-    sentences = []
+    sentences, notes = [], []
     for row in variants:
         # A claim may say only "this variant", so with several variants code adds which one.
-        name = f"{row['gene']} {row['hgvs'] or row['key']}: " if several else ""
-        for claim in tools.get_claims(row["id"]):
+        name = f"{row['gene']} {_plain(row['hgvs'] or row['key'], MAX_NAME)}: " if several else ""
+        claims = tools.list_claims(row["id"])
+        for claim in claims:
             try:
                 sentences.append(
                     Sentence(text=name + claim["sentence"], source_ids=claim["source_ids"])
                 )
             except ValidationError:  # too long to show, and a cut claim could lose its "not"
-                log.warning("job %s: a verified claim does not fit in the chat", tools.job_id)
-    return ChatReply(kind="answer", sentences=sentences) if sentences else None
+                notes.append(TOO_LONG)
+        if not claims:
+            notes.append(OTHER_VARIANTS.format(row["gene"]))
+    message = " ".join(dict.fromkeys(notes))
+    return ChatReply(kind="answer", message=message, sentences=sentences) if sentences else None
 
 
 def _paper_list(tools: ChatTools, question: str) -> ChatReply | None:

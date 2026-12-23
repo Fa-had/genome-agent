@@ -350,3 +350,10 @@ def test_known_findings_never_include_a_rejected_claim(db, mine):
     _claim(db, mine.id, mine.variant, "Not checked yet.", verified=False)
     reply = asyncio.run(answer_question(None, mine.tools, "What is known about the BRCA1 variant?"))
     assert [item.text for item in reply.sentences] == ["Mine."]
+
+
+def test_every_verified_claim_is_listed_but_only_for_the_owner(db, mine, other):
+    for n in range(MAX_CLAIMS + 2):
+        _claim(db, mine.id, mine.variant, f"{n} " * 400)
+    assert len(mine.tools.list_claims(mine.variant)) == MAX_CLAIMS + 3
+    assert mine.tools.list_claims(other.variant) == []
