@@ -31,7 +31,7 @@ class FakeTools:
 
     def __init__(self, abstract=ABSTRACT, owner=True, rows=None):
         self.abstract, self.owner, self.filters = abstract, owner, []
-        self.rows = rows or [ROW]
+        self.rows, self.papers = rows or [ROW], {}
 
     def find_variants(self, **filters):
         self.filters.append(dict(filters))
@@ -50,6 +50,9 @@ class FakeTools:
 
     def get_papers(self, _variant_id, limit):
         return [{"pmid": "1", "title": "T", "abstract": self.abstract}]
+
+    def list_papers(self, gene):
+        return self.papers.get(gene, [])
 
     def get_claims(self, _variant_id):
         return [
@@ -75,9 +78,11 @@ def fake_ai(monkeypatch):
         calls = []
         answers = raw if isinstance(raw, tuple) else (raw,)
 
-        async def complete_json(_store, _job_id, schema, **kwargs):
+        async def complete_json(_store, _job_id, schema, *, chat, **kwargs):
             answer = answers[min(len(calls), len(answers) - 1)]
             calls.append(kwargs)
+            chat.requests += 1
+            chat.answers += 1
             if isinstance(answer, Exception):
                 raise answer
             try:
@@ -87,8 +92,6 @@ def fake_ai(monkeypatch):
                 raise chat_agent.client.LLMError("invalid JSON") from None
 
         monkeypatch.setattr(chat_agent.client, "complete_json", complete_json)
-        # The job itself used 5 requests before the chat; those must not be counted.
-        monkeypatch.setattr(FakeTools, "ai_requests", lambda _self: 5 + len(calls), raising=False)
         return calls
 
     return install
@@ -414,25 +417,25 @@ LLMError = chat_agent.client.LLMError
 ])
 def test_daily_limit_message_says_tomorrow_only_when_it_is(utc, day):
     now = chat_agent.datetime.fromisoformat(f"2026-12-22T{utc}+00:00")
-    assert chat_agent.daily_limit_message(now) == (
-        "Today's free AI limit is used up. "
-        f"Please try again {day}after 6:00 AM Bangladesh time."
-    )
+    end = f"is used up. Please try again {day}after 6:00 AM Bangladesh time."
+    message = chat_agent.daily_limit_message
+    assert message("ai_daily_limit", now) == f"Today's free AI limit {end}"
+    assert message("job_budget", now) == f"Today's AI limit for questions about this job {end}"
 
 
 @pytest.mark.parametrize("failure, reason, message", [
     ("broken JSON", "failed", chat_agent.FAILED),
-    (LLMError("x", "ai_daily_limit"), "ai_daily_limit", "noon in Bangladesh"),
+    (LLMError("x", "ai_daily_limit"), "ai_daily_limit", "ai_daily_limit until noon"),
     (LLMError("x", "ai_busy"), "ai_busy",
      "The AI is busy right now. Please try again in a minute."),
-    (LLMError("x", "job_budget"), "job_budget", chat_agent.BUDGET_USED),
+    (LLMError("x", "job_budget"), "job_budget", "job_budget until noon"),
     (TimeoutError(), "failed", chat_agent.FAILED),
     (RuntimeError("secret unverified text"), "failed", chat_agent.FAILED),
 ])
 def test_ai_failure_is_an_error_event_not_a_crash(
     stream, caplog, monkeypatch, failure, reason, message
 ):
-    monkeypatch.setattr(chat_agent, "daily_limit_message", lambda: "noon in Bangladesh")
+    monkeypatch.setattr(chat_agent, "daily_limit_message", lambda reason: f"{reason} until noon")
     events, _ = stream("Tell me about BRCA1", failure)
     assert steps(events) == ["searching", "writing", "error", "done"]
     assert json.loads(events[2][0].model_dump_json(exclude_none=True)) == {
@@ -466,3 +469,77 @@ def test_database_failure_is_an_error_event_too(stream):
 def test_reader_who_leaves_early_causes_no_retry(stream):
     _, calls = stream("Tell me about BRCA1", answer(GOOD["sentences"][0], FAKE_PMID), take=3)
     assert len(calls) == 1
+
+
+PAPERS = [
+    {"pmid": "25557780", "title": "<i>BRCA1</i> mutations in kidneys.", "journal": "AJHG", "year": 2015},
+    {"pmid": "2", "title": "Is it BRCA1?", "journal": None, "year": None},
+]
+
+
+@pytest.fixture
+def paper_tools():
+    tools = FakeTools(rows=[ROW, TP53])
+    tools.papers = {"BRCA1": PAPERS}
+    return tools
+
+
+@pytest.mark.parametrize("question", [
+    "Which papers discuss BRCA1?", "which papers discuss brca1", "What papers mention BRCA1?",
+    "List all papers about BRCA1.", "Show me the BRCA1 papers", "papers on BRCA1 please",
+    "Are there any studies on BRCA1 in this job?", "Which papers are about the gene BRCA1?",
+    "What articles do we have on BRCA1?", "Which publications describe BRCA1 variants?",
+    "WHICH PAPERS DISCUSS BRCA1?", "Do you have papers related to BRCA1?",
+])
+def test_papers_of_a_gene_are_listed_without_the_ai(stream, paper_tools, question):
+    events, calls = stream(question, tools=paper_tools)
+    assert (steps(events), calls) == (["searching", "sentence", "sentence", "done"], [])
+    assert [(event.text, event.source_ids) for event, _ in events[1:3]] == [
+        ("BRCA1 mutations in kidneys. AJHG, 2015.", ["PMID:25557780"]),
+        ("Is it BRCA1? journal and year not available.", ["PMID:2"]),
+    ]
+    done = events[-1][0]
+    assert (done.reply.kind, done.reply.message) == ("answer", "")
+    assert done.counts.model_dump() == {"shown": 2, "dropped": 0, "ai_requests": 0}
+
+
+@pytest.mark.parametrize("question", [
+    "Which papers discuss BRCA1 in mice?", "Which papers discuss BRCA1 and TP53?",
+    "What do the BRCA1 papers say?", "Which papers since 2020 discuss BRCA1?",
+    "Which papers discuss the BRCA1 variant?", "Which papers do not mention BRCA1?",
+    "Which papers discuss cancer?",
+])
+def test_a_question_with_a_filter_still_goes_to_the_ai(ask, paper_tools, question):
+    assert len(ask(question, tools=paper_tools)[1]) >= 1
+
+
+@pytest.mark.parametrize("question, message", [
+    ("Which papers discuss PTEN?", chat_agent.NOT_IN_JOB.format("PTEN")),
+    ("papers about brca9", chat_agent.NOT_IN_JOB.format("brca9")),
+    ("Which papers discuss TP53?", chat_agent.NO_PAPERS.format("TP53")),
+    ("Which papers discuss rs123?", NO_DATA),
+])
+def test_no_paper_to_list_is_said_without_the_ai(ask, paper_tools, question, message):
+    reply, calls = ask(question, tools=paper_tools)
+    assert (reply.kind, reply.message, reply.sentences, calls) == ("no_data", message, [], [])
+
+
+@pytest.mark.parametrize("word", ["treatment", "therapy"])
+def test_a_medical_word_in_place_of_the_gene_is_still_declined(ask, paper_tools, word):
+    reply, calls = ask(f"Which papers discuss {word}?", tools=paper_tools)
+    assert (reply.kind, calls) == ("declined", [])
+
+
+def test_paper_list_is_short_and_says_so(ask, paper_tools):
+    long = {"title": "word " * 200, "journal": "journal " * 50, "year": 2020}
+    paper_tools.papers = {"BRCA1": [{**long, "pmid": str(n)} for n in range(1, 22)]}
+    reply, _ = ask("Which papers discuss BRCA1?", tools=paper_tools)
+    assert len(reply.sentences) == chat_agent.MAX_LISTED == 20
+    assert reply.message == chat_agent.ONLY_BEST
+    assert "word... journal" in reply.sentences[0].text
+
+
+def test_paper_list_of_an_unfinished_job_is_not_given(ask, paper_tools):
+    paper_tools.state = "running"
+    reply, calls = ask("Which papers discuss BRCA1?", tools=paper_tools)
+    assert (reply.message, calls) == (chat_agent.NOT_FINISHED, [])

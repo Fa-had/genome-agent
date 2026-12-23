@@ -14,6 +14,7 @@ Must have:
 - response cache by prompt hash (`api_cache`): a repeat run uses 0 new requests
 - JSON-schema validation, max 2 retries
 - per-job usage: llm_requests, tokens_in, tokens_out, provider (no dollar cost)
+- a separate chat budget (`chat=ChatUsage()`): max 2 AI answers per question and 30 requests per job per UTC day (`LLM_CHAT_*`), counted in `api_cache`, never in the job's usage
 - keep evidence small: free tiers can cap context at ~8K tokens
 
 Pipeline steps call `await complete_json(store, job_id, Answer, system=..., prompt=...)` from
