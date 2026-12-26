@@ -1,4 +1,5 @@
 const DOWNLOADS = {
+  md: { path: "report?format=md", what: "report", file: "Markdown file", fallback: "job-report.md" },
   pdf: { path: "report?format=pdf", what: "report", file: "PDF", fallback: "job-report.pdf" },
   csv: { path: "variants.csv", what: "variant table", file: "CSV", fallback: "job-variants.csv" },
 };
@@ -16,7 +17,7 @@ function failureMessage(kind: DownloadKind, status: number, body: string): strin
 }
 
 /**
- * Fetch the PDF report or the variant table CSV with the login cookie, like the Markdown report.
+ * Fetch the report (Markdown or PDF) or the variant table CSV with the login cookie.
  * Throws an Error whose message can be shown to the user as it is.
  */
 export async function fetchDownload(

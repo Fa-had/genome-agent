@@ -7,8 +7,10 @@ import { useEffect, useState } from "react";
 
 import { ErrorPage } from "@/components/error-page";
 import { JobContext } from "@/components/job/job-context";
+import { useDownload } from "@/components/job/use-download";
+import { Banner } from "@/components/ui/banner";
 import { Breadcrumb } from "@/components/ui/breadcrumb";
-import { buttonClass } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { api, unwrap } from "@/lib/api/client";
 import { formatDuration, formatNumber } from "@/lib/format";
@@ -32,6 +34,7 @@ export default function ResultsLayout({
   const pathname = usePathname();
   const router = useRouter();
   const variantsTab = pathname === `/jobs/${id}/variants`;
+  const { busy, error: downloadError, download } = useDownload(id);
   const [retrying, setRetrying] = useState(false);
   const { data: job, error, reload } = useQuery(
     async () =>
@@ -120,14 +123,11 @@ export default function ResultsLayout({
                 {meta}
               </p>
             </div>
-            {job.state === "done" ? <a
-              href={`/api/jobs/${job.id}/report?format=md`}
-              download={`${job.name}.md`}
-              className={buttonClass({})}
-            >
+            {job.state === "done" ? <Button disabled={busy !== null} onClick={() => download("md", `${job.name}.md`)}>
               <Download className="size-4" aria-hidden /> Download report
-            </a> : <Link href={`/jobs/${id}`}>View progress</Link>}
+            </Button> : <Link href={`/jobs/${id}`}>View progress</Link>}
           </div>
+          {downloadError && <Banner tone="error" className="mt-4">{downloadError}</Banner>}
           <nav aria-label="Results" className="mt-5 flex gap-1">
             {TABS.filter((t) => job.state === "done" || t.slug === "variants").map((t) => {
               const href = `/jobs/${id}/${t.slug}`;

@@ -37,6 +37,10 @@ export function useQuery<T>(fetcher: () => Promise<T>, deps: unknown[], opts: Op
     }
   }, []);
 
+  const tickRef = useRef<() => Promise<unknown>>(load);
+  // Also starts the polling again when a failed load had stopped it.
+  const reload = useCallback(() => tickRef.current(), []);
+
   useEffect(() => {
     if (!enabled) return;
     let cancelled = false;
@@ -47,8 +51,10 @@ export function useQuery<T>(fetcher: () => Promise<T>, deps: unknown[], opts: Op
       if (cancelled) return;
       if (!(d instanceof ApiClientError)) last = d;
       else if (!canRetry(d.status)) return;
+      clearTimeout(timer); // a reload during polling must not start a second loop
       if (last !== undefined && pollWhile?.(last)) timer = setTimeout(tick, intervalMs);
     };
+    tickRef.current = tick;
     tick();
     return () => {
       cancelled = true;
@@ -57,5 +63,5 @@ export function useQuery<T>(fetcher: () => Promise<T>, deps: unknown[], opts: Op
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...deps, enabled]);
 
-  return { data, error, loading, reload: load };
+  return { data, error, loading, reload };
 }
