@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { claimText, clinvarLabel, consequenceTerms, explainNote, flagLabels, plainHyphens, scoreLabel } from "./variant-display.ts";
+import { claimText, clinvarLabel, consequenceTerms, explainNote, flagLabels, plainHyphens, reviewStars, scoreLabel } from "./variant-display.ts";
 
 test("the score breakdown says when the variant is not in gnomAD", () => {
   assert.equal(scoreLabel("rarity", null), "rarity (not in gnomAD)");
@@ -35,6 +35,15 @@ test("ClinVar labels preserve supplied significance and distinguish missing data
   assert.equal(clinvarLabel("Benign/Likely_benign", null), "Benign/Likely benign");
   assert.equal(clinvarLabel(null, "VCV000015333"), "Significance unavailable");
   assert.equal(clinvarLabel(null, null), "No ClinVar record");
+});
+
+test("review stars follow ClinVar's review status", () => {
+  assert.equal(reviewStars("practice_guideline"), 4);
+  assert.equal(reviewStars("reviewed_by_expert_panel"), 3);
+  assert.equal(reviewStars("criteria_provided,_multiple_submitters,_no_conflicts"), 2);
+  assert.equal(reviewStars("criteria_provided,_single_submitter"), 1);
+  assert.equal(reviewStars("criteria_provided,_conflicting_classifications"), 1);
+  for (const none of ["no_assertion_criteria_provided", "", null]) assert.equal(reviewStars(none), 0);
 });
 
 test("consequence filter lists the individual terms accepted by the API", () => {

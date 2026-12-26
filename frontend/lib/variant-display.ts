@@ -18,6 +18,15 @@ export function clinvarLabel(value: string | null, accession: string | null): st
     : annotationLabel(value);
 }
 
+/** ClinVar's review stars, 0 to 4. Same rule as REVIEW_STARS in bio/prioritiser.py. */
+export function reviewStars(review: string | null | undefined): number {
+  const status = (review ?? "").trim().toLowerCase().replaceAll(" ", "_");
+  if (status === "practice_guideline") return 4;
+  if (status === "reviewed_by_expert_panel") return 3;
+  if (status.startsWith("criteria_provided,_multiple_submitters")) return 2;
+  return status.startsWith("criteria_provided,") ? 1 : 0;
+}
+
 export function consequenceTerms(values: string[]): string[] {
   return [...new Set(values.flatMap((value) => value.split("&")).filter((value) => value && value !== "unknown"))].sort();
 }

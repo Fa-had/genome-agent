@@ -261,12 +261,12 @@ export default function VariantsPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-352 px-8 py-8">
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
+    <main className="mx-auto w-full max-w-336 px-8 py-8">
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div>
           <Card className="mb-0 overflow-hidden">
-            <div className="flex flex-wrap items-end gap-4 p-5">
-              <Field label="Gene" htmlFor="gene" className="w-40">
+            <div className="flex flex-wrap items-end gap-3 p-5">
+              <Field label="Gene" htmlFor="gene" className="w-28">
                 <Input
                   id="gene"
                   placeholder="e.g. BRCA1"
@@ -275,7 +275,7 @@ export default function VariantsPage() {
                   onChange={(e) => { setGene(e.target.value); changeFilter(); }}
                 />
               </Field>
-              <Field label="Consequence" htmlFor="cons" className="w-40">
+              <Field label="Consequence" htmlFor="cons" className="w-32">
                 <Select
                   id="cons"
                   value={consequence}
@@ -287,7 +287,7 @@ export default function VariantsPage() {
                   ))}
                 </Select>
               </Field>
-              <Field label="Max AF" htmlFor="af" className="w-28">
+              <Field label="Max AF" htmlFor="af" className="w-20">
                 <Input
                   id="af"
                   inputMode="decimal"
@@ -298,7 +298,7 @@ export default function VariantsPage() {
                   onChange={(e) => { setMaxAf(e.target.value); changeFilter(); }}
                 />
               </Field>
-              <Field label="ClinVar" htmlFor="cv" className="w-44">
+              <Field label="ClinVar" htmlFor="cv" className="w-32">
                 <Select
                   id="cv"
                   value={clinvar}
@@ -317,7 +317,7 @@ export default function VariantsPage() {
                 onChange={(e) => { setShortOnly(e.target.checked); changeFilter(); }}
                 label="Shortlist only"
               />
-              <Field label="Sort by" htmlFor="sort" className="w-36">
+              <Field label="Sort by" htmlFor="sort" className="w-32">
                 <Select id="sort" value={sort} onChange={(e) => {
                   const value = e.target.value;
                   if (value === "rank" || value === "position" || value === "score" || value === "gene" || value === "af") {
