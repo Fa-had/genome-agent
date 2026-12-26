@@ -3,6 +3,8 @@
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
+import { plainHyphens } from "@/lib/variant-display";
+
 /** Renders the report Markdown with the app's typography. */
 export function Markdown({ children }: { children: string }) {
   return (
@@ -64,7 +66,7 @@ export function Markdown({ children }: { children: string }) {
         ),
       }}
     >
-      {children}
+      {plainHyphens(children)}
     </ReactMarkdown>
   );
 }

@@ -1,12 +1,25 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { clinvarLabel, consequenceTerms, explainNote, flagLabels, scoreLabel } from "./variant-display.ts";
+import { claimText, clinvarLabel, consequenceTerms, explainNote, flagLabels, plainHyphens, scoreLabel } from "./variant-display.ts";
 
 test("the score breakdown says when the variant is not in gnomAD", () => {
   assert.equal(scoreLabel("rarity", null), "rarity (not in gnomAD)");
   assert.equal(scoreLabel("rarity", 0), "rarity");
   assert.equal(scoreLabel("consequence", null), "consequence");
+});
+
+test("AI sentences show ClinVar terms in plain words and normal hyphens", () => {
+  assert.equal(
+    claimText("Likely_pathogenic (criteria_provided,_multiple_submitters,_no_conflicts), stop\u2011gained."),
+    "Likely pathogenic (criteria provided, multiple submitters, no conflicts), stop-gained.",
+  );
+  const names = "NM_000350.3:c.12_14del in ABCA4";
+  assert.equal(claimText(names), names);
+});
+
+test("the report only gets normal hyphens, so file names keep their underscores", () => {
+  assert.equal(plainHyphens("my_file.vcf stop\u2010gained"), "my_file.vcf stop-gained");
 });
 
 test("the AI note shows only when the shortlist is longer than what the AI explains", () => {
