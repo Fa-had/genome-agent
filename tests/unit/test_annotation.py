@@ -28,6 +28,34 @@ def test_myvariant_grch38_batch():
     }
 
 
+def _effect(gene, effect, transcript, impact="MODIFIER"):
+    return {"genename": gene, "effect": effect, "feature_id": transcript, "hgvs_c": f"c.{gene}",
+            "putative_impact": impact}
+
+
+NEAR_NBR2 = _effect("NBR2", "upstream_gene_variant", "NR_003108.2")
+
+
+@pytest.mark.parametrize("effects, gene", [
+    # In a gene goes before near a gene, also if the near one is listed first.
+    ([NEAR_NBR2, _effect("BRCA1", "intron_variant", "NM_007294.4")], "BRCA1"),
+    ([_effect("BRCA1", "upstream_gene_variant", "NM_007294.4"),
+      _effect("NBR2", "intron_variant", "NR_003108.2")], "NBR2"),
+    # In two genes: the protein-coding one, then the highest impact.
+    ([_effect("TTN-AS1", "intron_variant", "NR_038272.1"),
+      _effect("TTN", "missense_variant", "NM_001267550.2", "MODERATE")], "TTN"),
+    ([_effect("A", "intron_variant", "NM_1.1"), _effect("B", "stop_gained", "NM_2.1", "HIGH")], "B"),
+    # Equal, near genes only, or without the extra fields: the order of SnpEff.
+    ([_effect("A", "intron_variant", "NM_1.1"), _effect("B", "intron_variant", "NM_2.1")], "A"),
+    (NEAR_NBR2, "NBR2"),
+    ([{"genename": "A", "effect": "x"}, {"genename": "B", "effect": "x"}], "A"),
+    ([{"effect": "intron_variant"}], None),
+])
+def test_gene_consequence_and_hgvs_come_from_the_best_effect(effects, gene):
+    values = _myvariant({"snpeff": {"ann": effects}})
+    assert (values["gene"], values["hgvs"]) in [(gene, f"c.{gene}"), (gene, None)]
+
+
 @replay.use_cassette("vep_grch38.yaml")
 def test_vep_grch38_batch():
     key = "11 5227002 . T A . . ."
