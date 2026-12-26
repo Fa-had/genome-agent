@@ -1,4 +1,5 @@
 import logging
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
@@ -8,12 +9,17 @@ from app.core.errors import install_error_handlers
 from app.core.limits import MAX_QUESTION_BYTES, BodySizeLimit, question_too_large
 
 logging.basicConfig(level=logging.INFO)
-if settings.jwt_secret == "change-me":
-    logging.getLogger("app").warning(
-        "JWT_SECRET is the default value: set a long random one in .env"
-    )
 
-app = FastAPI(title="Genome Agent API", docs_url="/api/docs", openapi_url="/api/openapi.json")
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    settings.check_jwt_secret()  # an error here stops the server before it takes requests
+    yield
+
+
+app = FastAPI(
+    title="Genome Agent API", docs_url="/api/docs", openapi_url="/api/openapi.json", lifespan=lifespan,
+)
 install_error_handlers(app)
 app.add_middleware(BodySizeLimit, path="/api/jobs(/build-check)?")
 app.add_middleware(

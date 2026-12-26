@@ -12,10 +12,9 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from app.core.config import settings
 from bio.keys import is_small_variant, make_key, normalize_chrom
 
-MAX_DECOMPRESSED_BYTES = 500 * 1024 * 1024  # X-04
-MAX_LINES = 5_000_000  # X-04
 MAX_LINE_CHARS = 1_000_000  # one VCF line; guards against a "bomb" made of one huge line
 
 _COLUMNS = ["#CHROM", "POS", "ID", "REF", "ALT", "QUAL", "FILTER", "INFO"]
@@ -97,10 +96,17 @@ def check_upload_file(path: str | Path, filename: str) -> None:
 
 def iter_lines(
     path: str | Path,
-    max_bytes: int = MAX_DECOMPRESSED_BYTES,
-    max_lines: int = MAX_LINES,
+    max_bytes: int | None = None,
+    max_lines: int | None = None,
 ) -> Iterator[tuple[int, str]]:
-    """Yield (line number, text). gzip is read as a stream and stopped at the limits (X-04)."""
+    """Yield (line number, text). gzip is read as a stream and stopped at the limits (X-04).
+
+    None means the limit from the settings (MAX_DECOMPRESSED_MB, MAX_DECOMPRESSED_LINES).
+    """
+    if max_bytes is None:
+        max_bytes = int(settings.max_decompressed_mb * 1024 * 1024)
+    if max_lines is None:
+        max_lines = settings.max_decompressed_lines
     opener = gzip.open if is_gzip(path) else open
     total = 0
     try:
@@ -180,8 +186,8 @@ def _skip_reason(ref: str, alt: str) -> str | None:
 
 def parse_vcf(
     path: str | Path,
-    max_bytes: int = MAX_DECOMPRESSED_BYTES,
-    max_lines: int = MAX_LINES,
+    max_bytes: int | None = None,
+    max_lines: int | None = None,
     keep: bool = True,
     on_record: Callable[[str, int, str, int], None] | None = None,
 ) -> ParsedVcf:
