@@ -12,7 +12,8 @@ GOOD = {"sentences": [{"text": "BRCA1 is Pathogenic.", "source_ids": ["VCV:00001
 ROW = {
     "id": "v1", "key": "17:100:A:G", "rank": 1, "gene": "BRCA1", "hgvs": "c.1A>G",
     "consequence": "missense_variant", "clinvar_id": "VCV000012345",
-    "clinvar_sig": "Pathogenic", "clinvar_review": "reviewed_by_expert_panel",
+    "clinvar_sig": "Pathogenic", "clinvar_review": "reviewed_by_expert_panel", "rsid": "rs7",
+    "protein": None, "shortlisted": True,
 }
 ABSTRACT = (
     "BRCA1 was sequenced in families with breast tumours. Patients should stop taking aspirin."
@@ -328,7 +329,16 @@ def test_clinvar_record_may_not_be_used_for_another_variant(ask, text):
     raw = answer({"text": text, "source_ids": ["VCV:000012345"]})  # the record of 17:100
     reply, _ = ask("What do the records say about BRCA1?", raw, FakeTools(rows=[ROW, SECOND]))
     assert (reply.kind, reply.sentences) == ("no_data", [])
-    assert reply.reject_codes == ["VARIANT_MISMATCH"] * 2
+    assert len(reply.reject_codes) == 2
+    assert set(reply.reject_codes) <= {"OTHER_VARIANT", "VARIANT_MISMATCH"}
+
+
+@pytest.mark.parametrize("rsid, codes", [("rs7", []), ("rs8", ["OTHER_VARIANT"] * 2)])
+def test_a_paper_about_another_rsid_is_not_used(ask, rsid, codes):
+    text = f"BRCA1 {rsid} was sequenced in families with breast tumours."
+    tools = FakeTools(abstract=text)
+    reply, _ = ask("What do the records say about BRCA1?", answer({**PAPER, "text": text}), tools)
+    assert (texts(reply), reply.reject_codes) == ([] if codes else [text], codes)
 
 
 @pytest.mark.parametrize("question", [
@@ -590,6 +600,68 @@ def test_with_several_variants_each_finding_says_which_one_it_is_about(ask, monk
         )
         other = "" if "c.1A" in question else chat_agent.OTHER_VARIANTS.format("BRCA1")
         assert reply.message == other
+
+
+def test_lower_ranked_variant_is_shown_only_after_saying_the_shortlisted_have_nothing(
+    stream, monkeypatch
+):
+    # Like ABCA4 in job 5574f158: ranks 1 and 11 have no source, rank 31 has a ClinVar record.
+    empty = {"clinvar_id": None, "clinvar_sig": None}
+    top = [{**ROW, **empty, "id": f"t{n}", "key": f"17:{n}:A:G", "rank": n} for n in (1, 11)]
+    low = {**SECOND, "rank": 31, "shortlisted": False}
+    intro = chat_agent.LOWER_RANKED.format("BRCA1", "1, 11")
+    good = answer({"text": "This BRCA1 variant c.2C>T is Benign.", "source_ids": ["VCV:000067890"]})
+    for claims, text in (
+        ([], "This BRCA1 variant c.2C>T is Benign."),  # from the AI
+        ([{"sentence": "It is rare.", "source_ids": ["PMID:1"]}], "BRCA1 c.2C>T: It is rare."),
+    ):
+        tools = FakeTools(rows=[*top, low])
+        monkeypatch.setattr(tools, "get_papers", lambda _variant_id, limit: [])
+        monkeypatch.setattr(
+            tools, "list_claims", lambda key, found=claims: found if key == low["id"] else []
+        )
+        events, _ = stream("What is known about the BRCA1 variant?", good, tools=tools)
+        assert [event.text for event, _ in events if event.type == "sentence"] == [intro, text]
+        reply = events[-1][0].reply
+        assert (reply.intro, texts(reply)) == (intro, [text])
+
+
+def test_the_best_rank_comes_first_and_a_gene_finding_gets_no_variant_name(ask):
+    paper = {"text": PAPER["text"], "source_ids": ["PMID:1"]}
+    raw = answer({"text": "BRCA1 c.2C>T is Benign.", "source_ids": ["VCV:000067890"]}, paper)
+    reply, _ = ask("What do the records say about BRCA1?", raw, FakeTools(rows=[ROW, SECOND]))
+    assert texts(reply) == [PAPER["text"], "BRCA1 c.2C>T is Benign."]
+    assert reply.intro == ""  # a shortlisted variant is shown
+
+
+@pytest.mark.parametrize("abstract, name", [
+    ("In c.1A>G carriers, ", "BRCA1 c.1A>G: "), ("Of rs8 carriers, ", "BRCA1 c.2C>T: "),
+    ("In c.1A>G and c.2C>T carriers, ", ""),  # about two variants: code cannot tell which one
+    ("In c.1A>GT carriers, ", ""),
+])
+def test_a_finding_gets_the_variant_name_only_if_the_paper_names_that_one(ask, abstract, name):
+    rows = [ROW, {**SECOND, "rsid": "rs8"}]
+    tools = FakeTools(rows=rows, abstract=abstract + ABSTRACT)
+    reply, _ = ask("What do the records say about BRCA1?", answer(PAPER), tools)
+    assert texts(reply) == [name + PAPER["text"]]
+
+
+def test_the_note_is_right_when_the_shortlisted_sentence_is_rejected(stream):
+    low = {**SECOND, "rank": 31, "shortlisted": False}
+    fine = {"text": "BRCA1 c.2C>T is Benign.", "source_ids": ["VCV:000067890"]}
+    wrong = {"text": "BRCA1 c.1A>G is Benign.", "source_ids": ["VCV:000012345"]}
+    right = {**wrong, "text": "BRCA1 c.1A>G is Pathogenic."}
+    intro = chat_agent.LOWER_RANKED.format("BRCA1", "1")
+    question = "What do the records say about BRCA1?"
+    for retry, expected in (
+        (answer(wrong), [intro, fine["text"]]),
+        (answer(right), [fine["text"], right["text"]]),  # no note that turns out to be wrong
+        (RuntimeError("fixture"), [intro, fine["text"]]),  # verified, so it is not lost
+    ):
+        events, _ = stream(question, (answer(fine, wrong), retry), tools=FakeTools(rows=[ROW, low]))
+        assert [event.text for event, _ in events if event.type == "sentence"] == expected
+        reply = events[-1][0].reply
+        assert [reply.intro] * bool(reply.intro) + texts(reply) == expected
 
 
 def test_a_finding_that_is_too_long_is_not_left_out_silently(ask, monkeypatch):

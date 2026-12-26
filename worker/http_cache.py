@@ -19,7 +19,8 @@ RETURNING EXTRACT(EPOCH FROM expires_at - CURRENT_TIMESTAMP) - 0.2 AS delay
 
 def cached_call(store, provider, ids, build):
     payload = json.dumps([provider.__name__, build, ids], separators=(",", ":"))
-    key = f"annotation:v1:{hashlib.sha256(payload.encode()).hexdigest()}"
+    # A new version when the requested fields change, or old answers would lack the new ones.
+    key = f"annotation:v2:{hashlib.sha256(payload.encode()).hexdigest()}"
     rate_key = f"annotation:rate:{provider.__name__}"
     with store.connect() as conn:
         # The session lock prevents a second worker from fetching the same batch concurrently.

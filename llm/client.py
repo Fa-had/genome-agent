@@ -63,6 +63,8 @@ class Provider(BaseSettings):
     # Extra JSON fields of the request that limit the model's reasoning. Reasoning uses up the output
     # limit, and every provider has its own format for it, see .env.example.
     reasoning: dict[str, Any] = {}
+    # Ask the provider itself for JSON. Off by default: not every model supports it.
+    json_mode: Literal["json_schema", "json_object"] | None = None
 
 
 class JobBudget(BaseSettings):
@@ -139,12 +141,23 @@ class _NoRedirect(HTTPRedirectHandler):
         return None
 
 
-def _post(provider, messages, max_output):
+def _response_format(provider, schema):
+    """The request field for the provider's JSON mode, if it is on. We still validate every answer."""
+    if schema is None or provider.json_mode is None:
+        return {}
+    form = {"type": provider.json_mode}
+    if provider.json_mode == "json_schema":
+        form["json_schema"] = {"name": schema.__name__, "schema": schema.model_json_schema()}
+    return {"response_format": form}
+
+
+def _post(provider, messages, max_output, schema=None):
     request = Request(
         provider.base_url.rstrip("/") + "/chat/completions",
         data=json.dumps(
             {
                 **provider.reasoning,
+                **_response_format(provider, schema),
                 "model": provider.model,
                 "messages": messages,
                 "max_tokens": max_output,
@@ -458,7 +471,7 @@ def _run_chain(
                     )
 
                 try:
-                    reply = _post(provider, messages, max_output)
+                    reply = _post(provider, messages, max_output, schema)
                 except _HTTPFailure as exc:
                     status = exc.status
                     if status != 429:

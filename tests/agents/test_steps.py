@@ -115,7 +115,7 @@ def test_report_contains_no_source_id_outside_evidence_set(
     rows = [{"id": uuid4(), **claim} for claim in claims]
     abstract = "GENE1 had a single nucleotide substitution."
     source = {
-        "row": {"gene": "GENE1", "hgvs": None},
+        "row": {"gene": "GENE1", "hgvs": None, "rsid": None, "protein": None},
         "clinvar": None,
         "papers": [{"pmid": "1001", "title": "T", "abstract": abstract}],
     }
@@ -167,12 +167,14 @@ def papers_job(monkeypatch):
             "INSERT INTO jobs (user_id, filename, file_path) VALUES (%s, 'f', 'f') RETURNING id",
             (user,),
         ).fetchone()["id"]
-        for key, gene, hgvs in ((BRCA1, "BRCA1", "c.1A>G"), (TP53, "TP53", None)):
+        for key, gene, hgvs, raw in (
+            (BRCA1, "BRCA1", "c.1A>G", '{"rsid": "rs7"}'), (TP53, "TP53", None, "{}"),
+        ):
             conn.execute(
                 "WITH v AS (INSERT INTO variants (job_id, chrom, pos, ref, alt) "
                 "VALUES (%s, %s, %s, %s, %s) RETURNING id) "
-                "INSERT INTO annotations (variant_id, gene, hgvs) SELECT id, %s, %s FROM v",
-                (job, *key.split(":"), gene, hgvs),
+                "INSERT INTO annotations (variant_id, gene, hgvs, raw) SELECT id, %s, %s, %s::jsonb FROM v",
+                (job, *key.split(":"), gene, hgvs, raw),
             )
     state = PipelineState(job_id=str(job), file_path="f", shortlist=[BRCA1, TP53])
     yield state, pipeline.StepContext({"id": job}, store)
@@ -222,7 +224,7 @@ def test_papers_step_twice_gives_the_same_rows(papers_job, monkeypatch):
         assert run_step("papers", state, context) == "Found 2 papers for 2 of 2 variants"
         assert saved_papers(context) == expected
         assert state.n_papers == 2
-    assert calls == [("BRCA1", None, "c.1A>G"), ("TP53", None, None)] * 2
+    assert calls == [("BRCA1", "rs7", "c.1A>G"), ("TP53", None, None)] * 2
 
 
 def test_papers_step_keeps_the_newest_non_empty_abstract(papers_job, monkeypatch):
@@ -465,7 +467,7 @@ def ten_variants(papers_job, monkeypatch):
             )
     script, asked = {}, []
 
-    def post(_provider, messages, _max_output):
+    def post(_provider, messages, *_args):
         prompt = messages[1]["content"]
         gene = re.search(r"gene: (\w+)", prompt)[1]
         asked.append(gene)
@@ -632,7 +634,7 @@ def test_report_names_the_model_of_new_and_of_cached_answers(explain_job, monkey
     )
     monkeypatch.setattr(llm_client, "_providers", lambda: iter([provider]))
 
-    def post(_provider, messages, _max_output):
+    def post(_provider, messages, *_args):
         gene = re.search(r"gene: (\w+)", messages[1]["content"])[1]
         source = {"BRCA1": "PMID:990001", "TP53": "PMID:990002"}[gene]
         claim = {"sentence": FINDING.format(gene), "source_ids": [source]}

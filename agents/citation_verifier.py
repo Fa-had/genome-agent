@@ -4,6 +4,7 @@ A claim is verified only if all of this is true:
   1. every source ID is in the evidence set, also an ID written inside the sentence
   2. what it says about a cited ``VCV:`` record matches the stored ClinVar record
   3. it overlaps with the saved abstract of every cited ``PMID:``
+  4. every variant it names (rsID, HGVS, genomic position) is the variant it is attached to
 When something cannot be checked the claim is rejected. Rejected claims never reach the report.
 
 The checks compare words, not meaning: a claim that reuses an abstract's words to say the
@@ -88,6 +89,8 @@ class Evidence:
     papers: list[Mapping[str, Any]] = field(default_factory=list)
     gene: str | None = None
     hgvs: str | None = None
+    rsid: str | None = None
+    protein: str | None = None  # the protein change, such as p.Arg175His
 
     @property
     def source_ids(self) -> set[str]:
@@ -249,6 +252,7 @@ NUMBER_NOT_IN_ABSTRACT = "NUMBER_NOT_IN_ABSTRACT"
 NUMBER_NOT_IN_SOURCE = "NUMBER_NOT_IN_SOURCE"
 UNSAFE_OR_INSTRUCTION_TEXT = "UNSAFE_OR_INSTRUCTION_TEXT"
 DUPLICATE_CLAIM = "DUPLICATE_CLAIM"
+OTHER_VARIANT = "OTHER_VARIANT"
 
 
 def claim_key(claim: Claim) -> tuple:
@@ -397,6 +401,97 @@ def _abstract_reason(
     return None
 
 
+# Names of one exact variant: "rs688", "c.1A>G", "chr17:100", "17:100:A:G", "position 43,045,712".
+_RSID = re.compile(r"\brs\d+\b", re.IGNORECASE)
+_HGVS = re.compile(
+    r"\b([cgmnpr])\.\(?(?=[\w*>=+-]*\d)((?:[\w*>=+]|-(?=\d))+)", re.IGNORECASE
+)
+_AMINO_NAMES = "ala arg asn asp cys gln glu gly his ile leu lys met phe pro ser thr trp tyr val ter"
+_AMINO = dict(zip(_AMINO_NAMES.split(), "arndcqeghilkmfpstwyv*", strict=True))
+_LONG = "|".join(name.title() for name in _AMINO)
+# A protein change without "p.": "R175H", "Arg175His", "F508del", "delF508". Case matters. One
+# letter needs two digits (E2F and G6P are no variants), and T47D is a cell line.
+_BARE_PROTEIN = re.compile(
+    rf"(?<![\w.:>])(?!T47D\b)((?:{_LONG})\d+(?:{_LONG}|[*=]|del|dup|fs)\w*"
+    r"|[AC-IK-NP-TVWY]\d{2,}(?:[AC-IK-NP-TV-Y*]|del|dup|fs\w*)|(?:del|[\u0394\u2206])[AC-IK-NP-TVWY]\d{2,})"
+    r"(?!\w)"
+)
+_LOCUS = re.compile(
+    r"(?<![\w.:])(chr)?(\d{1,2}|X|Y|MT?):(\d[\d,]*)(?::?([ACGT]+)[:>]([ACGT]+))?", re.IGNORECASE
+)
+# Seven digits or more: "position 175" is a place in the protein.
+_GENOME_POSITION = re.compile(r"\bpositions?\s+(\d{1,3}(?:,\d{3}){2,}|\d{7,})", re.IGNORECASE)
+
+
+def _change(name: str) -> str:
+    """An HGVS change without its transcript, written one way: c.68_69delAG is c.68_69del."""
+    return re.sub(r"(del|dup)[acgt]+$", r"\1", name.rsplit(":", 1)[-1].lower())
+
+
+def _protein(name: str) -> tuple[str, str, str] | None:
+    """A protein change written one way: p.(Arg175His) and R175H are both ("r", "175", "h")."""
+    name = re.sub(r"^.*p\.|[()]", "", name.lower()).replace("%3d", "=")
+    name = re.sub(r"^(?:del|[\u03b4\u2206])([a-z]\d+)$", r"\1del", name)
+    name = re.sub("|".join(_AMINO), lambda match: _AMINO[match[0]], name)
+    if not (match := re.match(r"([a-z*])(\d+)(.*)", name)):
+        return None
+    first, place, last = match.groups()
+    return first, place, "fs" if "fs" in last else {"=": first, "x": "*"}.get(last, last)
+
+
+def _fits_protein(change: str, protein: str, own: str | None) -> bool:
+    """Whether `protein` is this variant's protein change `own`. If that is not known, whether the
+    coding change is in the codon."""
+    named, known = _protein(protein), _protein(own or "")
+    if named and known:
+        return named == known or (not named[2] and named[:2] == known[:2])  # "p.Arg175"
+    coding, residue = re.match(r"c\.(\d+)[^\d+-]", change), re.search(r"\d+", protein)
+    if not coding or not residue:
+        return False
+    shift = int(residue[0]) - (int(coding[1]) + 2) // 3
+    return shift == 0 or (shift == 1 and ">" not in change)  # an indel may show one codon later
+
+
+def _other_variant(
+    sentence: str, key: str | None, hgvs: str, rsid: str | None, protein: str | None = None
+) -> str | None:
+    """Return a variant name in `sentence` that is not known to be this variant's name."""
+    chrom, pos, ref, alt = ((key or "").split(":") + [""] * 4)[:4]
+    own = _change(hgvs)
+    sentence = re.sub(r"(?<=[ACGTacgt])\s*>\s*(?=[ACGTacgt])", ">", sentence)  # "c.1A > G"
+    for name in _RSID.findall(sentence):
+        if name.lower() != (rsid or "").lower():
+            return name
+    for match in _HGVS.finditer(sentence):
+        kind, name = match[1].lower(), match[2].lower()
+        if kind in "gm":
+            same = name == f"{pos}{ref}>{alt}".lower() if ">" in name else (
+                re.match(r"\d*", name)[0] == pos
+            )
+        else:
+            same = _change(f"{kind}.{name}") == own or (
+                kind == "p" and _fits_protein(own, name, protein)
+            )
+        if not same:
+            return match[0]
+    for name in _BARE_PROTEIN.findall(sentence):
+        coding = f"c.{name[1:-1]}{name[0]}>{name[-1]}".lower()  # C677T can also mean c.677C>T
+        if own != coding and not _fits_protein(own, name, protein):
+            return name
+    for match in _LOCUS.finditer(sentence):
+        prefix, chrom_, pos_, *alleles = match.groups()
+        pos_ = pos_.replace(",", "")
+        if not (prefix or alleles[0] or len(pos_) > 5):
+            continue  # a ratio such as 2:1
+        same = (chrom_.upper().replace("MT", "M"), pos_) == (chrom.replace("MT", "M"), pos)
+        if not same or (alleles[0] and [a.upper() for a in alleles] != [ref, alt]):
+            return match[0].rstrip(",")
+    for name in _GENOME_POSITION.findall(sentence):
+        if name.replace(",", "") != pos:
+            return f"position {name}"
+    return None
+
+
 def verify(
     claims: Iterable[Claim],
     evidence_ids: Iterable[str],
@@ -405,10 +500,13 @@ def verify(
     *,
     gene: str | None = None,
     hgvs: str | None = None,
+    rsid: str | None = None,
+    protein: str | None = None,
 ) -> list[Claim]:
     """Return copies of ``claims`` with ``verified`` and ``reject_reason`` set.
 
-    All claims are about one variant, named by ``gene`` and ``hgvs``. ClinVar records are
+    All claims are about one variant, named by ``gene``, ``hgvs``, ``rsid`` and the claim's
+    ``variant_key``. ClinVar records are
     ClinvarRecord objects or dicts with the same fields; papers are dicts with ``pmid`` and
     ``abstract``.
     """
@@ -450,6 +548,9 @@ def verify(
         numbers = sorted(_numbers(_STAR_TEXT.sub(" ", claim.sentence)))
         if numbers and all(source_id.startswith("VCV:") for source_id in cited):
             return f"{NUMBER_NOT_IN_SOURCE}: ClinVar does not give {', '.join(numbers)}"
+        # The source may be right and still be about another variant of the same gene.
+        if other := _other_variant(claim.sentence, claim.variant_key, hgvs or "", rsid, protein):
+            return f"{OTHER_VARIANT}: {other} is not known to be this variant"
         return None
 
     checked: list[Claim] = []
@@ -476,6 +577,8 @@ def verify_evidence(claims: Iterable[Claim], evidence: Evidence) -> list[Claim]:
         evidence.papers,
         gene=evidence.gene,
         hgvs=evidence.hgvs,
+        rsid=evidence.rsid,
+        protein=evidence.protein,
     )
 
 

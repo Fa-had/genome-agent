@@ -19,6 +19,14 @@ RECENCY_WEIGHT = 0.1
 ABSTRACT_ONLY = 0.5  # a title match counts 1
 RECENT_YEARS = 10
 
+# Drops papers labelled as animal-only. A new paper without labels yet is kept.
+HUMAN_ONLY = "NOT (animals[mh] NOT humans[mh])"  # PubMed syntax
+
+_GENE_WORD = (
+    r"\b(?i:genes?|genetics?|variants?|mutations?|mutated|mutants?|exomes?|carriers?|alleles?"
+    r"|polymorphisms?|SNPs?|missense|truncating|encod\w+)\b"
+)
+
 # A new line starts a new abstract section, so it also ends a sentence.
 _SENTENCE_END = re.compile(
     r"\n+|(?<=[.!?])(?<!\bvs\.)(?<!\bal\.)(?<!\be\.g\.)(?<!\bi\.e\.)(?<!\b[Ff]ig\.)"
@@ -48,8 +56,21 @@ def _patterns(gene: str, rsid: str, change: str) -> list[re.Pattern]:
         patterns.append(re.compile(rf"(?<!\w)(?:{names})(?!\w)"))
     for term in (rsid, change):
         if term:
-            patterns.append(re.compile(rf"(?<!\w){re.escape(term)}(?!\w)", re.IGNORECASE))
+            name = re.escape(term).replace(">", r"\s*>\s*")  # some papers write "c.1A > G"
+            patterns.append(re.compile(rf"(?<!\w){name}(?!\w)", re.IGNORECASE))
     return patterns
+
+
+def _on_topic(paper: dict, gene: str, patterns: list[re.Pattern]) -> bool:
+    """Whether the paper names the variant, or uses the symbol as a gene: TTN is also a disease."""
+    text = f"{paper['title']}\n{paper['abstract']}"
+    if any(pattern.search(text) for pattern in patterns[bool(gene):]):
+        return True
+    if not gene or not patterns[0].search(text):
+        return False
+    symbol, gap = patterns[0].pattern, r"[^.\n]{0,60}"  # near, in the same sentence
+    near = f"{_GENE_WORD}{gap}{symbol}|{symbol}{gap}{_GENE_WORD}"
+    return bool(re.search(_GENE_WORD, paper["title"]) or re.search(near, text))
 
 
 def _score(paper: dict, patterns: list[re.Pattern], this_year: int) -> float:
@@ -80,7 +101,8 @@ def _collect(queries: list[str]) -> list[dict]:
     for source in (pubmed, europepmc):
         for query in queries:
             try:
-                found = source.search(query, CANDIDATES)
+                term = f"({query}) {HUMAN_ONLY}" if source is pubmed else query
+                found = source.search(term, CANDIDATES)
             except (HTTPException, OSError, ValueError) as exc:
                 log.warning("%s search failed: %s", source.__name__, type(exc).__name__)
                 error = exc
@@ -117,6 +139,7 @@ def find_papers(gene: str | None, rsid: str | None, hgvs: str | None) -> list[di
             "abstract": paper["abstract"],
         }
         for paper in _collect(_queries(gene, rsid, change))
+        if _on_topic(paper, gene, patterns)
     ]
     results.sort(key=lambda paper: (-paper["score"], int(paper["pmid"])))
     return results[:TOP]

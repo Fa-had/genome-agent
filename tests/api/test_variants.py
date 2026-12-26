@@ -58,6 +58,13 @@ def test_variants_filters_sort_detail_and_stats(user, db):
     assert sum(stats["by_consequence"].values()) == page["total"]
     assert sum(chrom["count"] for chrom in stats["by_chromosome"].values()) == page["total"]
     assert [variant["id"] for variant in stats["top_variants"]] == [selected]
+    assert (stats["paper_genes"], stats["explain_top"]) == ([], 10)
+    paper = db.execute(
+        "INSERT INTO papers (pmid) VALUES ('99000001') "
+        "ON CONFLICT (pmid) DO UPDATE SET pmid = EXCLUDED.pmid RETURNING id"
+    ).fetchone()[0]
+    db.execute("INSERT INTO variant_papers (variant_id, paper_id) VALUES (%s, %s)", (selected, paper))
+    assert user.get(f"{base}/stats").json()["paper_genes"] == ["HBB"]
 
     other_job = upload(user, vcf_bytes()).json()["id"]
     assert user.get(f"/api/jobs/{other_job}/variants/{selected}").status_code == 404

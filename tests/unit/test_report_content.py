@@ -119,6 +119,15 @@ ROW_1 = ["1", "ABCA4", "chr1:94103131 G>A", "15",
 ROW_2 = ["2", "<b>BRCA1</b>", "chr17:43045712 G>A", "9.5", "–", "–", "–", "0"]
 
 
+@pytest.mark.parametrize("flags, label", [
+    (["missing_gnomad"], "rarity (not in gnomAD) 3,"), (["vus"], "rarity 3,"), (None, "rarity 3,"),
+])
+def test_score_breakdown_says_when_the_variant_is_not_in_gnomad(flags, label):
+    state = PipelineState(job_id="j", file_path="f")
+    md = report_markdown(state, "f", [], [{**SHORTLIST[0], "flags": flags}]).replace("\\", "")
+    assert f"sift 1, {label} clinvar 5" in md
+
+
 def test_disclaimer_is_first_and_rejected_claims_note_is_in_methods():
     disclaimer = "Research use only. Not a diagnostic tool. Use public or anonymised data only."
     assert _markdown().startswith(f"> **{disclaimer}**\n")

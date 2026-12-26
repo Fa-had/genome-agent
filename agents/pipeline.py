@@ -22,7 +22,7 @@ from psycopg.types.json import Jsonb
 from agents.citation_verifier import Evidence, verify_evidence, verify_with_retry
 from agents.explain import MAX_PAPERS, explain_variant
 from agents.literature_agent import RECENCY_WEIGHT, find_papers
-from agents.state import STEPS, Claim, JobFailed, PipelineState, QCParams
+from agents.state import EXPLAIN_TOP, STEPS, Claim, JobFailed, PipelineState, QCParams
 from agents.steps import ingest, report
 from bio.annotation import annotate_job
 from bio.prioritiser import rank_variants
@@ -36,7 +36,6 @@ log = logging.getLogger("pipeline")
 STUB_DELAY = float(os.environ.get("PIPELINE_STUB_DELAY") or 0)
 DEFAULT_SHORTLIST_SIZE = 10  # when the job has no shortlist_size param
 
-EXPLAIN_TOP = 10  # one LLM request each, which leaves 5 of the 15 per job for retries
 # Typical use of one explain call. A second request must leave this much for each variant to come.
 TOKENS_PER_VARIANT = 4_500
 
@@ -131,7 +130,8 @@ async def rank(state: PipelineState, ctx: StepContext) -> str:  # T-16
 def _shortlist_genes(store: JobStore, job_id: uuid.UUID, keys: list[str]) -> dict[str, dict]:
     with store.connect() as conn:
         rows = conn.execute(
-            "SELECT v.id, concat_ws(':', v.chrom, v.pos, v.ref, v.alt) AS key, a.gene, a.hgvs "
+            "SELECT v.id, concat_ws(':', v.chrom, v.pos, v.ref, v.alt) AS key, a.gene, a.hgvs, "
+            "a.raw->>'rsid' AS rsid "
             "FROM variants v LEFT JOIN annotations a ON a.variant_id = v.id "
             "WHERE v.job_id = %s AND concat_ws(':', v.chrom, v.pos, v.ref, v.alt) = ANY(%s)",
             (job_id, keys),
@@ -172,8 +172,9 @@ async def papers(state: PipelineState, ctx: StepContext) -> str:
         if (variant := variants.get(key)) is None:
             continue
         try:
-            # No rsID: the annotations table does not store one yet.
-            results = await asyncio.to_thread(find_papers, variant["gene"], None, variant["hgvs"])
+            results = await asyncio.to_thread(
+                find_papers, variant["gene"], variant["rsid"], variant["hgvs"]
+            )
         except (HTTPException, OSError, ValueError) as exc:  # no source answered
             ctx.event("papers", f"Paper search failed for {key} ({type(exc).__name__})", "warning")
             continue
@@ -191,7 +192,8 @@ def _load_sources(store: JobStore, job_id: uuid.UUID, keys: list[str]) -> dict[s
     with store.connect() as conn:
         rows = conn.execute(
             "SELECT v.id, v.chrom, v.pos, v.ref, v.alt, a.gene, a.hgvs, a.consequence, "
-            "a.clinvar_id, a.clinvar_sig, a.clinvar_review "
+            "a.clinvar_id, a.clinvar_sig, a.clinvar_review, a.raw->>'rsid' AS rsid, "
+            "a.raw->>'hgvs_p' AS protein "
             "FROM variants v LEFT JOIN annotations a ON a.variant_id = v.id "
             "WHERE v.job_id = %s AND concat_ws(':', v.chrom, v.pos, v.ref, v.alt) = ANY(%s)",
             (job_id, keys),
@@ -231,6 +233,8 @@ def _evidence(source: dict | None) -> Evidence:
         papers=source["papers"][:MAX_PAPERS],
         gene=source["row"]["gene"],
         hgvs=source["row"]["hgvs"],
+        rsid=source["row"]["rsid"],
+        protein=source["row"]["protein"],
     )
 
 
@@ -407,8 +411,8 @@ def _report_data(store: JobStore, job_id: uuid.UUID) -> tuple[dict | None, list[
             (job_id,),
         ).fetchone()
         shortlist = conn.execute(
-            "SELECT v.chrom, v.pos, v.ref, v.alt, v.priority_score, v.score_breakdown, a.gene, "
-            "a.clinvar_id, a.clinvar_sig, a.clinvar_review, "
+            "SELECT v.chrom, v.pos, v.ref, v.alt, v.priority_score, v.score_breakdown, "
+            "v.flags, a.gene, a.clinvar_id, a.clinvar_sig, a.clinvar_review, "
             # Same paper order as the explain prompt: best paper first.
             "(SELECT array_agg(p.pmid ORDER BY vp.score DESC, p.pmid) FROM variant_papers vp "
             " JOIN papers p ON p.id = vp.paper_id WHERE vp.variant_id = v.id) AS pmids "
