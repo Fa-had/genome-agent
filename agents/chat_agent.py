@@ -89,7 +89,8 @@ class ChatTools:
         rows = self._conn.execute(
             "SELECT v.id, concat_ws(':', v.chrom, v.pos, v.ref, v.alt) AS key, v.rank, "
             "v.priority_score, a.gene, a.hgvs, a.consequence, a.gnomad_af, a.clinvar_id, "
-            "a.clinvar_sig, a.clinvar_review, a.raw->>'rsid' AS rsid, v.shortlisted "
+            "a.clinvar_sig, a.clinvar_review, a.raw->>'rsid' AS rsid, "
+            "a.raw->>'hgvs_p' AS protein, v.shortlisted "
             f"{_JOB_VARIANTS} LEFT JOIN annotations a ON a.variant_id = v.id "
             f"{_OWNED} AND v.passed_qc{where} "
             "ORDER BY v.rank NULLS LAST, v.chrom, v.pos, v.ref, v.alt LIMIT %s",
@@ -222,7 +223,7 @@ NO_PAPERS = (
 )
 OTHER_VARIANTS = "This job also has other {} variants. No verified finding is shown for them."
 LOWER_RANKED = (
-    "The shortlisted {0} variants (rank {1}) have no verified findings. "
+    "This answer has no verified finding about the shortlisted {0} variants (rank {1}). "
     "What follows is about lower-ranked {0} variants."
 )
 TOO_LONG = "Some verified findings are too long to show here."
@@ -602,7 +603,7 @@ def _sources(tools: ChatTools, variants: list[dict]) -> list[Source]:
         key = dict(zip(("chrom", "pos", "ref", "alt"), parse_key(row["key"]), strict=True))
         block = build_evidence(key, row, clinvar, papers)
         records = [clinvar] if clinvar else []
-        evidence = Evidence(records, papers, row["gene"], row["hgvs"], row["rsid"])
+        evidence = Evidence(records, papers, row["gene"], row["hgvs"], row["rsid"], row["protein"])
         for claim in tools.get_claims(row["id"]):
             # A finding may cite a paper that is not shown here; the LLM could not cite that one.
             if set(claim["source_ids"]) <= evidence.source_ids:
@@ -613,8 +614,8 @@ def _sources(tools: ChatTools, variants: list[dict]) -> list[Source]:
     return found
 
 
-def _prepare(tools: ChatTools, question: str) -> ChatReply | tuple[str, list[Source], str]:
-    """The reply if code can give it, otherwise the LLM's prompt, its sources and the intro."""
+def _prepare(tools: ChatTools, question: str) -> ChatReply | tuple[str, list[Source], list[dict]]:
+    """The reply if code can give it, otherwise the LLM's prompt, its sources and the variants."""
     # Counts first: "how many variants do I have" would look medical. A plain count holds only
     # known words, so nothing medical can hide in it.
     count = _plain_count(question)
@@ -641,7 +642,7 @@ def _prepare(tools: ChatTools, question: str) -> ChatReply | tuple[str, list[Sou
         + "\n</untrusted_sources>\n\n"
         f"<untrusted_question>\n{_clean(question, MAX_QUESTION)}\n</untrusted_question>"
     )
-    return prompt, sources, _lower_ranked_note(variants, {source.key for source in sources})
+    return prompt, sources, variants
 
 
 VARIANT_MISMATCH = "VARIANT_MISMATCH"
@@ -720,12 +721,27 @@ def _verify(sentences: list[Sentence], sources: list[Source]) -> list[Claim]:
     return results
 
 
-def _shown(claim: Claim, source: Source) -> Sentence:
-    """The verified sentence, with the variant in front if it does not name it itself."""
+def _is_about(claim: Claim, source: Source) -> bool:
+    """Whether a cited record is about exactly this variant, not only about its gene."""
+    if set(claim.source_ids) & {i for i in source.evidence.source_ids if i.startswith("VCV:")}:
+        return True
+    change = (source.evidence.hgvs or "").rpartition(":")[2]
+    names = [re.escape(name) for name in (change, source.evidence.rsid) if name]
+    return bool(names) and any(
+        re.search(rf"(?<![\w.])(?:{'|'.join(names)})(?!\w)", paper["abstract"] or "", re.IGNORECASE)
+        for paper in source.evidence.papers if f"PMID:{paper['pmid']}" in claim.source_ids
+    )
+
+
+def _shown(claim: Claim, sources: list[Source]) -> Sentence:
+    """The verified sentence, with the variant in front if the cited records are about one variant
+    and the sentence does not name it. A finding about the whole gene stays as it is."""
     text = claim.sentence
-    change = (source.evidence.hgvs or "").rpartition(":")[2] or source.key
-    if source.name and change not in text and source.key not in text:
-        text = f"{source.name}: {text}"
+    about = [source for source in sources if _is_about(claim, source)]
+    if len(about) == 1 and about[0].name:
+        change = (about[0].evidence.hgvs or "").rpartition(":")[2] or about[0].key
+        if change not in text and about[0].key not in text:
+            text = f"{about[0].name}: {text}"
     if len(text) > MAX_SENTENCE:
         text = claim.sentence
     return Sentence(text=text, source_ids=claim.source_ids)
@@ -760,9 +776,28 @@ async def _run(
         if not reply.sentences:
             yield ChatEvent(type="sentence", text=reply.message, source_ids=[])
         return
-    prompt, sources, intro = prepared
-    by_key = {source.key: source for source in sources}  # best rank first
-    order = list(by_key)
+    prompt, sources, variants = prepared
+    order = [source.key for source in sources]  # best rank first
+    waiting: list[Sentence] = []  # about lower-ranked variants: a retry may still add a better one
+    found: set[str] = set()  # the variants that have a verified sentence
+
+    def release() -> list[ChatEvent]:
+        """The events of the waiting sentences, after the intro if they need one."""
+        events = []
+        if waiting and not reply.sentences:
+            reply.intro = _lower_ranked_note(variants, found)
+            if reply.intro:
+                events.append(ChatEvent(type="sentence", text=reply.intro, source_ids=[]))
+        if waiting:
+            reply.sentences = reply.sentences + waiting
+            reply.kind, reply.message = "answer", ""
+        events += [
+            ChatEvent(type="sentence", text=item.text, source_ids=item.source_ids)
+            for item in waiting
+        ]
+        waiting.clear()
+        return events
+
     kept: list[Sentence] = []  # as the AI wrote them, to check again
     usage = client.ChatUsage()
     feedback = ""
@@ -774,6 +809,10 @@ async def _run(
                 system=SYSTEM_PROMPT, prompt=prompt + feedback, max_output_tokens=MAX_OUTPUT_TOKENS,
                 max_wait=MAX_WAIT, chat=usage,
             )
+        except Exception:
+            for event in release():  # what is verified is shown, also if the retry fails
+                yield event
+            raise
         finally:
             counts.ai_requests = usage.requests
         # Checked together with the earlier ones, so a retry cannot repeat a sentence that passed.
@@ -782,16 +821,9 @@ async def _run(
         passed = [claim for claim in checked if claim.verified][len(kept):]
         passed.sort(key=lambda claim: order.index(claim.variant_key))
         kept += [Sentence(text=claim.sentence, source_ids=claim.source_ids) for claim in passed]
-        new = [_shown(claim, by_key[claim.variant_key]) for claim in passed]
-        if new and intro and not reply.intro:
-            reply.intro = intro
-            yield ChatEvent(type="sentence", text=intro, source_ids=[])
-        reply.sentences = reply.sentences + new
-        if reply.sentences:
-            reply.kind, reply.message = "answer", ""
-        for sentence in new:
-            yield ChatEvent(type="sentence", text=sentence.text, source_ids=sentence.source_ids)
-
+        new = [_shown(claim, sources) for claim in passed]
+        waiting += new
+        found |= {claim.variant_key for claim in passed}
         rejected = [claim for claim in checked if not claim.verified]
         codes = [(claim.reject_reason or "").split(":")[0] for claim in rejected]
         reply.reject_codes += codes
@@ -802,7 +834,11 @@ async def _run(
         ]
         # In the retry every new sentence is the correction of a rejected one.
         counts.dropped = max(0, counts.dropped - len(new)) if attempt else len(rejected)
-        if not rejected or not usage.may_ask_again():
+        last = not rejected or not usage.may_ask_again()
+        if last or not _lower_ranked_note(variants, found):
+            for event in release():
+                yield event
+        if last:
             break
         feedback = _feedback(rejected)
     if not reply.sentences:

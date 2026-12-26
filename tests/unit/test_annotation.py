@@ -24,6 +24,7 @@ def test_myvariant_grch38_batch():
     assert hits[ids[0]]["clinvar"]["variant_id"] == 15333
     assert _myvariant(hits[ids[0]]) == {
         "gene": "HBB", "consequence": "missense_variant", "hgvs": "c.20A>T",
+        "hgvs_p": "p.Glu7Val",
         "gnomad_af": 0.0126564, "sift": 0.025, "polyphen": 0.001, "cadd": 14.4,
     }
 
@@ -65,6 +66,23 @@ def test_vep_grch38_batch():
     assert parsed["consequence"] == "missense_variant"
     assert parsed["hgvs"].endswith(":c.20A>T")
     assert parsed["cadd"] == 14.4
+
+
+def test_the_protein_change_is_kept_from_the_source_that_gave_the_gene(monkeypatch):
+    rows = [
+        {"id": n, "chrom": "1", "pos": n, "ref": "A", "alt": "G", "variation_id": None,
+         "clnsig": None, "review_status": None, "clinvar_gene": None, "rsid": None} for n in (1, 2, 3)
+    ]
+    effect = {**_effect("G1", "missense_variant", "NM_1.1", "MODERATE"), "hgvs_p": "p.Arg175Cys"}
+    transcript = {"gene_symbol": "G2", "consequence_terms": ["missense_variant"],
+                  "hgvsp": "ENSP1.1:p.Arg9Cys"}
+    hits = {
+        myvariant: {"chr1:g.1A>G": {"snpeff": {"ann": effect}}},
+        vep: {"1 2 . A G . . .": {"transcript_consequences": [transcript]}},
+    }
+    monkeypatch.setattr(annotation, "cached_call", lambda _store, provider, *_: hits[provider])
+    results = annotation._annotate_batch(None, rows, "GRCh38", [], [], MagicMock())
+    assert [r["raw"].obj.get("hgvs_p") for r in results] == ["p.Arg175Cys", "ENSP1.1:p.Arg9Cys", None]
 
 
 @pytest.mark.parametrize("in_vcf, in_myvariant, in_vep, expected", [

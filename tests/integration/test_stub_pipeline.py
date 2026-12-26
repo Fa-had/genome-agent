@@ -117,7 +117,7 @@ def test_provider_retry_after_does_not_cache_failure(db):
     store = JobStore(URL)
     with pytest.raises(HTTPError):
         cached_call(store, provider, ["A"], "GRCh38")
-    assert db.execute("SELECT count(*) FROM api_cache WHERE key LIKE 'annotation:v1:%'").fetchone() == (0,)
+    assert db.execute("SELECT count(*) FROM api_cache WHERE key LIKE 'annotation:v2:%'").fetchone() == (0,)
     provider.annotate = lambda *_args: {"A": {}}
     with pytest.raises(OSError, match="rate limit"):
         cached_call(store, provider, ["B"], "GRCh38")

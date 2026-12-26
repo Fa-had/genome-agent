@@ -531,11 +531,13 @@ def test_exon_and_position_are_not_clinvar_numbers():
 
 
 # B-04: job 5574f158 showed the rs688 paper as a verified claim about another LDLR variant.
-def _ldlr(name, hgvs="c.2548-399C>T", rsid="rs999999901"):
+def _ldlr(name, hgvs="c.2548-399C>T", rsid="rs999999901", protein=None):
     sentence = f"The LDLR {name} is an independent risk factor for ischemic stroke."
     claim = Claim(sentence=sentence, source_ids=["PMID:99999903"], variant_key="19:11130882:C:T")
     papers = [{"pmid": "99999903", "abstract": sentence}]  # so only the name decides
-    (result,) = verify([claim], ["PMID:99999903"], [], papers, gene="LDLR", hgvs=hgvs, rsid=rsid)
+    (result,) = verify(
+        [claim], ["PMID:99999903"], [], papers, gene="LDLR", hgvs=hgvs, rsid=rsid, protein=protein
+    )
     return (result.reject_reason or "").split(":")[0]
 
 
@@ -568,6 +570,28 @@ def test_rsid_is_rejected_when_the_variant_has_none():
 ])
 def test_protein_change_must_fit_the_coding_change(hgvs, name, code):
     assert _ldlr(name, hgvs=hgvs) == code
+
+
+@pytest.mark.parametrize("hgvs, protein, name, code", [
+    # The exact change if it is known, also written without "p.".
+    ("c.523C>T", "p.Arg175Cys", "p.(Arg175Cys)", ""), ("c.523C>T", "p.Arg175Cys", "R175C", ""),
+    ("c.523C>T", "ENSP1.1:p.Arg175Cys", "Arg175Cys", ""), ("c.523C>T", "p.Arg175Cys", "p.Arg175", ""),
+    ("c.523C>T", "p.Arg175Cys", "p.Arg175His", "OTHER_VARIANT"),
+    ("c.523C>T", "p.Arg175Cys", "R175H", "OTHER_VARIANT"),
+    ("c.523C>T", "p.Arg175Cys", "Arg175His", "OTHER_VARIANT"),
+    ("c.523C>T", "p.Arg175Ter", "R175X", ""), ("c.525C>T", "p.Arg175Arg", "p.Arg175=", ""),
+    ("c.68_69del", "p.Glu23ValfsTer17", "p.Glu23fs", ""),
+    ("c.1521_1523del", "p.Phe508del", "delF508", ""), ("c.1521_1523del", "p.Phe508del", "\u0394F508", ""),
+    ("c.1521_1523del", "p.Phe508del", "F508C", "OTHER_VARIANT"),
+    # Not known (an old job): only the codon can be checked. An intron has no protein change.
+    ("c.743G>A", None, "R175H", "OTHER_VARIANT"), ("c.743G>A", None, "R248Q", ""),
+    ("c.2548-399C>T", None, "F508del", "OTHER_VARIANT"),
+    # A coding change in the old style, and words that only look like a protein change.
+    ("c.677C>T", "p.Ala222Val", "C677T", ""), ("c.676G>T", "p.Ala226Ser", "C677T", "OTHER_VARIANT"),
+    ("c.523C>T", "p.Arg175Cys", "change in T47D cells", ""), ("c.523C>T", "p.Arg175Cys", "E2F and G6P", ""),
+])
+def test_protein_change_is_compared_in_every_spelling(hgvs, protein, name, code):
+    assert _ldlr(f"{name} change", hgvs=hgvs, protein=protein) == code
 
 
 def test_past_finding_is_not_a_medical_order():

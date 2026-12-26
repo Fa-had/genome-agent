@@ -90,6 +90,7 @@ def _myvariant(hit):
         "gene": _field(effect, "genename") or _field(hit, "dbnsfp", "genename"),
         "consequence": _field(effect, "effect"),
         "hgvs": _field(effect, "hgvs_c") or _field(effect, "hgvs_p"),
+        "hgvs_p": _field(effect, "hgvs_p"),
         "gnomad_af": af if af is not None else _number(_field(hit, "gnomad_exome", "af", "af")),
         "sift": _number(_field(hit, "dbnsfp", "sift", "score")),
         "polyphen": _number(_field(hit, "dbnsfp", "polyphen2", "hdiv", "score")),
@@ -106,6 +107,7 @@ def _vep(hit, alt):
         "consequence": _field(transcript, "consequence_terms")
         or hit.get("most_severe_consequence"),
         "hgvs": _field(transcript, "hgvsc") or _field(transcript, "hgvsp"),
+        "hgvs_p": _field(transcript, "hgvsp"),
         "gnomad_af": af
         if af is not None
         else _number(_field(colocated, "frequencies", alt, "gnomade")),
@@ -189,6 +191,7 @@ def _annotate_batch(store, rows, build, timeouts, skipped, progress):
                 for field in ("gene", "consequence", "hgvs"):
                     if vep_values[field] is not None:
                         values[field] = vep_values[field]
+                values["hgvs_p"] = vep_values["hgvs_p"]
                 source = "vep"
             for field in ("gnomad_af", "sift", "polyphen", "cadd"):
                 if values[field] is None and vep_values[field] is not None:
@@ -201,6 +204,8 @@ def _annotate_batch(store, rows, build, timeouts, skipped, progress):
             provenance["clinvar_source"] = "local"
         if rsid := _rsid(row, hit, vep_hit or {}):
             provenance["rsid"] = rsid
+        if protein := values.pop("hgvs_p"):
+            provenance["hgvs_p"] = protein
         yield {
             "id": ident,
             **values,
