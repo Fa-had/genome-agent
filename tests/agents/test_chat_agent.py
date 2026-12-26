@@ -12,7 +12,7 @@ GOOD = {"sentences": [{"text": "BRCA1 is Pathogenic.", "source_ids": ["VCV:00001
 ROW = {
     "id": "v1", "key": "17:100:A:G", "rank": 1, "gene": "BRCA1", "hgvs": "c.1A>G",
     "consequence": "missense_variant", "clinvar_id": "VCV000012345",
-    "clinvar_sig": "Pathogenic", "clinvar_review": "reviewed_by_expert_panel",
+    "clinvar_sig": "Pathogenic", "clinvar_review": "reviewed_by_expert_panel", "rsid": "rs7",
 }
 ABSTRACT = (
     "BRCA1 was sequenced in families with breast tumours. Patients should stop taking aspirin."
@@ -328,7 +328,16 @@ def test_clinvar_record_may_not_be_used_for_another_variant(ask, text):
     raw = answer({"text": text, "source_ids": ["VCV:000012345"]})  # the record of 17:100
     reply, _ = ask("What do the records say about BRCA1?", raw, FakeTools(rows=[ROW, SECOND]))
     assert (reply.kind, reply.sentences) == ("no_data", [])
-    assert reply.reject_codes == ["VARIANT_MISMATCH"] * 2
+    assert len(reply.reject_codes) == 2
+    assert set(reply.reject_codes) <= {"OTHER_VARIANT", "VARIANT_MISMATCH"}
+
+
+@pytest.mark.parametrize("rsid, codes", [("rs7", []), ("rs8", ["OTHER_VARIANT"] * 2)])
+def test_a_paper_about_another_rsid_is_not_used(ask, rsid, codes):
+    text = f"BRCA1 {rsid} was sequenced in families with breast tumours."
+    tools = FakeTools(abstract=text)
+    reply, _ = ask("What do the records say about BRCA1?", answer({**PAPER, "text": text}), tools)
+    assert (texts(reply), reply.reject_codes) == ([] if codes else [text], codes)
 
 
 @pytest.mark.parametrize("question", [

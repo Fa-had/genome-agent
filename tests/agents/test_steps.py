@@ -115,7 +115,7 @@ def test_report_contains_no_source_id_outside_evidence_set(
     rows = [{"id": uuid4(), **claim} for claim in claims]
     abstract = "GENE1 had a single nucleotide substitution."
     source = {
-        "row": {"gene": "GENE1", "hgvs": None},
+        "row": {"gene": "GENE1", "hgvs": None, "rsid": None},
         "clinvar": None,
         "papers": [{"pmid": "1001", "title": "T", "abstract": abstract}],
     }

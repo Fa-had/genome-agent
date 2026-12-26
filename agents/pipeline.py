@@ -193,7 +193,7 @@ def _load_sources(store: JobStore, job_id: uuid.UUID, keys: list[str]) -> dict[s
     with store.connect() as conn:
         rows = conn.execute(
             "SELECT v.id, v.chrom, v.pos, v.ref, v.alt, a.gene, a.hgvs, a.consequence, "
-            "a.clinvar_id, a.clinvar_sig, a.clinvar_review "
+            "a.clinvar_id, a.clinvar_sig, a.clinvar_review, a.raw->>'rsid' AS rsid "
             "FROM variants v LEFT JOIN annotations a ON a.variant_id = v.id "
             "WHERE v.job_id = %s AND concat_ws(':', v.chrom, v.pos, v.ref, v.alt) = ANY(%s)",
             (job_id, keys),
@@ -233,6 +233,7 @@ def _evidence(source: dict | None) -> Evidence:
         papers=source["papers"][:MAX_PAPERS],
         gene=source["row"]["gene"],
         hgvs=source["row"]["hgvs"],
+        rsid=source["row"]["rsid"],
     )
 
 
