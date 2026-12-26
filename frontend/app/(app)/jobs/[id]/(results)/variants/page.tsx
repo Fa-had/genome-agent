@@ -112,7 +112,7 @@ function Drawer({ variantId, row }: { variantId: string; row?: Variant }) {
         </div>
         <VariantClinvar v={v} />
       </div>
-      <div className="grid grid-cols-4 gap-2 px-5 pb-5">
+      <div className="grid grid-cols-2 gap-2 px-5 pb-5">
         {[
           ["Effect", v.consequence ? annotationLabel(v.consequence) : "—"],
           ["gnomAD AF", String(v.gnomad_af ?? "—")],
@@ -121,7 +121,7 @@ function Drawer({ variantId, row }: { variantId: string; row?: Variant }) {
         ].map(([k, val]) => (
           <div key={k} className="rounded-lg bg-slate-50 p-2.5">
             <p className="m-0 text-[10px] font-medium text-slate-600">{k}</p>
-            <p className="m-0 mt-1 text-xs font-bold leading-tight">{val}</p>
+            <p className="m-0 mt-1 wrap-anywhere text-xs font-bold leading-tight">{val}</p>
           </div>
         ))}
       </div>
