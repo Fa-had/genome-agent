@@ -17,6 +17,7 @@ import { describeError } from "@/lib/api/errors";
 import { checkQuestion, runQuestion } from "@/lib/chat-ask";
 import { citedSources, toExchanges, type Exchange } from "@/lib/chat-history";
 import type { LiveAnswer } from "@/lib/chat-stream";
+import { sourceKind } from "@/lib/sources";
 import { suggestQuestions } from "@/lib/chat-suggestions";
 import { useQuery } from "@/lib/use-query";
 import { claimText } from "@/lib/variant-display";
@@ -194,6 +195,7 @@ export default function ChatPage() {
               >
                 <Input
                   id="question"
+                  placeholder="e.g. How many variants are shortlisted?"
                   value={text}
                   onChange={(e) => {
                     setText(e.target.value);
@@ -249,8 +251,9 @@ export default function ChatPage() {
               </CardTitle>
               <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-xs">
                 {cited.map((s) => (
-                  <li key={s}>
+                  <li key={s} className="flex items-center justify-between gap-3">
                     <SourceChip id={s} />
+                    <span className="text-slate-600">{sourceKind(s)}</span>
                   </li>
                 ))}
               </ul>
