@@ -2,6 +2,11 @@ export function formatNumber(n: number | null | undefined): string {
   return n == null ? "—" : n.toLocaleString("en-US");
 }
 
+/** "1 variant", "1,234 variants" */
+export function countVariants(n: number): string {
+  return `${formatNumber(n)} variant${n === 1 ? "" : "s"}`;
+}
+
 export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;

@@ -315,8 +315,8 @@ export default function NewAnalysisPage() {
                 model providers.
               </p>
               <p className="m-0">
-                Uploads are stored on the server. Automatic deletion after
-                seven days is planned.
+                After 7 days, only the uploaded VCF file is deleted. The job,
+                its results, report and chat stay.
               </p>
             </div>
           </Card>

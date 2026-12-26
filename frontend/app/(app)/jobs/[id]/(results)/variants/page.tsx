@@ -16,6 +16,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { api, unwrap } from "@/lib/api/client";
 import { describeError } from "@/lib/api/errors";
 import type { components, paths } from "@/lib/api/types";
+import { countVariants } from "@/lib/format";
 import { useQuery } from "@/lib/use-query";
 import { annotationLabel, claimText, CLINVAR_FILTERS, clinvarLabel, consequenceTerms, explainNote, flagLabels, scoreLabel } from "@/lib/variant-display";
 import { cn } from "@/lib/utils";
@@ -171,21 +172,15 @@ function Drawer({ variantId, row }: { variantId: string; row?: Variant }) {
         <div className="border-t border-slate-200 p-5">{status}</div>
       )}
 
-      <div className="border-t border-slate-200 p-5">
-        <div className="mb-3 rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center">
-          <p className="m-0 text-xs font-semibold">IGV.js viewer</p>
-          <p className="m-0 mt-1 font-mono text-[11px] text-slate-600">
-            {position(v)}
-          </p>
-        </div>
-        {job.state === "done" && <LinkButton
+      {job.state === "done" && <div className="border-t border-slate-200 p-5">
+        <LinkButton
           href={`/jobs/${job.id}/chat`}
           variant="outline-teal"
           className="w-full"
         >
           Ask about this variant →
-        </LinkButton>}
-      </div>
+        </LinkButton>
+      </div>}
     </aside>
   );
 }
@@ -338,7 +333,7 @@ export default function VariantsPage() {
                 </Select>
               </Field>
               <span className="ml-auto text-[13px] text-slate-600" role="status">
-                {total !== undefined && `${total} variants`}
+                {total !== undefined && countVariants(total)}
               </span>
             </div>
             {explainNote(stats) && <p className="m-0 px-5 pb-4 text-[13px] text-slate-600">{explainNote(stats)}</p>}
