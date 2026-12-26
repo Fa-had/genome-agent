@@ -409,8 +409,8 @@ def _report_data(store: JobStore, job_id: uuid.UUID) -> tuple[dict | None, list[
             (job_id,),
         ).fetchone()
         shortlist = conn.execute(
-            "SELECT v.chrom, v.pos, v.ref, v.alt, v.priority_score, v.score_breakdown, a.gene, "
-            "a.clinvar_id, a.clinvar_sig, a.clinvar_review, "
+            "SELECT v.chrom, v.pos, v.ref, v.alt, v.priority_score, v.score_breakdown, "
+            "v.flags, a.gene, a.clinvar_id, a.clinvar_sig, a.clinvar_review, "
             # Same paper order as the explain prompt: best paper first.
             "(SELECT array_agg(p.pmid ORDER BY vp.score DESC, p.pmid) FROM variant_papers vp "
             " JOIN papers p ON p.id = vp.paper_id WHERE vp.variant_id = v.id) AS pmids "

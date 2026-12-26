@@ -76,7 +76,12 @@ def _evidence_table(shortlist: list[dict], claims: list[Claim]) -> list[str]:
     ]
     for rank, v in enumerate(shortlist, 1):
         parts = v.get("score_breakdown") or {}
-        breakdown = ", ".join(f"{k} {parts[k]:g}" for k in _BREAKDOWN if parts.get(k) is not None)
+        # "Not in gnomAD" counts as rare (SRS 4.4), so say where those points come from.
+        absent = "missing_gnomad" in (v.get("flags") or [])
+        breakdown = ", ".join(
+            f"{k}{' (not in gnomAD)' if absent and k == 'rarity' else ''} {parts[k]:g}"
+            for k in _BREAKDOWN if parts.get(k) is not None
+        )
         score = v.get("priority_score")
         key = f"{v['chrom']}:{v['pos']}:{v['ref']}:{v['alt']}"  # same form as Claim.variant_key
         cells = [
