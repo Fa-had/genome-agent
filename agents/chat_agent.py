@@ -88,7 +88,7 @@ class ChatTools:
         rows = self._conn.execute(
             "SELECT v.id, concat_ws(':', v.chrom, v.pos, v.ref, v.alt) AS key, v.rank, "
             "v.priority_score, a.gene, a.hgvs, a.consequence, a.gnomad_af, a.clinvar_id, "
-            "a.clinvar_sig, a.clinvar_review "
+            "a.clinvar_sig, a.clinvar_review, a.raw->>'rsid' AS rsid "
             f"{_JOB_VARIANTS} LEFT JOIN annotations a ON a.variant_id = v.id "
             f"{_OWNED} AND v.passed_qc{where} "
             "ORDER BY v.rank NULLS LAST, v.chrom, v.pos, v.ref, v.alt LIMIT %s",
@@ -575,7 +575,8 @@ def _sources(tools: ChatTools, variants: list[dict]) -> list[Source]:
             continue
         key = dict(zip(("chrom", "pos", "ref", "alt"), parse_key(row["key"]), strict=True))
         block = build_evidence(key, row, clinvar, papers)
-        evidence = Evidence([clinvar] if clinvar else [], papers, row["gene"], row["hgvs"])
+        records = [clinvar] if clinvar else []
+        evidence = Evidence(records, papers, row["gene"], row["hgvs"], row["rsid"])
         for claim in tools.get_claims(row["id"]):
             # A finding may cite a paper that is not shown here; the LLM could not cite that one.
             if set(claim["source_ids"]) <= evidence.source_ids:
@@ -669,9 +670,12 @@ def _wrong_variant(claim: Claim, source: Source, sources: list[Source]) -> str |
 
 def _verify(sentences: list[Sentence], sources: list[Source]) -> list[Claim]:
     """Check every sentence against each variant's records; it must fully pass for one of them."""
-    claims = [Claim(sentence=item.text, source_ids=item.source_ids) for item in sentences]
     results: list[Claim] = []
     for source in sources:
+        claims = [
+            Claim(sentence=item.text, source_ids=item.source_ids, variant_key=source.key)
+            for item in sentences
+        ]
         checked = []
         for claim in verify_evidence(claims, source.evidence):
             if claim.verified and (reason := _wrong_variant(claim, source, sources)):
