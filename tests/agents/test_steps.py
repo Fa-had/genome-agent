@@ -167,12 +167,14 @@ def papers_job(monkeypatch):
             "INSERT INTO jobs (user_id, filename, file_path) VALUES (%s, 'f', 'f') RETURNING id",
             (user,),
         ).fetchone()["id"]
-        for key, gene, hgvs in ((BRCA1, "BRCA1", "c.1A>G"), (TP53, "TP53", None)):
+        for key, gene, hgvs, raw in (
+            (BRCA1, "BRCA1", "c.1A>G", '{"rsid": "rs7"}'), (TP53, "TP53", None, "{}"),
+        ):
             conn.execute(
                 "WITH v AS (INSERT INTO variants (job_id, chrom, pos, ref, alt) "
                 "VALUES (%s, %s, %s, %s, %s) RETURNING id) "
-                "INSERT INTO annotations (variant_id, gene, hgvs) SELECT id, %s, %s FROM v",
-                (job, *key.split(":"), gene, hgvs),
+                "INSERT INTO annotations (variant_id, gene, hgvs, raw) SELECT id, %s, %s, %s::jsonb FROM v",
+                (job, *key.split(":"), gene, hgvs, raw),
             )
     state = PipelineState(job_id=str(job), file_path="f", shortlist=[BRCA1, TP53])
     yield state, pipeline.StepContext({"id": job}, store)
@@ -222,7 +224,7 @@ def test_papers_step_twice_gives_the_same_rows(papers_job, monkeypatch):
         assert run_step("papers", state, context) == "Found 2 papers for 2 of 2 variants"
         assert saved_papers(context) == expected
         assert state.n_papers == 2
-    assert calls == [("BRCA1", None, "c.1A>G"), ("TP53", None, None)] * 2
+    assert calls == [("BRCA1", "rs7", "c.1A>G"), ("TP53", None, None)] * 2
 
 
 def test_papers_step_keeps_the_newest_non_empty_abstract(papers_job, monkeypatch):

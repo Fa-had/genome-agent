@@ -39,6 +39,27 @@ def test_vep_grch38_batch():
     assert parsed["cadd"] == 14.4
 
 
+@pytest.mark.parametrize("in_vcf, in_myvariant, in_vep, expected", [
+    ("rs1", "rs2", ["rs3"], "rs1"),
+    (None, "rs2", ["rs3"], "rs2"),
+    (None, None, ["COSV9", "rs3"], "rs3"),
+    (None, None, ["COSV9"], None),
+    (None, None, [], None),
+])
+def test_rsid_comes_from_the_vcf_then_myvariant_then_vep(
+    monkeypatch, in_vcf, in_myvariant, in_vep, expected
+):
+    row = {"id": 1, "chrom": "1", "pos": 100, "ref": "A", "alt": "G", "variation_id": None,
+           "clnsig": None, "review_status": None, "clinvar_gene": None, "rsid": in_vcf}
+    hits = {
+        myvariant: {"chr1:g.100A>G": {"dbsnp": {"rsid": in_myvariant}} if in_myvariant else {}},
+        vep: {"1 100 . A G . . .": {"colocated_variants": [{"id": name} for name in in_vep]}},
+    }
+    monkeypatch.setattr(annotation, "cached_call", lambda _store, provider, *_: hits[provider])
+    [result] = annotation._annotate_batch(None, [row], "GRCh38", [], [])
+    assert result["raw"].obj == ({"rsid": expected} if expected else {})
+
+
 @pytest.mark.parametrize("error, vep_calls", [
     (TimeoutError(), 3), (URLError(TimeoutError()), 3),
     (OSError("refused"), 5),  # fails at once, so it costs no time
@@ -48,7 +69,7 @@ def test_vep_is_skipped_for_the_rest_of_the_job_after_three_timeouts(
 ):
     rows = [
         {"id": n, "chrom": "1", "pos": n, "ref": "A", "alt": "G", "variation_id": None,
-         "clnsig": None, "review_status": None, "clinvar_gene": None}
+         "clnsig": None, "review_status": None, "clinvar_gene": None, "rsid": None}
         for n in range(1, 401)  # five VEP batches of 80
     ]
     store = MagicMock()

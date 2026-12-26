@@ -2,6 +2,7 @@
 
 import logging
 import math
+import re
 from itertools import batched
 from urllib.error import URLError
 from uuid import UUID
@@ -17,8 +18,8 @@ MAX_VEP_TIMEOUTS = 3  # per job; each one costs 30 s, see tools/_annotation_http
 
 SELECT_VARIANTS = """
 SELECT v.id, v.chrom, v.pos, v.ref, v.alt, c.variation_id, c.clnsig, c.review_status,
-       c.gene AS clinvar_gene
-FROM variants v LEFT JOIN clinvar_local c
+       c.gene AS clinvar_gene, a.raw->>'rsid' AS rsid  -- saved by read_vcf
+FROM variants v LEFT JOIN annotations a ON a.variant_id = v.id LEFT JOIN clinvar_local c
     ON (c.build, c.chrom, c.pos, c.ref, c.alt) = (%s, v.chrom, v.pos, v.ref, v.alt)
 WHERE v.job_id = %s AND v.passed_qc
 ORDER BY v.chrom, v.pos, v.ref, v.alt
@@ -51,6 +52,13 @@ def _number(value):
     if isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value):
         return value
     return None
+
+
+def _rsid(row, my_hit, vep_hit):
+    """The first rsID of: the VCF, MyVariant, VEP (which also lists other IDs, e.g. COSMIC)."""
+    colocated = [_field(item, "id") for item in vep_hit.get("colocated_variants", [])]
+    names = (row["rsid"], _field(my_hit, "dbsnp", "rsid"), *colocated)
+    return next((name for name in names if re.fullmatch(r"rs[0-9]+", str(name))), None)
 
 
 def _myvariant(hit):
@@ -151,6 +159,8 @@ def _annotate_batch(store, rows, build, timeouts, skipped):
             values["gene"] = row["clinvar_gene"]
         if row["variation_id"]:
             provenance["clinvar_source"] = "local"
+        if rsid := _rsid(row, hit, vep_hit or {}):
+            provenance["rsid"] = rsid
         yield {
             "id": ident,
             **values,

@@ -131,7 +131,8 @@ async def rank(state: PipelineState, ctx: StepContext) -> str:  # T-16
 def _shortlist_genes(store: JobStore, job_id: uuid.UUID, keys: list[str]) -> dict[str, dict]:
     with store.connect() as conn:
         rows = conn.execute(
-            "SELECT v.id, concat_ws(':', v.chrom, v.pos, v.ref, v.alt) AS key, a.gene, a.hgvs "
+            "SELECT v.id, concat_ws(':', v.chrom, v.pos, v.ref, v.alt) AS key, a.gene, a.hgvs, "
+            "a.raw->>'rsid' AS rsid "
             "FROM variants v LEFT JOIN annotations a ON a.variant_id = v.id "
             "WHERE v.job_id = %s AND concat_ws(':', v.chrom, v.pos, v.ref, v.alt) = ANY(%s)",
             (job_id, keys),
@@ -172,8 +173,9 @@ async def papers(state: PipelineState, ctx: StepContext) -> str:
         if (variant := variants.get(key)) is None:
             continue
         try:
-            # No rsID: the annotations table does not store one yet.
-            results = await asyncio.to_thread(find_papers, variant["gene"], None, variant["hgvs"])
+            results = await asyncio.to_thread(
+                find_papers, variant["gene"], variant["rsid"], variant["hgvs"]
+            )
         except (HTTPException, OSError, ValueError) as exc:  # no source answered
             ctx.event("papers", f"Paper search failed for {key} ({type(exc).__name__})", "warning")
             continue

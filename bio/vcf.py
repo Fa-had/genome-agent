@@ -59,6 +59,7 @@ class Variant:
     dp: int | None  # first sample FORMAT/DP, else INFO/DP
     gt: str | None  # first sample genotype as written
     carries_alt: bool | None  # does the first sample's GT contain this allele? None if no GT
+    rsid: str | None = None  # from the ID column
 
 
 @dataclass
@@ -254,6 +255,8 @@ def parse_vcf(
         if dp is None and (m := _INFO_DP.search(info)):
             dp = int(m.group(1))
 
+        # With several rsIDs the file does not say which one belongs to which allele.
+        rsids = [name for name in f[2].split(";") if re.fullmatch(r"rs[0-9]+", name)]
         for idx, alt in enumerate(alts, start=1):
             alt = alt.upper()
             reason = _skip_reason(ref, alt)
@@ -280,6 +283,7 @@ def parse_vcf(
                     dp=dp,
                     gt=gt,
                     carries_alt=carries,
+                    rsid=rsids[0] if len(rsids) == 1 else None,
                 )
             )
 
