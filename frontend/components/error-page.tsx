@@ -5,7 +5,7 @@ const COPY = {
   404: {
     code: "404 · NOT_FOUND",
     title: "We could not find that page",
-    text: "The page may have moved, or the analysis may have been deleted. Uploaded files are removed after 7 days.",
+    text: "The page may have moved, or the analysis may have been deleted.",
   },
   // Seen only for a moment: the session provider opens the login page.
   401: {

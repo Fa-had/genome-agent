@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { AuthSplit } from "@/components/shell/auth-split";
 import { useSession } from "@/components/shell/session";
@@ -13,7 +13,7 @@ import { describeError } from "@/lib/api/errors";
 
 export default function RegisterPage() {
   const router = useRouter();
-  const { reload } = useSession();
+  const { user, reload } = useSession();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [agreed, setAgreed] = useState(false);
@@ -21,6 +21,10 @@ export default function RegisterPage() {
   const [busy, setBusy] = useState(false);
   const tooShort =
     password.length > 0 && new TextEncoder().encode(password).length < 8;
+
+  useEffect(() => {
+    if (user) router.replace("/");
+  }, [user, router]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();

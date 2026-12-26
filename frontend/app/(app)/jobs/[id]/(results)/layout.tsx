@@ -13,7 +13,7 @@ import { Breadcrumb } from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { api, unwrap } from "@/lib/api/client";
-import { formatDuration, formatNumber } from "@/lib/format";
+import { countVariants, formatDuration } from "@/lib/format";
 import { ANNOTATION_STEPS_DONE } from "@/lib/pipeline";
 import { useQuery } from "@/lib/use-query";
 import { cn } from "@/lib/utils";
@@ -100,7 +100,7 @@ export default function ResultsLayout({
     job.genome_build,
     job.filename,
     job.n_passed_qc != null
-      ? `${formatNumber(job.n_passed_qc)} variants passed QC`
+      ? `${countVariants(job.n_passed_qc)} passed QC`
       : null,
     job.state === "running" ? "Analysis in progress" : took ? `Done in ${took}` : null,
   ]
