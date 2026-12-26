@@ -17,7 +17,7 @@ import { api, unwrap } from "@/lib/api/client";
 import { describeError } from "@/lib/api/errors";
 import type { components, paths } from "@/lib/api/types";
 import { useQuery } from "@/lib/use-query";
-import { annotationLabel, CLINVAR_FILTERS, clinvarLabel, consequenceTerms, explainNote, flagLabels, scoreLabel } from "@/lib/variant-display";
+import { annotationLabel, claimText, CLINVAR_FILTERS, clinvarLabel, consequenceTerms, explainNote, flagLabels, scoreLabel } from "@/lib/variant-display";
 import { cn } from "@/lib/utils";
 import { visibleVariant } from "@/lib/variant-selection";
 
@@ -44,7 +44,7 @@ function ClaimList({ claims }: { claims: VariantDetail["claims"] }) {
     <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
       {claims.map((claim) => (
         <li key={claim.id} className="text-sm leading-relaxed">
-          {claim.sentence}{" "}
+          {claimText(claim.sentence)}{" "}
           <span className="inline-flex flex-wrap gap-1 align-middle">
             {claim.source_ids.map((source) => <SourceChip key={source} id={source} />)}
           </span>

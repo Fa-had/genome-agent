@@ -19,6 +19,7 @@ import { citedSources, toExchanges, type Exchange } from "@/lib/chat-history";
 import type { LiveAnswer } from "@/lib/chat-stream";
 import { suggestQuestions } from "@/lib/chat-suggestions";
 import { useQuery } from "@/lib/use-query";
+import { claimText } from "@/lib/variant-display";
 
 const STATUS = {
   searching: "Searching this job's data…",
@@ -131,7 +132,7 @@ export default function ChatPage() {
                   <div className="min-w-0 max-w-[85%] text-[15px] leading-relaxed">
                     {e.sentences.map((s, i) => (
                       <p key={i} className="m-0 mb-2">
-                        {s.text}{" "}
+                        {claimText(s.text)}{" "}
                         <span className="inline-flex flex-wrap gap-1">
                           {s.source_ids.map((source) => (
                             <SourceChip key={source} id={source} />
