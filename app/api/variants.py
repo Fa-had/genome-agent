@@ -8,6 +8,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Query, Response
 from pydantic import BaseModel, Field
 
+from agents.state import EXPLAIN_TOP
 from app.api.deps import Database, OwnedJob
 from app.api.jobs import report_filename
 from app.core.errors import ApiError, ErrorResponse
@@ -261,6 +262,8 @@ class VariantStats(ResearchResult):
     by_af: dict[str, int]
     by_chromosome: dict[str, ChromosomeCount]
     top_variants: list[Variant]
+    paper_genes: list[str] = Field(description="Best ranked genes that have saved papers")
+    explain_top: int = Field(description="The AI explains at most this many shortlisted variants")
 
 
 @router.get("/stats", response_model=VariantStats)
@@ -288,6 +291,12 @@ def get_stats(job: OwnedJob, db: Database):
         """,
             (job["id"],),
         ).fetchall()
+        paper_genes = db.execute(
+            f"SELECT a.gene {FROM} AND v.passed_qc AND a.gene IS NOT NULL AND EXISTS "
+            "(SELECT 1 FROM variant_papers vp WHERE vp.variant_id = v.id) "
+            "GROUP BY a.gene ORDER BY min(v.rank), a.gene LIMIT 5",
+            (job["id"],),
+        ).fetchall()
     consequence, af, chromosomes, short_chromosomes = (Counter() for _ in range(4))
     passed = shortlisted = transitions = transversions = 0
     for row in groups:
@@ -312,6 +321,8 @@ def get_stats(job: OwnedJob, db: Database):
         by_consequence=consequence,
         by_af=af,
         top_variants=top,
+        paper_genes=[row["gene"] for row in paper_genes],
+        explain_top=EXPLAIN_TOP,
         by_chromosome={
             chrom: ChromosomeCount(count=chromosomes[chrom], shortlisted=short_chromosomes[chrom])
             for chrom in [*PRIMARY_CHROMS, *sorted(chromosomes.keys() - set(PRIMARY_CHROMS))]

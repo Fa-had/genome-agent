@@ -2,6 +2,7 @@ import asyncio
 import json
 import os
 import re
+from datetime import datetime
 from unittest.mock import MagicMock, call
 from uuid import uuid4
 
@@ -114,7 +115,7 @@ def test_report_contains_no_source_id_outside_evidence_set(
     rows = [{"id": uuid4(), **claim} for claim in claims]
     abstract = "GENE1 had a single nucleotide substitution."
     source = {
-        "row": {"gene": "GENE1", "hgvs": None},
+        "row": {"gene": "GENE1", "hgvs": None, "rsid": None, "protein": None},
         "clinvar": None,
         "papers": [{"pmid": "1001", "title": "T", "abstract": abstract}],
     }
@@ -166,12 +167,14 @@ def papers_job(monkeypatch):
             "INSERT INTO jobs (user_id, filename, file_path) VALUES (%s, 'f', 'f') RETURNING id",
             (user,),
         ).fetchone()["id"]
-        for key, gene, hgvs in ((BRCA1, "BRCA1", "c.1A>G"), (TP53, "TP53", None)):
+        for key, gene, hgvs, raw in (
+            (BRCA1, "BRCA1", "c.1A>G", '{"rsid": "rs7"}'), (TP53, "TP53", None, "{}"),
+        ):
             conn.execute(
                 "WITH v AS (INSERT INTO variants (job_id, chrom, pos, ref, alt) "
                 "VALUES (%s, %s, %s, %s, %s) RETURNING id) "
-                "INSERT INTO annotations (variant_id, gene, hgvs) SELECT id, %s, %s FROM v",
-                (job, *key.split(":"), gene, hgvs),
+                "INSERT INTO annotations (variant_id, gene, hgvs, raw) SELECT id, %s, %s, %s::jsonb FROM v",
+                (job, *key.split(":"), gene, hgvs, raw),
             )
     state = PipelineState(job_id=str(job), file_path="f", shortlist=[BRCA1, TP53])
     yield state, pipeline.StepContext({"id": job}, store)
@@ -221,7 +224,7 @@ def test_papers_step_twice_gives_the_same_rows(papers_job, monkeypatch):
         assert run_step("papers", state, context) == "Found 2 papers for 2 of 2 variants"
         assert saved_papers(context) == expected
         assert state.n_papers == 2
-    assert calls == [("BRCA1", None, "c.1A>G"), ("TP53", None, None)] * 2
+    assert calls == [("BRCA1", "rs7", "c.1A>G"), ("TP53", None, None)] * 2
 
 
 def test_papers_step_keeps_the_newest_non_empty_abstract(papers_job, monkeypatch):
@@ -364,17 +367,22 @@ def test_explain_step_twice_gives_the_same_unverified_claims(explain_job, monkey
     assert warnings(context) == []
 
 
-@pytest.mark.parametrize("failing, claims", [(BRCA1, []), (TP53, [BRCA1_CLAIM])])
-def test_explain_step_stops_but_does_not_fail_without_budget(
-    explain_job, monkeypatch, failing, claims,
+@pytest.mark.parametrize("error", [
+    BUDGET_ERROR, LLMError("fake: HTTP 429", "ai_busy"),
+    LLMError("Provider returned invalid JSON (tries: 1)"),
+])
+@pytest.mark.parametrize("failing, claims", [(BRCA1, [TP53_CLAIM]), (TP53, [BRCA1_CLAIM])])
+def test_an_error_on_one_variant_does_not_stop_the_other(
+    explain_job, monkeypatch, failing, claims, error,
 ):
     state, context = explain_job
-    prompts = fake_llm(monkeypatch, {failing: BUDGET_ERROR})
+    prompts = fake_llm(monkeypatch, {failing: error})
     run_step("explain", state, context)
-    assert (saved_claims(context), state.n_claims) == (claims, len(claims))
-    assert len(prompts) == len(claims) + 1  # nothing is asked after the error
+    assert (saved_claims(context), state.n_claims) == (claims, 1)
+    assert [failing in prompt for prompt in prompts] == [failing == BRCA1, failing == TP53, True]
     assert warnings(context) == [
-        ("explain", f"Stopped explaining at {failing}: Job LLM budget exhausted"),
+        ("explain", f"No answer yet for {failing}: {error}"),
+        ("explain", f"Could not explain {failing}: {error}"),
     ]
 
 
@@ -388,17 +396,8 @@ def test_job_finishes_when_the_budget_runs_out(explain_job, monkeypatch):
             "SELECT step, message FROM job_events WHERE job_id = %s ORDER BY id", (job["id"],)
         ).fetchall()
         saved = conn.execute("SELECT step FROM jobs WHERE id = %s", (job["id"],)).fetchone()
-    assert ("explain", "Wrote 0 claims for 0 of 2 variants") in [tuple(r.values()) for r in rows]
+    assert ("explain", "Wrote 1 claims for 1 of 2 variants") in [tuple(r.values()) for r in rows]
     assert saved["step"] == "verify_report"
-
-
-def test_explain_step_skips_only_the_variant_with_invalid_json(explain_job, monkeypatch):
-    state, context = explain_job
-    error = LLMError("Provider returned invalid JSON after two retries")
-    fake_llm(monkeypatch, {BRCA1: error})
-    assert run_step("explain", state, context) == "Wrote 1 claims for 1 of 2 variants"
-    assert saved_claims(context) == [TP53_CLAIM]
-    assert warnings(context) == [("explain", f"Could not explain {BRCA1}: {error}")]
 
 
 def test_explain_step_makes_no_llm_call_without_evidence(papers_job, monkeypatch):
@@ -423,9 +422,10 @@ def test_explain_step_retries_rejected_claims_and_leaves_budget_for_the_rest(
     keeps = []
     prompts = fake_llm(monkeypatch, wrong=[BRCA1, TP53], keeps=keeps)
     assert run_step("explain", state, context) == "Wrote 4 claims for 2 of 2 variants"
-    assert len(prompts) == 4 and "Made up." in prompts[1]
-    assert "PMID:999 is not in the evidence set" in prompts[1]
-    assert keeps == [0, 1, 0, 0]  # only BRCA1's retry has a variant after it
+    assert len(prompts) == 4 and "Made up." in prompts[2]
+    assert "PMID:999 is not in the evidence set" in prompts[2]
+    assert "<rejected>" not in prompts[1]  # TP53's first try comes before BRCA1's correction
+    assert keeps == [1, 0, 0, 0]
     sentences = [row[1] for row in saved_claims(context)]
     assert "Made up." not in sentences and FIXED.format("BRCA1") in sentences
 
@@ -446,6 +446,140 @@ def test_explain_step_keeps_verified_claims_when_a_retry_has_no_budget(explain_j
     assert warnings(context) == [
         ("explain", f"No more retries for {BRCA1}: Job LLM budget exhausted"),
     ]
+
+
+@pytest.fixture
+def ten_variants(papers_job, monkeypatch):
+    """Ten variants with a ClinVar record and the real LLM client on a fake provider.
+
+    `script` maps a gene to its bad replies; after those it answers well. `asked` lists the genes
+    in the order the provider got them."""
+    state, context = papers_job
+    genes = [f"GENE{letter}" for letter in "ABCDEFGHIJ"]
+    state.shortlist = [f"2:{pos}:A:G" for pos in range(1, 11)]
+    with context.store.connect() as conn:
+        for pos, gene in enumerate(genes, 1):
+            conn.execute(
+                "WITH v AS (INSERT INTO variants (job_id, chrom, pos, ref, alt) "
+                "VALUES (%s, '2', %s, 'A', 'G') RETURNING id) INSERT INTO annotations "
+                "(variant_id, gene, clinvar_id, clinvar_sig) SELECT id, %s, %s, 'Pathogenic' FROM v",
+                (context.job["id"], pos, gene, f"VCV{pos:09d}"),
+            )
+    script, asked = {}, []
+
+    def post(_provider, messages, *_args):
+        prompt = messages[1]["content"]
+        gene = re.search(r"gene: (\w+)", prompt)[1]
+        asked.append(gene)
+        reply = script[gene].pop(0) if script.get(gene) else "good"
+        if isinstance(reply, Exception):
+            raise reply
+        if reply == "good":
+            source = re.search(r"^\[(VCV:\d+)\]", prompt, re.MULTILINE)[1]
+            reply = json.dumps({"claims": [
+                {"sentence": f"The {gene} change is Pathogenic.", "source_ids": [source]}
+            ]})
+        return {"choices": [{"message": {"content": reply}}],
+                "usage": {"prompt_tokens": 1_500, "completion_tokens": 1_000}}
+
+    name = f"fixture-{uuid4().hex}"
+    provider = llm_client.Provider(_env_file=None, name=name, model=name, tpm=1_000_000)
+    budget = llm_client.JobBudget(
+        _env_file=None, max_requests_per_job=15, max_tokens_per_job=60_000
+    )
+
+    def clear_cache():
+        with context.store.connect() as conn:
+            conn.execute(
+                "DELETE FROM api_cache WHERE response->>'model' LIKE %s OR key LIKE %s "
+                "OR key LIKE %s",
+                (f"{name}%", f"llm:provider:{name}%", f"llm:job:{context.job['id']}%"),
+            )
+
+    monkeypatch.setattr(llm_client, "_providers", lambda: iter([provider]))
+    monkeypatch.setattr(llm_client, "JobBudget", lambda: budget)
+    monkeypatch.setattr(llm_client, "sleep", lambda _seconds: None)
+    monkeypatch.setattr(llm_client, "_post", post)
+    yield state, context, genes, script, asked
+    clear_cache()
+
+
+def used_requests(context):
+    with context.store.connect() as conn:
+        return conn.execute(
+            "SELECT llm_requests FROM jobs WHERE id = %s", (context.job["id"],)
+        ).fetchone()["llm_requests"]
+
+
+@pytest.mark.parametrize("bad_answers, requests, explained", [
+    (1, 14, 10),  # 10 first tries, 3 JSON retries and 1 correction
+    (9, 15, 7),  # the JSON never gets valid: the retries stop at the budget
+])
+def test_ten_variants_all_get_a_first_try_within_15_requests(
+    ten_variants, bad_answers, requests, explained
+):
+    state, context, genes, script, asked = ten_variants
+    script["GENEA"] = [json.dumps({"claims": [
+        {"sentence": "GENEA is Pathogenic.", "source_ids": ["VCV:000000001"]},
+        {"sentence": "Made up.", "source_ids": ["PMID:999"]},
+    ]})]
+    for gene in ("GENEB", "GENED", "GENEF"):
+        script[gene] = ["not json"] * bad_answers
+    for gene in ("GENEC", "GENEE"):
+        script[gene] = [llm_client._HTTPFailure(429)]
+    message = run_step("explain", state, context)
+    # A 429 is asked again at once, because it was no answer. Everything else has to wait.
+    first = [gene for name in genes for gene in [name] * (2 if name in ("GENEC", "GENEE") else 1)]
+    assert asked[:12] == first
+    assert set(asked[12:]) <= {"GENEA", "GENEB", "GENED", "GENEF"}
+    assert used_requests(context) == requests
+    assert f" for {explained} of 10 variants" in message
+
+
+def test_a_second_run_makes_no_new_request(ten_variants):
+    state, context, _, script, asked = ten_variants
+    wrong = {"sentence": "Made up.", "source_ids": ["PMID:999"]}
+    right = {"sentence": "The GENEA change is Pathogenic.", "source_ids": ["VCV:000000001"]}
+    # The correction is empty: the AI could not correct the claim.
+    script["GENEA"] = [json.dumps({"claims": [right, wrong]}), json.dumps({"claims": []})]
+    first = run_step("explain", state, context)
+    assert len(asked) == 11
+    assert run_step("explain", state, context) == first
+    assert len(asked) == 11
+
+
+def test_ten_variants_stay_inside_the_default_tokens_per_minute(ten_variants, monkeypatch):
+    state, context, *_ = ten_variants
+    [provider] = llm_client._providers()
+    provider.tpm = llm_client.Provider(_env_file=None).tpm
+    monkeypatch.setattr(llm_client, "_providers", lambda: iter([provider]))
+    waits, sent = [], []
+    post = llm_client._post
+
+    class Clock:
+        @staticmethod
+        def now(tz):
+            return datetime.fromtimestamp(1_800_000_000 + sum(waits), tz)
+
+    def timed_post(*args):
+        sent.append(sum(waits))
+        return post(*args)
+
+    monkeypatch.setattr(llm_client, "datetime", Clock)
+    monkeypatch.setattr(llm_client, "sleep", waits.append)
+    monkeypatch.setattr(llm_client, "_post", timed_post)
+    assert " for 10 of 10 variants" in run_step("explain", state, context)
+    # Every answer uses 2,500 tokens, so at most three fit into any minute of 8,000.
+    assert all(sum(at <= other < at + 60 for other in sent) <= 3 for at in sent)
+    assert sum(waits) == 180  # these prompts are short; full abstracts take longer
+
+
+def test_a_429_on_the_second_variant_does_not_stop_the_third(ten_variants):
+    state, context, genes, script, asked = ten_variants
+    script["GENEB"] = [llm_client._HTTPFailure(429, 3600)] * 9  # too long to wait for
+    assert " for 9 of 10 variants" in run_step("explain", state, context)
+    assert asked == [*genes, "GENEB"]
+    assert used_requests(context) == 9
 
 
 def saved_verdicts(context):
@@ -500,7 +634,7 @@ def test_report_names_the_model_of_new_and_of_cached_answers(explain_job, monkey
     )
     monkeypatch.setattr(llm_client, "_providers", lambda: iter([provider]))
 
-    def post(_provider, messages, _max_output):
+    def post(_provider, messages, *_args):
         gene = re.search(r"gene: (\w+)", messages[1]["content"])[1]
         source = {"BRCA1": "PMID:990001", "TP53": "PMID:990002"}[gene]
         claim = {"sentence": FINDING.format(gene), "source_ids": [source]}

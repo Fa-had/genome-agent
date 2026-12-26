@@ -36,7 +36,7 @@ test("429: the reason field decides, whatever the message says", async () => {
 
 test("an error event shows its message once and keeps the verified sentences", async () => {
   const message = "The AI stopped before the answer was complete.";
-  const reply = { kind: "answer" as const, message, sentences: [sentence], disclaimer };
+  const reply = { kind: "answer" as const, intro: "", message, sentences: [sentence], disclaimer };
   const { exchange, problem, retry } = await ask([shown, { type: "error", reason: "ai_busy", message }, { type: "done", reply }]);
   assert.deepEqual([exchange?.sentences, exchange?.message, exchange?.notice], [[sentence], message, true]);
   assert.deepEqual([problem, retry], [null, true]);
@@ -45,14 +45,14 @@ test("an error event shows its message once and keeps the verified sentences", a
 test("a used up AI limit is shown once, as the reply, and the question can be retried", async () => {
   for (const reason of ["ai_daily_limit", "ai_busy", "job_budget", "failed"] as const) {
     const message = `Message for ${reason}`;
-    const reply = { kind: "failed" as const, message, disclaimer };
+    const reply = { kind: "failed" as const, intro: "", message, disclaimer };
     const { exchange, problem, retry } = await ask([{ type: "error", reason, message }, { type: "done", reply }]);
     assert.deepEqual([exchange?.message, exchange?.notice, problem, retry], [message, true, null, true]);
   }
 });
 
 test("an answer that was given but not saved says so next to it", async () => {
-  const reply = { kind: "answer" as const, message: "", sentences: [sentence], disclaimer };
+  const reply = { kind: "answer" as const, intro: "", message: "", sentences: [sentence], disclaimer };
   const { exchange, problem } = await ask([shown, { type: "error", reason: "not_saved", message: "Not saved." }, { type: "done", reply }]);
   assert.deepEqual([exchange?.notice, problem], [false, "Not saved."]);
 });
@@ -64,7 +64,7 @@ test("a lost connection keeps the verified sentences", async () => {
 
 test("no verified answer is a calm reply, with the number of dropped sentences", async () => {
   const message = "I could not find a verified answer in this job's data.";
-  const reply = { kind: "no_data" as const, message, disclaimer };
+  const reply = { kind: "no_data" as const, intro: "", message, disclaimer };
   const counts = { shown: 1, dropped: 2, ai_requests: 2 };
   const { exchange, problem, retry } = await ask([{ type: "done", reply, counts }]);
   assert.deepEqual(exchange, { id: "q1", question: "Why?", notice: false, message, sentences: [], dropped: 2 });

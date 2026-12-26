@@ -166,7 +166,7 @@ export default function ChatPage() {
           <div className="border-t border-slate-200 p-5">
             {stats && !running && !loading && !closed && (
               <div className="mb-4 flex flex-wrap gap-2">
-                {suggestQuestions(stats.top_variants).map((question) => (
+                {suggestQuestions(stats.top_variants, stats.paper_genes).map((question) => (
                   <button
                     key={question}
                     type="button"
@@ -232,6 +232,11 @@ export default function ChatPage() {
               <li>
                 The Citation Verifier checks each ID and drops unsupported
                 claims.
+              </li>
+              <li>
+                Counts, lists of papers and findings that were verified during
+                the analysis come straight from this job&apos;s data, without
+                asking the language model again.
               </li>
             </ol>
           </Card>

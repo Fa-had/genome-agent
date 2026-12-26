@@ -22,7 +22,7 @@ from psycopg.types.json import Jsonb
 from agents.citation_verifier import Evidence, verify_evidence, verify_with_retry
 from agents.explain import MAX_PAPERS, explain_variant
 from agents.literature_agent import RECENCY_WEIGHT, find_papers
-from agents.state import STEPS, Claim, JobFailed, PipelineState, QCParams
+from agents.state import EXPLAIN_TOP, STEPS, Claim, JobFailed, PipelineState, QCParams
 from agents.steps import ingest, report
 from bio.annotation import annotate_job
 from bio.prioritiser import rank_variants
@@ -32,12 +32,11 @@ from worker.store import JobStore
 
 log = logging.getLogger("pipeline")
 
-# Pause after each step so progress is visible in demos. Use 0 in tests and production.
-STUB_DELAY = float(os.environ.get("PIPELINE_STUB_DELAY", "1.0"))
+# Seconds to pause after each step. Set it only to make the progress visible in a demo.
+STUB_DELAY = float(os.environ.get("PIPELINE_STUB_DELAY") or 0)
 DEFAULT_SHORTLIST_SIZE = 10  # when the job has no shortlist_size param
 
-EXPLAIN_TOP = 10  # one LLM request each, which leaves 5 of the 15 per job for retries
-# Typical use of one explain call. A retry must leave this much for each variant still to come.
+# Typical use of one explain call. A second request must leave this much for each variant to come.
 TOKENS_PER_VARIANT = 4_500
 
 
@@ -131,7 +130,8 @@ async def rank(state: PipelineState, ctx: StepContext) -> str:  # T-16
 def _shortlist_genes(store: JobStore, job_id: uuid.UUID, keys: list[str]) -> dict[str, dict]:
     with store.connect() as conn:
         rows = conn.execute(
-            "SELECT v.id, concat_ws(':', v.chrom, v.pos, v.ref, v.alt) AS key, a.gene, a.hgvs "
+            "SELECT v.id, concat_ws(':', v.chrom, v.pos, v.ref, v.alt) AS key, a.gene, a.hgvs, "
+            "a.raw->>'rsid' AS rsid "
             "FROM variants v LEFT JOIN annotations a ON a.variant_id = v.id "
             "WHERE v.job_id = %s AND concat_ws(':', v.chrom, v.pos, v.ref, v.alt) = ANY(%s)",
             (job_id, keys),
@@ -172,8 +172,9 @@ async def papers(state: PipelineState, ctx: StepContext) -> str:
         if (variant := variants.get(key)) is None:
             continue
         try:
-            # No rsID: the annotations table does not store one yet.
-            results = await asyncio.to_thread(find_papers, variant["gene"], None, variant["hgvs"])
+            results = await asyncio.to_thread(
+                find_papers, variant["gene"], variant["rsid"], variant["hgvs"]
+            )
         except (HTTPException, OSError, ValueError) as exc:  # no source answered
             ctx.event("papers", f"Paper search failed for {key} ({type(exc).__name__})", "warning")
             continue
@@ -191,7 +192,8 @@ def _load_sources(store: JobStore, job_id: uuid.UUID, keys: list[str]) -> dict[s
     with store.connect() as conn:
         rows = conn.execute(
             "SELECT v.id, v.chrom, v.pos, v.ref, v.alt, a.gene, a.hgvs, a.consequence, "
-            "a.clinvar_id, a.clinvar_sig, a.clinvar_review "
+            "a.clinvar_id, a.clinvar_sig, a.clinvar_review, a.raw->>'rsid' AS rsid, "
+            "a.raw->>'hgvs_p' AS protein "
             "FROM variants v LEFT JOIN annotations a ON a.variant_id = v.id "
             "WHERE v.job_id = %s AND concat_ws(':', v.chrom, v.pos, v.ref, v.alt) = ANY(%s)",
             (job_id, keys),
@@ -231,6 +233,8 @@ def _evidence(source: dict | None) -> Evidence:
         papers=source["papers"][:MAX_PAPERS],
         gene=source["row"]["gene"],
         hgvs=source["row"]["hgvs"],
+        rsid=source["row"]["rsid"],
+        protein=source["row"]["protein"],
     )
 
 
@@ -248,26 +252,47 @@ def _save_claims(store: JobStore, job_id: uuid.UUID, found: list[tuple[uuid.UUID
             )
 
 
+async def _first_answers(
+    ctx: StepContext, job_id: uuid.UUID, sources: dict[str, dict]
+) -> dict[str, list[Claim]]:
+    """Ask once for every variant, then once more (with one JSON retry) where no answer came.
+
+    An error never stops the other variants. If the budget is used up, their calls cost nothing.
+    """
+    answers: dict[str, list[Claim]] = {}
+    for again in (False, True):
+        missing = [key for key in sources if key not in answers]
+        for index, key in enumerate(missing):
+            source = sources[key]
+            row = source["row"]
+            keep = len(missing) - index - 1
+            try:
+                answers[key] = await explain_variant(
+                    ctx.store, job_id, row, row, source["clinvar"], source["papers"],
+                    keep_requests=keep, keep_tokens=keep * TOKENS_PER_VARIANT,
+                    json_retries=int(again),
+                )
+            except LLMError as exc:
+                action = "Could not explain" if again else "No answer yet for"
+                ctx.event("explain", f"{action} {key}: {exc}", "warning")
+    return answers
+
+
 def _claim_writer(
-    ctx: StepContext, job_id: uuid.UUID, key: str, source: dict, variants_left: int
+    ctx: StepContext, job_id: uuid.UUID, key: str, source: dict, first: list[Claim]
 ) -> Callable[[list[Claim]], Awaitable[list[Claim]]]:
-    """Return the `generate` function of verify_with_retry for one variant."""
+    """Return the `generate` function of verify_with_retry for one variant and its first answer."""
     row = source["row"]
 
     async def generate(feedback: list[Claim]) -> list[Claim]:
-        # The client checks the job budget before every request and answers from its cache first.
-        # A first answer for a later variant is worth more than a retry for this one.
-        keep = variants_left if feedback else 0
+        if not feedback:
+            return first
         try:
             return await explain_variant(
                 ctx.store, job_id, row, row, source["clinvar"], source["papers"],
-                feedback=feedback,
-                keep_requests=keep,
-                keep_tokens=keep * TOKENS_PER_VARIANT,
+                feedback=feedback, json_retries=0,
             )
         except LLMError as exc:
-            if not feedback:
-                raise
             # The claims that already passed are kept, so a failed retry is not an error.
             ctx.event("explain", f"No more retries for {key}: {exc}", "warning")
             return []
@@ -278,9 +303,10 @@ def _claim_writer(
 async def explain(state: PipelineState, ctx: StepContext) -> str:
     """Write cited claims for the top variants of the shortlist (T-24, T-25).
 
-    The LLM gets up to two chances to correct the claims that the verifier rejects; claims that
-    still fail are saved with their reject_reason, for the audit. All are saved as unverified
-    until the verify step checks them.
+    Every variant gets its first try before any retry or correction, so these only use what is left
+    of the job budget. The LLM gets up to two chances to correct the claims that the verifier
+    rejects; claims that still fail are saved with their reject_reason, for the audit. All are
+    saved as unverified until the verify step checks them.
     LLM trouble never fails the job: the claims written so far are kept and the report can
     still show the annotations.
     """
@@ -288,29 +314,20 @@ async def explain(state: PipelineState, ctx: StepContext) -> str:
     keys = state.shortlist[:EXPLAIN_TOP]
     sources = await asyncio.to_thread(_load_sources, ctx.store, job_id, keys)
     # A variant without any source needs no LLM call, so no budget is kept for it either.
-    keys_with_source = [
-        key for key in keys if key in sources and _evidence(sources[key]).source_ids
-    ]
+    with_source = {
+        key: sources[key] for key in keys if key in sources and _evidence(sources[key]).source_ids
+    }
+    answers = await _first_answers(ctx, job_id, with_source)
     found = []
-    for index, key in enumerate(keys_with_source):
-        source = sources[key]
-        row = source["row"]
-        variants_left = len(keys_with_source) - index - 1
-        rejected: list[Claim] = []
-        try:
-            claims = await verify_with_retry(
-                _claim_writer(ctx, job_id, key, source, variants_left), _evidence(source),
-                rejected=rejected,
-            )
-        except LLMError as exc:
-            # Invalid JSON is about this one variant. Any other error (job budget used up, no
-            # provider left) would hit the next variants too, after a long backoff each time.
-            stop = "invalid JSON" not in str(exc)
-            action = "Stopped explaining at" if stop else "Could not explain"
-            ctx.event("explain", f"{action} {key}: {exc}", "warning")
-            if stop:
-                break
+    for key, source in with_source.items():
+        if key not in answers:
             continue
+        rejected: list[Claim] = []
+        claims = await verify_with_retry(
+            _claim_writer(ctx, job_id, key, source, answers[key]), _evidence(source),
+            rejected=rejected,
+        )
+        row = source["row"]
         found += [(row["id"], claim) for claim in claims + rejected]
     await asyncio.to_thread(_save_claims, ctx.store, job_id, found)
     state.n_claims = len(found)
@@ -394,8 +411,8 @@ def _report_data(store: JobStore, job_id: uuid.UUID) -> tuple[dict | None, list[
             (job_id,),
         ).fetchone()
         shortlist = conn.execute(
-            "SELECT v.chrom, v.pos, v.ref, v.alt, v.priority_score, v.score_breakdown, a.gene, "
-            "a.clinvar_id, a.clinvar_sig, a.clinvar_review, "
+            "SELECT v.chrom, v.pos, v.ref, v.alt, v.priority_score, v.score_breakdown, "
+            "v.flags, a.gene, a.clinvar_id, a.clinvar_sig, a.clinvar_review, "
             # Same paper order as the explain prompt: best paper first.
             "(SELECT array_agg(p.pmid ORDER BY vp.score DESC, p.pmid) FROM variant_papers vp "
             " JOIN papers p ON p.id = vp.paper_id WHERE vp.variant_id = v.id) AS pmids "

@@ -1,6 +1,6 @@
 interactions:
 - request:
-    body: ids=chr11%3Ag.5227002T%3EA%2Cchr7%3Ag.140753336A%3ET&assembly=hg38&fields=snpeff.ann%2Cdbnsfp.genename%2Cdbnsfp.sift.score%2Cdbnsfp.polyphen2.hdiv.score%2Cclinvar.variant_id%2Cgnomad_genome.af.af%2Cgnomad_exome.af.af%2Ccadd.phred%2Cdbnsfp.cadd.phred
+    body: ids=chr11%3Ag.5227002T%3EA%2Cchr7%3Ag.140753336A%3ET&assembly=hg38&fields=snpeff.ann%2Cdbnsfp.genename%2Cdbnsfp.sift.score%2Cdbnsfp.polyphen2.hdiv.score%2Cclinvar.variant_id%2Cgnomad_genome.af.af%2Cgnomad_exome.af.af%2Ccadd.phred%2Cdbnsfp.cadd.phred%2Cdbsnp.rsid
     headers:
       Content-Type:
       - application/x-www-form-urlencoded

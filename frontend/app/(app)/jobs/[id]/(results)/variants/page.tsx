@@ -17,7 +17,7 @@ import { api, unwrap } from "@/lib/api/client";
 import { describeError } from "@/lib/api/errors";
 import type { components, paths } from "@/lib/api/types";
 import { useQuery } from "@/lib/use-query";
-import { annotationLabel, CLINVAR_FILTERS, clinvarLabel, consequenceTerms, flagLabels } from "@/lib/variant-display";
+import { annotationLabel, CLINVAR_FILTERS, clinvarLabel, consequenceTerms, explainNote, flagLabels, scoreLabel } from "@/lib/variant-display";
 import { cn } from "@/lib/utils";
 import { visibleVariant } from "@/lib/variant-selection";
 
@@ -134,7 +134,7 @@ function Drawer({ variantId, row }: { variantId: string; row?: Variant }) {
         <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-[13px]">
           {breakdown.map(([label, points]) => (
             <li key={label} className="flex justify-between">
-              <span className="text-slate-700">{annotationLabel(label)}</span>
+              <span className="text-slate-700">{scoreLabel(label, v.gnomad_af)}</span>
               <span className="font-mono font-semibold text-teal-700">
                 {String(points)}
               </span>
@@ -341,6 +341,7 @@ export default function VariantsPage() {
                 {total !== undefined && `${total} variants`}
               </span>
             </div>
+            {explainNote(stats) && <p className="m-0 px-5 pb-4 text-[13px] text-slate-600">{explainNote(stats)}</p>}
             {invalidAf && <p id="af-error" className="mx-5 text-sm text-red-700">Enter an allele frequency between 0 and 1.</p>}
             {response?.error && (
               <Banner tone="error" className="mx-5 mb-4">
