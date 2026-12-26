@@ -130,6 +130,11 @@ def _term_pattern(term: str) -> re.Pattern:
     return re.compile(rf"(?<!\w){re.escape(term)}(?!\w)")
 
 
+def _join_bases(text: str) -> str:
+    """Write "c.1A > G" as "c.1A>G"; papers use both."""
+    return re.sub(r"(?<=[ACGTacgt])\s*>\s*(?=[ACGTacgt])", ">", text)
+
+
 def _names_gene(text: str, gene: str) -> bool:
     # Case matters: the genes MET, SET and CAT are also ordinary words.
     return any(_term_pattern(name).search(text) for name in {gene, gene.upper()})
@@ -384,6 +389,7 @@ def _abstract_reason(
 ) -> str | None:
     if not abstract.strip():
         return f"{ABSTRACT_MISMATCH}: {source_id} has no abstract to check"
+    sentence, abstract = _join_bases(sentence), _join_bases(abstract)
     # Papers write "c.1A>G" without the transcript of "NM_007294.4:c.1A>G".
     change = hgvs.rsplit(":", 1)[-1]
     same_gene = bool(gene) and _names_gene(sentence, gene) and _names_gene(abstract, gene)
@@ -463,7 +469,7 @@ def _variant_names(
     """Every variant name in `text`, and whether it is known to be this variant's name."""
     chrom, pos, ref, alt = ((key or "").split(":") + [""] * 4)[:4]
     own = _change(hgvs)
-    text = re.sub(r"(?<=[ACGTacgt])\s*>\s*(?=[ACGTacgt])", ">", text)  # "c.1A > G"
+    text = _join_bases(text)
     for name in _RSID.findall(text):
         yield name, name.lower() == (rsid or "").lower()
     for match in _HGVS.finditer(text):
