@@ -13,7 +13,7 @@ ROW = {
     "id": "v1", "key": "17:100:A:G", "rank": 1, "gene": "BRCA1", "hgvs": "c.1A>G",
     "consequence": "missense_variant", "clinvar_id": "VCV000012345",
     "clinvar_sig": "Pathogenic", "clinvar_review": "reviewed_by_expert_panel", "rsid": "rs7",
-    "shortlisted": True,
+    "protein": None, "shortlisted": True,
 }
 ABSTRACT = (
     "BRCA1 was sequenced in families with breast tumours. Patients should stop taking aspirin."
@@ -626,12 +626,42 @@ def test_lower_ranked_variant_is_shown_only_after_saying_the_shortlisted_have_no
         assert (reply.intro, texts(reply)) == (intro, [text])
 
 
-def test_ai_findings_name_their_variant_and_the_best_rank_comes_first(ask):
+def test_the_best_rank_comes_first_and_a_gene_finding_gets_no_variant_name(ask):
     paper = {"text": PAPER["text"], "source_ids": ["PMID:1"]}
     raw = answer({"text": "BRCA1 c.2C>T is Benign.", "source_ids": ["VCV:000067890"]}, paper)
     reply, _ = ask("What do the records say about BRCA1?", raw, FakeTools(rows=[ROW, SECOND]))
-    assert texts(reply) == [f"BRCA1 c.1A>G: {PAPER['text']}", "BRCA1 c.2C>T is Benign."]
+    assert texts(reply) == [PAPER["text"], "BRCA1 c.2C>T is Benign."]
     assert reply.intro == ""  # a shortlisted variant is shown
+
+
+@pytest.mark.parametrize("abstract, name", [
+    ("In c.1A>G carriers, ", "BRCA1 c.1A>G: "), ("Of rs8 carriers, ", "BRCA1 c.2C>T: "),
+    ("In c.1A>G and c.2C>T carriers, ", ""),  # about two variants: code cannot tell which one
+    ("In c.1A>GT carriers, ", ""),
+])
+def test_a_finding_gets_the_variant_name_only_if_the_paper_names_that_one(ask, abstract, name):
+    rows = [ROW, {**SECOND, "rsid": "rs8"}]
+    tools = FakeTools(rows=rows, abstract=abstract + ABSTRACT)
+    reply, _ = ask("What do the records say about BRCA1?", answer(PAPER), tools)
+    assert texts(reply) == [name + PAPER["text"]]
+
+
+def test_the_note_is_right_when_the_shortlisted_sentence_is_rejected(stream):
+    low = {**SECOND, "rank": 31, "shortlisted": False}
+    fine = {"text": "BRCA1 c.2C>T is Benign.", "source_ids": ["VCV:000067890"]}
+    wrong = {"text": "BRCA1 c.1A>G is Benign.", "source_ids": ["VCV:000012345"]}
+    right = {**wrong, "text": "BRCA1 c.1A>G is Pathogenic."}
+    intro = chat_agent.LOWER_RANKED.format("BRCA1", "1")
+    question = "What do the records say about BRCA1?"
+    for retry, expected in (
+        (answer(wrong), [intro, fine["text"]]),
+        (answer(right), [fine["text"], right["text"]]),  # no note that turns out to be wrong
+        (RuntimeError("fixture"), [intro, fine["text"]]),  # verified, so it is not lost
+    ):
+        events, _ = stream(question, (answer(fine, wrong), retry), tools=FakeTools(rows=[ROW, low]))
+        assert [event.text for event, _ in events if event.type == "sentence"] == expected
+        reply = events[-1][0].reply
+        assert [reply.intro] * bool(reply.intro) + texts(reply) == expected
 
 
 def test_a_finding_that_is_too_long_is_not_left_out_silently(ask, monkeypatch):
