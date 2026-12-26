@@ -8,7 +8,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Query, Response
 from pydantic import BaseModel, Field
 
-from agents.state import EXPLAIN_TOP
+from agents.state import EXPLAIN_TOP, QCParams
 from app.api.deps import Database, OwnedJob
 from app.api.jobs import report_filename
 from app.core.errors import ApiError, ErrorResponse
@@ -263,6 +263,7 @@ class VariantStats(ResearchResult):
     by_chromosome: dict[str, ChromosomeCount]
     top_variants: list[Variant]
     paper_genes: list[str] = Field(description="Best ranked genes that have saved papers")
+    qc: QCParams = Field(description="The QC limits this job used")
     explain_top: int = Field(description="The AI explains at most this many shortlisted variants")
 
 
@@ -322,6 +323,8 @@ def get_stats(job: OwnedJob, db: Database):
         by_af=af,
         top_variants=top,
         paper_genes=[row["gene"] for row in paper_genes],
+        # Saved by the worker; before that, what the user asked for (same order as agents/pipeline.py).
+        qc=QCParams(**((job["state_json"] or {}).get("qc") or (job["params"] or {}).get("qc") or {})),
         explain_top=EXPLAIN_TOP,
         by_chromosome={
             chrom: ChromosomeCount(count=chromosomes[chrom], shortlisted=short_chromosomes[chrom])

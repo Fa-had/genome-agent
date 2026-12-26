@@ -7,6 +7,11 @@ export function countVariants(n: number): string {
   return `${formatNumber(n)} variant${n === 1 ? "" : "s"}`;
 }
 
+/** The QC limits a job used: "PASS · QUAL ≥ 30 · DP ≥ 10" */
+export function qcLimits(qc: { pass_only: boolean; min_qual: number; min_dp: number }): string {
+  return `${qc.pass_only ? "PASS · " : ""}QUAL ≥ ${qc.min_qual} · DP ≥ ${qc.min_dp}`;
+}
+
 export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
