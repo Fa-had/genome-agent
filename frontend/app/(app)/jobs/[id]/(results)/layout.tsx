@@ -81,7 +81,7 @@ export default function ResultsLayout({
             aria-hidden="true"
             className={cn(
               "mt-6 grid gap-6",
-              variantsTab ? "lg:grid-cols-[minmax(0,1fr)_400px]" : "lg:grid-cols-3",
+              variantsTab ? "lg:grid-cols-[minmax(0,1fr)_360px]" : "lg:grid-cols-3",
             )}
           >
             <div className="h-52 rounded-xl border border-slate-200 bg-slate-50" />
