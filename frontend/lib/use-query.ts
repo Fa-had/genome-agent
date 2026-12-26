@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { ApiClientError, canRetry, toApiError } from "@/lib/api/errors";
+import { ApiClientError, pollAgain, toApiError } from "@/lib/api/errors";
 
 type Options<T> = {
   /** poll every N ms while this returns true (checked on the latest data) */
@@ -22,10 +22,13 @@ export function useQuery<T>(fetcher: () => Promise<T>, deps: unknown[], opts: Op
     fetcherRef.current = fetcher;
   });
 
+  // The data on screen. A page that is hidden and shown again keeps it, so polling must know it too.
+  const lastRef = useRef<T | undefined>(undefined);
   const load = useCallback(async () => {
     try {
       const d = await fetcherRef.current();
       setData(d);
+      lastRef.current = d;
       setError(undefined);
       return d;
     } catch (e) {
@@ -45,14 +48,12 @@ export function useQuery<T>(fetcher: () => Promise<T>, deps: unknown[], opts: Op
     if (!enabled) return;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    let last: T | undefined;
     const tick = async () => {
       const d = await load();
       if (cancelled) return;
-      if (!(d instanceof ApiClientError)) last = d;
-      else if (!canRetry(d.status)) return;
       clearTimeout(timer); // a reload during polling must not start a second loop
-      if (last !== undefined && pollWhile?.(last)) timer = setTimeout(tick, intervalMs);
+      const active = lastRef.current !== undefined && !!pollWhile?.(lastRef.current);
+      if (pollAgain(active, d instanceof ApiClientError ? d.status : undefined)) timer = setTimeout(tick, intervalMs);
     };
     tickRef.current = tick;
     tick();

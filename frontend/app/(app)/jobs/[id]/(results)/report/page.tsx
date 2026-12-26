@@ -2,10 +2,12 @@
 
 import { Download } from "lucide-react";
 import { useParams } from "next/navigation";
+import { useEffect } from "react";
 
 import { useJob } from "@/components/job/job-context";
 import { useDownload } from "@/components/job/use-download";
 import { Markdown } from "@/components/markdown";
+import { useSession } from "@/components/shell/session";
 import { Banner } from "@/components/ui/banner";
 import { Button, LinkButton } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -30,6 +32,12 @@ export default function ReportPage() {
     return res.text();
   }, [id]);
   const { busy, error: downloadError, download } = useDownload(id);
+  // This request does not go through the API client, so a session that ended is noticed here.
+  const { reload: checkLogin } = useSession();
+  const loggedOut = error?.status === 401;
+  useEffect(() => {
+    if (loggedOut) void checkLogin();
+  }, [loggedOut, checkLogin]);
 
   return (
     <main className="mx-auto w-full max-w-336 px-8 py-8">

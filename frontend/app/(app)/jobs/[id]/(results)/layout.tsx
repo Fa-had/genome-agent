@@ -13,6 +13,7 @@ import { Breadcrumb } from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { api, unwrap } from "@/lib/api/client";
+import { canRetry, CONNECTION_LOST, describeError } from "@/lib/api/errors";
 import { countVariants, formatDuration } from "@/lib/format";
 import { ANNOTATION_STEPS_DONE } from "@/lib/pipeline";
 import { useQuery } from "@/lib/use-query";
@@ -65,19 +66,22 @@ export default function ResultsLayout({
     }
   }
 
-  if (error && !retrying) {
-    return (
-      <ErrorPage
-        status={error.status}
-        onRetry={error.status === 0 || error.status >= 500 ? retry : undefined}
-      />
-    );
+  // A failed refresh keeps the page, with its filters and selected variant.
+  if (error && !retrying && (!job || !canRetry(error.status))) {
+    return <ErrorPage status={error.status} onRetry={canRetry(error.status) ? retry : undefined} />;
   }
+  const refreshFailed = error && (
+    <Banner tone="warning" className="mt-4">
+      {waitingForAnnotation ? CONNECTION_LOST : describeError(error)}{" "}
+      {!waitingForAnnotation && <Button size="sm" variant="outline" onClick={() => void reload()}>Retry</Button>}
+    </Banner>
+  );
   if (!job || (job.state !== "done" && !variantsReady) || retrying) {
     const summaryTab = pathname === `/jobs/${id}/summary`;
     return (
       <main className="mx-auto w-full max-w-336 px-8 py-10" aria-busy="true">
         <Spinner label={waitingForAnnotation ? "Waiting for annotation" : variantsTab ? "Loading variants" : "Loading results"} />
+        {!retrying && refreshFailed}
         {(variantsTab || summaryTab) && (
           <div
             aria-hidden="true"
@@ -132,6 +136,7 @@ export default function ResultsLayout({
               </Button>
             )}
           </div>
+          {refreshFailed}
           {downloadError && !reportTab && <Banner tone="error" className="mt-4">{downloadError}</Banner>}
           <nav aria-label="Results" className="mt-5 flex gap-1">
             {TABS.filter((t) => job.state === "done" || t.slug === "variants").map((t) => {

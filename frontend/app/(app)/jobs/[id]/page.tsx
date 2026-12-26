@@ -82,6 +82,7 @@ function JobView({ id, onRetried }: { id: string; onRetried: () => void }) {
   }
 
   const retryable = !NOT_RETRYABLE.test(progress.error ?? "");
+  const noneRanked = progress.error?.startsWith("NO_VARIANTS_PASSED_QC") ?? false;
   const meta = [
     job.filename,
     job.genome_build,
@@ -136,11 +137,24 @@ function JobView({ id, onRetried }: { id: string; onRetried: () => void }) {
               <p className="mb-0 mt-1.5 text-[15px] text-slate-800">
                 {progress.error ?? "An unexpected error stopped the job."}
               </p>
-              {!retryable && (
+              {!retryable && !noneRanked && (
                 <p className="mb-0 mt-2 text-sm text-slate-800">
                   Retrying would fail the same way. Start a new analysis with a
                   fixed file or different settings.
                 </p>
+              )}
+              {noneRanked && (
+                <div className="mt-2 text-sm text-slate-800">
+                  <p className="m-0">
+                    Only variants that pass QC can be shortlisted. This does not
+                    mean the file has no important variants.
+                  </p>
+                  <p className="m-0 mt-1">
+                    To try looser limits, start a new analysis with the same file
+                    and open &quot;Advanced QC settings&quot;. Looser limits also
+                    let in less reliable variants.
+                  </p>
+                </div>
               )}
               {retryable && stepsDone > 0 && (
                 <p className="mb-0 mt-2 text-sm font-semibold text-green-800">

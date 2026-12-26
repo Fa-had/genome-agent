@@ -7,7 +7,7 @@ import { useJob } from "@/components/job/job-context";
 import { Disclaimer } from "@/components/disclaimer";
 import { BarList, ChromChart, Columns } from "@/components/charts/charts";
 import { Banner } from "@/components/ui/banner";
-import { Button, LinkButton } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { Pill } from "@/components/ui/pill";
 import { Spinner } from "@/components/ui/spinner";
@@ -153,27 +153,7 @@ export default function SummaryPage() {
       </div>
       {top.length === 0 && (
         <Card className="p-6">
-          <p className="m-0 text-sm font-semibold">No variants reached the shortlist</p>
-          {/* Every variant that passes QC is ranked, so the shortlist is empty only when none passed. */}
-          {stats.passed_qc === 0 && stats.total_variants > 0 && (
-            <>
-              <p className="m-0 mt-1 text-sm text-slate-600">
-                Only variants that pass QC can be shortlisted, and none of the {countVariants(stats.total_variants)}{" "}
-                in this file passed. This does not mean the file has no important variants.
-              </p>
-              <ul className="mb-0 mt-3 list-disc pl-5 text-sm text-slate-600">
-                <li>The report shows how many variants failed each QC check.</li>
-                <li>
-                  To try looser limits, upload the file again and open &quot;Advanced QC settings&quot;. Looser
-                  limits also let in less reliable variants.
-                </li>
-              </ul>
-              <div className="mt-4 flex flex-wrap gap-3">
-                <LinkButton href={`/jobs/${id}/report`} size="sm">See the QC summary</LinkButton>
-                <LinkButton href="/analyses/new" size="sm" variant="outline">New analysis</LinkButton>
-              </div>
-            </>
-          )}
+          <p className="m-0 text-sm text-slate-600">No variants were shortlisted for this job.</p>
         </Card>
       )}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
