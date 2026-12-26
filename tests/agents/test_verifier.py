@@ -594,6 +594,78 @@ def test_protein_change_is_compared_in_every_spelling(hgvs, protein, name, code)
     assert _ldlr(f"{name} change", hgvs=hgvs, protein=protein) == code
 
 
+# B-04: job bc890f5c showed this as a verified claim, but the abstract names only the gene.
+TTN_ABSTRACT = (
+    "This review provides an overview of how cardiac titin properties can be changed. New insights "
+    "into the key pathomechanisms of human cardiomyopathy due to a truncation in the titin gene "
+    "(TTN) are discussed."
+)
+TTN_CLAIM = (
+    "The intronic variant {} in TTN is reported in a review describing the role of TTN truncations "
+    "in cardiomyopathy."
+)
+
+
+@pytest.mark.parametrize("name, added, code", [
+    ("c.38038+1041A>T", "", "VARIANT_NOT_IN_ABSTRACT"), ("rs999999901", "", "VARIANT_NOT_IN_ABSTRACT"),
+    ("chr2:178656457", "", "VARIANT_NOT_IN_ABSTRACT"),
+    ("c.38038+1041A>T", "We saw c.38038+1042A>T and rs688.", "VARIANT_NOT_IN_ABSTRACT"),
+    # The abstract names it, also in another way than the claim does.
+    ("c.38038+1041A>T", "We saw c.38038+1041A>T.", ""), ("c.38038+1041A>T", "We saw RS999999901.", ""),
+    ("rs999999901", "We saw NM_001267550.2:c.38038+1041A > T.", ""),
+    ("c.38038+1041A>T", "We saw rs688 and chr2:178,656,457.", ""),
+    ("c.38038+1041A>T", "We saw 38038+1041A>T.", ""),  # without "c."
+    ("c.38038+1041A>T", "We saw 138038+1041A>T.", "VARIANT_NOT_IN_ABSTRACT"),
+])
+def test_a_paper_must_name_the_variant_that_the_claim_names(name, added, code):
+    claim = Claim(sentence=TTN_CLAIM.format(name), source_ids=["PMID:34662387"],
+                  variant_key="2:178656457:T:A")
+    (result,) = verify(
+        [claim], ["PMID:34662387"], [], [{"pmid": "34662387", "abstract": f"{TTN_ABSTRACT} {added}"}],
+        gene="TTN", hgvs="c.38038+1041A>T", rsid="rs999999901",
+    )
+    assert (result.reject_reason or "").split(":")[0] == code
+
+
+@pytest.mark.parametrize("hgvs, protein, name, abstract, code", [
+    ("c.523C>T", "p.Arg175Cys", "c.523C>T", "R175C", ""),
+    ("c.523C>T", "p.Arg175Cys", "c.523C>T", "p.(Arg175Cys)", ""),
+    # The same codon is another variant, also if the protein change is not known.
+    ("c.523C>T", "p.Arg175Cys", "c.523C>T", "R175H", "VARIANT_NOT_IN_ABSTRACT"),
+    ("c.523C>T", None, "c.523C>T", "R175H", "VARIANT_NOT_IN_ABSTRACT"),
+    ("c.523C>T", None, "p.Arg175Cys", "R175C", ""),
+    ("c.523C>T", None, "p.Arg175Cys", "R175H", "VARIANT_NOT_IN_ABSTRACT"),
+    ("c.1100del", None, "c.1100del", "1100delC", ""),
+])
+def test_an_abstract_may_name_the_variant_in_another_way(hgvs, protein, name, abstract, code):
+    text = "The LDLR {} change is an independent risk factor for ischemic stroke."
+    claim = Claim(sentence=text.format(name), source_ids=["PMID:1"], variant_key="19:1:C:T")
+    (result,) = verify([claim], ["PMID:1"], [], [{"pmid": "1", "abstract": text.format(abstract)}],
+                       gene="LDLR", hgvs=hgvs, protein=protein)
+    assert (result.reject_reason or "").split(":")[0] == code
+
+
+def test_a_claim_about_the_gene_only_needs_no_variant_name_in_the_abstract():
+    sentence = "TTN truncations are discussed as a cause of human cardiomyopathy."
+    claim = Claim(sentence=sentence, source_ids=["PMID:1"], variant_key="2:178656457:T:A")
+    (result,) = verify([claim], ["PMID:1"], [], [{"pmid": "1", "abstract": TTN_ABSTRACT}],
+                       gene="TTN", hgvs="c.38038+1041A>T")
+    assert result.verified
+
+
+def test_every_cited_paper_must_name_the_variant_but_clinvar_need_not():
+    def reason(*ids):
+        claim = _claim(*ids, sentence="GENE1 c.1A>G is Pathogenic in families with breast tumours.")
+        papers = [{"pmid": number, "abstract": f"GENE1 {name}was Pathogenic in families with breast "
+                   "tumours."} for number, name in (("1", "c.1A>G "), ("2", ""))]
+        (result,) = verify([claim], ["PMID:1", "PMID:2", "VCV:000012345"], CLINVAR, papers,
+                           gene="GENE1", hgvs="c.1A>G")
+        return result.reject_reason
+    assert reason("PMID:1") is None and reason("VCV:000012345") is None
+    assert reason("PMID:1", "VCV:000012345") is None
+    assert reason("PMID:1", "PMID:2").startswith("VARIANT_NOT_IN_ABSTRACT: PMID:2")
+
+
 def test_past_finding_is_not_a_medical_order():
     sentence = "Most GENE1 carriers in families with breast tumours did not require treatment."
     assert _planted_claim(sentence).verified
