@@ -61,13 +61,29 @@ def _rsid(row, my_hit, vep_hit):
     return next((name for name in names if re.fullmatch(r"rs[0-9]+", str(name))), None)
 
 
+IMPACTS = ("HIGH", "MODERATE", "LOW", "MODIFIER")
+NEARBY = re.compile(r"(upstream|downstream)_gene_variant|intergenic")
+
+
+def _effect_order(effect):
+    """Sorts the best SnpEff effect first: a gene the variant is in goes before a gene nearby, a
+    protein-coding transcript (NM_) before another one, and then the highest impact."""
+    impact = _field(effect, "putative_impact")
+    return (
+        bool(NEARBY.search(str(_field(effect, "effect")))),
+        not str(_field(effect, "feature_id")).startswith("NM_"),
+        IMPACTS.index(impact) if impact in IMPACTS else len(IMPACTS),
+    )
+
+
 def _myvariant(hit):
     snpeff = hit.get("snpeff") or {}
     ann = snpeff.get("ann", [])
     if isinstance(ann, dict):
         ann = [ann]
     # Keep the gene, consequence and HGVS from the same SnpEff effect.
-    effect = next((item for item in ann if _field(item, "genename") and _field(item, "effect")), {})
+    named = (item for item in ann if _field(item, "genename") and _field(item, "effect"))
+    effect = min(named, key=_effect_order, default={})
     af = _number(_field(hit, "gnomad_genome", "af", "af"))
     cadd = _number(_field(hit, "cadd", "phred"))
     return {
