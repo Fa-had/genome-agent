@@ -14,7 +14,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { useToast } from "@/components/ui/toast";
 import { Banner } from "@/components/ui/banner";
 import { api, unwrap, type Job } from "@/lib/api/client";
-import { describeError } from "@/lib/api/errors";
+import { canRetry, CONNECTION_LOST, describeError } from "@/lib/api/errors";
 import { useJobs, useUsageToday } from "@/lib/api/hooks";
 import { formatNumber, formatWhen } from "@/lib/format";
 import { withoutDeleted } from "@/lib/job-delete";
@@ -67,6 +67,8 @@ export default function DashboardPage() {
     () => data && withoutDeleted(data, deletedIds),
     [data, deletedIds],
   );
+  // Only while a job is active does useJobs try again by itself.
+  const polling = error && canRetry(error.status) && data?.some((j) => j.state === "queued" || j.state === "running");
   const demo = useRunDemo();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
@@ -111,8 +113,8 @@ export default function DashboardPage() {
 
       <AiLimitBanner className="mb-5" />
       {error && (
-        <Banner tone="error" className="mb-5">
-          {describeError(error)}
+        <Banner tone={polling ? "warning" : "error"} className="mb-5">
+          {polling ? CONNECTION_LOST : describeError(error)}
         </Banner>
       )}
       {demo.error && (

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { ApiClientError, toApiError } from "@/lib/api/errors";
+import { ApiClientError, canRetry, toApiError } from "@/lib/api/errors";
 
 type Options<T> = {
   /** poll every N ms while this returns true (checked on the latest data) */
@@ -11,7 +11,7 @@ type Options<T> = {
   enabled?: boolean;
 };
 
-/** Minimal data hook: load, optional polling, manual reload. */
+/** Minimal data hook: load, optional polling (goes on after a failed poll), manual reload. */
 export function useQuery<T>(fetcher: () => Promise<T>, deps: unknown[], opts: Options<T> = {}) {
   const { pollWhile, intervalMs = 2000, enabled = true } = opts;
   const [data, setData] = useState<T | undefined>();
@@ -29,7 +29,9 @@ export function useQuery<T>(fetcher: () => Promise<T>, deps: unknown[], opts: Op
       setError(undefined);
       return d;
     } catch (e) {
-      setError(e instanceof ApiClientError ? e : toApiError(0, null));
+      const failure = e instanceof ApiClientError ? e : toApiError(0, null);
+      setError(failure);
+      return failure;
     } finally {
       setLoading(false);
     }
@@ -39,10 +41,13 @@ export function useQuery<T>(fetcher: () => Promise<T>, deps: unknown[], opts: Op
     if (!enabled) return;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let last: T | undefined;
     const tick = async () => {
       const d = await load();
       if (cancelled) return;
-      if (d !== undefined && pollWhile?.(d)) timer = setTimeout(tick, intervalMs);
+      if (!(d instanceof ApiClientError)) last = d;
+      else if (!canRetry(d.status)) return;
+      if (last !== undefined && pollWhile?.(last)) timer = setTimeout(tick, intervalMs);
     };
     tick();
     return () => {

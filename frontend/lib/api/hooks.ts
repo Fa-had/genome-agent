@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { api, unwrap, type EventsResponse, type Job, type JobEvent, type UsageToday } from "@/lib/api/client";
-import { ApiClientError, toApiError } from "@/lib/api/errors";
+import { ApiClientError, canRetry, toApiError } from "@/lib/api/errors";
 import { useQuery } from "@/lib/use-query";
 
 const ACTIVE = (state: string) => state === "queued" || state === "running";
@@ -26,6 +26,7 @@ export type Progress = Pick<EventsResponse, "state" | "step" | "steps_done" | "s
 /**
  * One job plus its event log. Polls /events?after=<last id> every 2 s while the job is
  * queued or running, so a page refresh (after=0) still shows the whole history (FR-09).
+ * A failed poll sets `error` and is tried again; the next good one clears it.
  */
 export function useJobProgress(id: string) {
   const [job, setJob] = useState<Job | undefined>();
@@ -64,9 +65,13 @@ export function useJobProgress(id: string) {
             res = await pollEvents();
             if (res.state !== current.state) current = await loadJob();
             else if (ACTIVE(res.state) && current.queue_position != null) current = await loadJob(); // position changes
+            setError(undefined);
             if (!cancelled && ACTIVE(res.state)) timer = setTimeout(tick, 2000);
           } catch (e) {
-            if (!cancelled) setError(e instanceof ApiClientError ? e : toApiError(0, null));
+            if (cancelled) return;
+            const failure = e instanceof ApiClientError ? e : toApiError(0, null);
+            setError(failure);
+            if (canRetry(failure.status)) timer = setTimeout(tick, 2000);
           }
         };
         if (!cancelled && ACTIVE(res.state)) timer = setTimeout(tick, 2000);
