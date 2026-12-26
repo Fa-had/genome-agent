@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { toApiError } from "./api/errors.ts";
+import { canRetry, toApiError } from "./api/errors.ts";
 import { runQuestion } from "./chat-ask.ts";
 
 test("the reason of a 429 is read from the API's answer and reaches the chat message", async () => {
@@ -15,4 +15,9 @@ test("the reason of a 429 is read from the API's answer and reaches the chat mes
 test("an error without a reason, or without the API's shape, still works", () => {
   assert.equal(toApiError(429, { error: { code: "RATE_LIMITED", message: "Wait." } }).reason, undefined);
   assert.equal(toApiError(502, "<html>").code, "UNKNOWN");
+});
+
+test("polling goes on after a lost connection or server error, not after a refusal", () => {
+  assert.deepEqual([0, 429, 500, 502].map(canRetry), [true, true, true, true]);
+  assert.deepEqual([401, 403, 404, 422].map(canRetry), [false, false, false, false]);
 });

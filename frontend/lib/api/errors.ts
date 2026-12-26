@@ -23,6 +23,13 @@ export function toApiError(status: number, body: unknown): ApiClientError {
   return new ApiClientError(status, "UNKNOWN", "Something went wrong. Try again in a moment.");
 }
 
+/** Failures that can pass by themselves: no connection (0), rate limit, server error. */
+export function canRetry(status: number): boolean {
+  return status === 0 || status === 429 || status >= 500;
+}
+
+export const CONNECTION_LOST = "Connection lost, retrying. What you see may be out of date.";
+
 /** Plain-language message for an error code: what happened and what to do next. */
 export function describeError(err: unknown): string {
   if (!(err instanceof ApiClientError)) return "Could not reach the server. Check your connection and try again.";
