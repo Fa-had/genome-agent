@@ -33,6 +33,8 @@ export default function ResultsLayout({
   const { id } = useParams<{ id: string }>();
   const pathname = usePathname();
   const router = useRouter();
+  // The Report tab has its own download buttons.
+  const reportTab = pathname === `/jobs/${id}/report`;
   const variantsTab = pathname === `/jobs/${id}/variants`;
   const { busy, error: downloadError, download } = useDownload(id);
   const [retrying, setRetrying] = useState(false);
@@ -123,11 +125,14 @@ export default function ResultsLayout({
                 {meta}
               </p>
             </div>
-            {job.state === "done" ? <Button disabled={busy !== null} onClick={() => download("md", `${job.name}.md`)}>
-              <Download className="size-4" aria-hidden /> Download report
-            </Button> : <Link href={`/jobs/${id}`}>View progress</Link>}
+            {job.state !== "done" && <Link href={`/jobs/${id}`}>View progress</Link>}
+            {job.state === "done" && !reportTab && (
+              <Button disabled={busy !== null} onClick={() => download("pdf")}>
+                <Download className="size-4" aria-hidden /> {busy === "pdf" ? "Preparing PDF…" : "Download PDF"}
+              </Button>
+            )}
           </div>
-          {downloadError && <Banner tone="error" className="mt-4">{downloadError}</Banner>}
+          {downloadError && !reportTab && <Banner tone="error" className="mt-4">{downloadError}</Banner>}
           <nav aria-label="Results" className="mt-5 flex gap-1">
             {TABS.filter((t) => job.state === "done" || t.slug === "variants").map((t) => {
               const href = `/jobs/${id}/${t.slug}`;

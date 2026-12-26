@@ -1,3 +1,15 @@
+const KINDS: Record<string, string> = {
+  PMID: "PubMed paper",
+  VCV: "ClinVar record",
+  UNIPROT: "UniProt entry",
+  RS: "dbSNP record",
+};
+
+/** What a source ID points to, in words. Empty for an unknown kind. */
+export function sourceKind(id: string): string {
+  return KINDS[/^[A-Z]+/.exec(id)?.[0] ?? ""] ?? "";
+}
+
 /** Source IDs look like PMID:12345678, VCV:000012345, UNIPROT:P38398 (agents/state.py). */
 export function parseSource(id: string): { label: string; url: string | null } {
   // The annotations table stores ClinVar accessions without the colon (VCV000012345).

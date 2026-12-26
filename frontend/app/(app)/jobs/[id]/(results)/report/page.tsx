@@ -46,7 +46,7 @@ export default function ReportPage() {
           {markdown && (
             <p className="mb-0 mt-8 text-xs text-slate-600">
               The report above is generated from this job&apos;s results.
-              Download it as Markdown or PDF.
+              Download it as PDF or Markdown.
             </p>
           )}
         </Card>
@@ -54,17 +54,17 @@ export default function ReportPage() {
           <Card className="p-5">
             <CardTitle className="mb-4 text-[15px]">Download</CardTitle>
             <div className="flex flex-col gap-2.5">
-              <Button disabled={busy !== null} onClick={() => download("md", `${job.name}.md`)}>
+              <Button disabled={busy !== null} onClick={() => download("pdf")}>
                 <Download className="size-4" aria-hidden />
-                {busy === "md" ? "Preparing Markdown…" : "Markdown report"}
+                {busy === "pdf" ? "Preparing PDF…" : "PDF report"}
               </Button>
               <Button
                 variant="outline"
                 disabled={busy !== null}
-                onClick={() => download("pdf")}
+                onClick={() => download("md", `${job.name}.md`)}
               >
                 <Download className="size-4" aria-hidden />
-                {busy === "pdf" ? "Preparing PDF…" : "PDF report"}
+                {busy === "md" ? "Preparing Markdown…" : "Markdown report"}
               </Button>
               <Button
                 variant="outline"
