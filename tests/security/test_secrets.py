@@ -16,6 +16,8 @@ KEY = re.compile(
     rb"gsk_[A-Za-z0-9]{20}|sk-(or-|ant-|proj-)[A-Za-z0-9_-]{20}|AIza[A-Za-z0-9_-]{35}|AKIA[A-Z0-9]{16}"
     rb"|gh[pousr]_[A-Za-z0-9]{30}|github_pat_[A-Za-z0-9_]{30}|-----BEGIN [A-Z ]*PRIVATE KEY"
     rb"|(?i:bearer )[A-Za-z0-9._-]{20}|api_key\W{1,4}[0-9a-f]{36}"  # the last one is NCBI
+    # A pasted .env line, for keys without a known start.
+    rb"|(LLM_\d_API_KEY|NCBI_API_KEY|JWT_SECRET)[\"\x27]?[ \t]*[=:][ \t]*[\"\x27]?[A-Za-z0-9._-]{20}"
 )
 EXAMPLE = dict(
     line.split("=", 1) for line in (ROOT / ".env.example").read_text(encoding="utf-8").splitlines()
@@ -51,6 +53,7 @@ def test_no_tracked_file_or_cassette_holds_a_key():
 @pytest.mark.parametrize("start, rest", [
     ("gsk_", "a1" * 26), ("sk-or-", "v1-" + "a1" * 32), ("AIza", "a1" * 18), ("AKIA", "A1" * 8),
     ("ghp_", "a1" * 18), ("-----BEGIN ", "RSA PRIVATE KEY"), ("Bearer ", "a1" * 20), ("api_key=", "a1" * 18),
+    ("NCBI_API_KEY=", "a1" * 18), ("LLM_3_API_KEY: ", "aB3_" * 8), ("JWT_SECRET=", "aB3-" * 8),
 ])
 def test_the_key_search_finds_each_kind(start, rest):  # in two parts, so this file is not a hit
     assert KEY.search((start + rest).encode())
