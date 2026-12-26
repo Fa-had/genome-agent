@@ -17,8 +17,10 @@ import { describeError } from "@/lib/api/errors";
 import { checkQuestion, runQuestion } from "@/lib/chat-ask";
 import { citedSources, toExchanges, type Exchange } from "@/lib/chat-history";
 import type { LiveAnswer } from "@/lib/chat-stream";
+import { sourceKind } from "@/lib/sources";
 import { suggestQuestions } from "@/lib/chat-suggestions";
 import { useQuery } from "@/lib/use-query";
+import { claimText } from "@/lib/variant-display";
 
 const STATUS = {
   searching: "Searching this job's data…",
@@ -29,7 +31,7 @@ const STATUS = {
 export default function ChatPage() {
   const { id } = useParams<{ id: string }>();
   const [asked, setAsked] = useState<Exchange[]>([]);
-  const { data, error, loading } = useQuery(async () => {
+  const { data, error, loading, reload } = useQuery(async () => {
     const history = unwrap(
       await api.GET("/api/jobs/{job_id}/chat", {
         params: { path: { job_id: id } },
@@ -110,7 +112,8 @@ export default function ChatPage() {
             {loading && <Spinner label="Loading the chat" />}
             {error && (
               <Banner tone="error">
-                The chat could not be loaded. {describeError(error)}
+                The chat could not be loaded. {describeError(error)}{" "}
+                <Button size="sm" variant="outline" onClick={() => void reload()}>Retry</Button>
               </Banner>
             )}
             {data && exchanges.length === 0 && (
@@ -131,7 +134,7 @@ export default function ChatPage() {
                   <div className="min-w-0 max-w-[85%] text-[15px] leading-relaxed">
                     {e.sentences.map((s, i) => (
                       <p key={i} className="m-0 mb-2">
-                        {s.text}{" "}
+                        {claimText(s.text)}{" "}
                         <span className="inline-flex flex-wrap gap-1">
                           {s.source_ids.map((source) => (
                             <SourceChip key={source} id={source} />
@@ -192,6 +195,7 @@ export default function ChatPage() {
               >
                 <Input
                   id="question"
+                  placeholder="e.g. How many variants are shortlisted?"
                   value={text}
                   onChange={(e) => {
                     setText(e.target.value);
@@ -247,8 +251,9 @@ export default function ChatPage() {
               </CardTitle>
               <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-xs">
                 {cited.map((s) => (
-                  <li key={s}>
+                  <li key={s} className="flex items-center justify-between gap-3">
                     <SourceChip id={s} />
+                    <span className="text-slate-600">{sourceKind(s)}</span>
                   </li>
                 ))}
               </ul>

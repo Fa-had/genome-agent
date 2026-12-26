@@ -16,8 +16,9 @@ import { Spinner } from "@/components/ui/spinner";
 import { api, unwrap } from "@/lib/api/client";
 import { describeError } from "@/lib/api/errors";
 import type { components, paths } from "@/lib/api/types";
+import { countVariants } from "@/lib/format";
 import { useQuery } from "@/lib/use-query";
-import { annotationLabel, CLINVAR_FILTERS, clinvarLabel, consequenceTerms, explainNote, flagLabels, scoreLabel } from "@/lib/variant-display";
+import { annotationLabel, claimText, CLINVAR_FILTERS, clinvarLabel, consequenceTerms, explainNote, flagLabels, scoreLabel } from "@/lib/variant-display";
 import { cn } from "@/lib/utils";
 import { visibleVariant } from "@/lib/variant-selection";
 
@@ -44,7 +45,7 @@ function ClaimList({ claims }: { claims: VariantDetail["claims"] }) {
     <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
       {claims.map((claim) => (
         <li key={claim.id} className="text-sm leading-relaxed">
-          {claim.sentence}{" "}
+          {claimText(claim.sentence)}{" "}
           <span className="inline-flex flex-wrap gap-1 align-middle">
             {claim.source_ids.map((source) => <SourceChip key={source} id={source} />)}
           </span>
@@ -112,7 +113,7 @@ function Drawer({ variantId, row }: { variantId: string; row?: Variant }) {
         </div>
         <VariantClinvar v={v} />
       </div>
-      <div className="grid grid-cols-4 gap-2 px-5 pb-5">
+      <div className="grid grid-cols-2 gap-2 px-5 pb-5">
         {[
           ["Effect", v.consequence ? annotationLabel(v.consequence) : "—"],
           ["gnomAD AF", String(v.gnomad_af ?? "—")],
@@ -121,7 +122,7 @@ function Drawer({ variantId, row }: { variantId: string; row?: Variant }) {
         ].map(([k, val]) => (
           <div key={k} className="rounded-lg bg-slate-50 p-2.5">
             <p className="m-0 text-[10px] font-medium text-slate-600">{k}</p>
-            <p className="m-0 mt-1 text-xs font-bold leading-tight">{val}</p>
+            <p className="m-0 mt-1 wrap-anywhere text-xs font-bold leading-tight">{val}</p>
           </div>
         ))}
       </div>
@@ -171,21 +172,15 @@ function Drawer({ variantId, row }: { variantId: string; row?: Variant }) {
         <div className="border-t border-slate-200 p-5">{status}</div>
       )}
 
-      <div className="border-t border-slate-200 p-5">
-        <div className="mb-3 rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center">
-          <p className="m-0 text-xs font-semibold">IGV.js viewer</p>
-          <p className="m-0 mt-1 font-mono text-[11px] text-slate-600">
-            {position(v)}
-          </p>
-        </div>
-        {job.state === "done" && <LinkButton
+      {job.state === "done" && <div className="border-t border-slate-200 p-5">
+        <LinkButton
           href={`/jobs/${job.id}/chat`}
           variant="outline-teal"
           className="w-full"
         >
           Ask about this variant →
-        </LinkButton>}
-      </div>
+        </LinkButton>
+      </div>}
     </aside>
   );
 }
@@ -266,12 +261,12 @@ export default function VariantsPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-352 px-8 py-8">
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
+    <main className="mx-auto w-full max-w-336 px-8 py-8">
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div>
           <Card className="mb-0 overflow-hidden">
-            <div className="flex flex-wrap items-end gap-4 p-5">
-              <Field label="Gene" htmlFor="gene" className="w-40">
+            <div className="flex flex-wrap items-end gap-3 p-5">
+              <Field label="Gene" htmlFor="gene" className="w-28">
                 <Input
                   id="gene"
                   placeholder="e.g. BRCA1"
@@ -280,7 +275,7 @@ export default function VariantsPage() {
                   onChange={(e) => { setGene(e.target.value); changeFilter(); }}
                 />
               </Field>
-              <Field label="Consequence" htmlFor="cons" className="w-40">
+              <Field label="Consequence" htmlFor="cons" className="w-32">
                 <Select
                   id="cons"
                   value={consequence}
@@ -292,7 +287,7 @@ export default function VariantsPage() {
                   ))}
                 </Select>
               </Field>
-              <Field label="Max AF" htmlFor="af" className="w-28">
+              <Field label="Max AF" htmlFor="af" className="w-20">
                 <Input
                   id="af"
                   inputMode="decimal"
@@ -303,7 +298,7 @@ export default function VariantsPage() {
                   onChange={(e) => { setMaxAf(e.target.value); changeFilter(); }}
                 />
               </Field>
-              <Field label="ClinVar" htmlFor="cv" className="w-44">
+              <Field label="ClinVar" htmlFor="cv" className="w-32">
                 <Select
                   id="cv"
                   value={clinvar}
@@ -322,7 +317,7 @@ export default function VariantsPage() {
                 onChange={(e) => { setShortOnly(e.target.checked); changeFilter(); }}
                 label="Shortlist only"
               />
-              <Field label="Sort by" htmlFor="sort" className="w-36">
+              <Field label="Sort by" htmlFor="sort" className="w-32">
                 <Select id="sort" value={sort} onChange={(e) => {
                   const value = e.target.value;
                   if (value === "rank" || value === "position" || value === "score" || value === "gene" || value === "af") {
@@ -338,7 +333,7 @@ export default function VariantsPage() {
                 </Select>
               </Field>
               <span className="ml-auto text-[13px] text-slate-600" role="status">
-                {total !== undefined && `${total} variants`}
+                {total !== undefined && countVariants(total)}
               </span>
             </div>
             {explainNote(stats) && <p className="m-0 px-5 pb-4 text-[13px] text-slate-600">{explainNote(stats)}</p>}

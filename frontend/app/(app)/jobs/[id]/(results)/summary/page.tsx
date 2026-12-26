@@ -13,7 +13,7 @@ import { Pill } from "@/components/ui/pill";
 import { Spinner } from "@/components/ui/spinner";
 import { api, unwrap } from "@/lib/api/client";
 import { describeError } from "@/lib/api/errors";
-import { formatNumber } from "@/lib/format";
+import { countVariants, formatNumber, qcLimits } from "@/lib/format";
 import { afRows, chromRows, consequenceRows, OTHER_CONTIGS } from "@/lib/summary-stats";
 import { useQuery } from "@/lib/use-query";
 import { annotationLabel } from "@/lib/variant-display";
@@ -41,7 +41,7 @@ function Stat({
 function ChartNote({ total, children }: { total: number; children: React.ReactNode }) {
   return (
     <p className="m-0 mt-4 text-xs text-slate-600">
-      Total: {formatNumber(total)} variants that passed QC. {children}
+      Total: {countVariants(total)} that passed QC. {children}
     </p>
   );
 }
@@ -91,7 +91,7 @@ export default function SummaryPage() {
         <Stat
           label="Passed QC"
           value={formatNumber(stats.passed_qc)}
-          note="PASS · QUAL ≥ 30 · DP ≥ 10"
+          note={qcLimits(stats.qc)}
         />
         <Stat
           label="Ti/Tv ratio"
@@ -142,12 +142,14 @@ export default function SummaryPage() {
 
       <div className="mb-3 mt-8 flex items-baseline justify-between">
         <h2 className="m-0 text-xl font-semibold">Top candidates</h2>
-        <Link
-          href={`/jobs/${id}/variants`}
-          className="text-sm font-semibold underline"
-        >
-          Browse all variants →
-        </Link>
+        {stats.passed_qc > 0 && (
+          <Link
+            href={`/jobs/${id}/variants`}
+            className="text-sm font-semibold underline"
+          >
+            Browse all variants →
+          </Link>
+        )}
       </div>
       {top.length === 0 && (
         <Card className="p-6">

@@ -3,6 +3,8 @@
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
+import { plainHyphens } from "@/lib/variant-display";
+
 /** Renders the report Markdown with the app's typography. */
 export function Markdown({ children }: { children: string }) {
   return (
@@ -16,6 +18,7 @@ export function Markdown({ children }: { children: string }) {
           />
         ),
         h2: (p) => <h2 className="mb-3 mt-8 text-xl font-semibold" {...p} />,
+        h3: (p) => <h3 className="mb-2 mt-6 text-base font-semibold" {...p} />,
         p: (p) => <p className="my-3 text-[15px] leading-relaxed" {...p} />,
         ul: (p) => (
           <ul
@@ -44,7 +47,7 @@ export function Markdown({ children }: { children: string }) {
         table: (p) => (
           <div className="my-4 overflow-x-auto rounded-lg border border-slate-200">
             <table
-              className="w-full border-collapse text-left text-sm"
+              className="w-full border-collapse text-left text-sm [&_tbody_tr:last-child_td]:border-0"
               {...p}
             />
           </div>
@@ -57,13 +60,13 @@ export function Markdown({ children }: { children: string }) {
         ),
         td: (p) => (
           <td
-            className="border-b border-slate-200 px-4 py-2.5 last-of-type:border-0"
+            className="border-b border-slate-200 px-4 py-2.5"
             {...p}
           />
         ),
       }}
     >
-      {children}
+      {plainHyphens(children)}
     </ReactMarkdown>
   );
 }

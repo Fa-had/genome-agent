@@ -7,13 +7,14 @@ import { useEffect, useState } from "react";
 import { ErrorPage } from "@/components/error-page";
 import { LogPanel } from "@/components/job/log-panel";
 import { PipelineSteps } from "@/components/job/pipeline-steps";
+import { Banner } from "@/components/ui/banner";
 import { Breadcrumb } from "@/components/ui/breadcrumb";
 import { Button, LinkButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
 import { useToast } from "@/components/ui/toast";
 import { api, unwrap } from "@/lib/api/client";
-import { describeError } from "@/lib/api/errors";
+import { canRetry, CONNECTION_LOST, describeError } from "@/lib/api/errors";
 import { useJobProgress } from "@/lib/api/hooks";
 import { formatWhen } from "@/lib/format";
 import { ordinal } from "@/lib/ordinal";
@@ -47,7 +48,9 @@ function JobView({ id, onRetried }: { id: string; onRetried: () => void }) {
     if (state === "done") router.replace(`/jobs/${id}/summary`);
   }, [state, id, router]);
 
-  if (error && !job) return <ErrorPage status={error.status} />;
+  if (error && (!job || !progress)) {
+    return <ErrorPage status={error.status} onRetry={canRetry(error.status) ? onRetried : undefined} />;
+  }
   if (!job || !progress) {
     return (
       <main className="mx-auto w-full max-w-295 px-8 py-10">
@@ -79,6 +82,7 @@ function JobView({ id, onRetried }: { id: string; onRetried: () => void }) {
   }
 
   const retryable = !NOT_RETRYABLE.test(progress.error ?? "");
+  const noneRanked = progress.error?.startsWith("NO_VARIANTS_PASSED_QC") ?? false;
   const meta = [
     job.filename,
     job.genome_build,
@@ -110,6 +114,12 @@ function JobView({ id, onRetried }: { id: string; onRetried: () => void }) {
         </div>
       </div>
 
+      {error && (
+        <Banner tone="warning" className="mt-6">
+          {canRetry(error.status) ? CONNECTION_LOST : describeError(error)}
+        </Banner>
+      )}
+
       <div className="mt-6">
         {state === "failed" && (
           <div
@@ -127,11 +137,24 @@ function JobView({ id, onRetried }: { id: string; onRetried: () => void }) {
               <p className="mb-0 mt-1.5 text-[15px] text-slate-800">
                 {progress.error ?? "An unexpected error stopped the job."}
               </p>
-              {!retryable && (
+              {!retryable && !noneRanked && (
                 <p className="mb-0 mt-2 text-sm text-slate-800">
                   Retrying would fail the same way. Start a new analysis with a
                   fixed file or different settings.
                 </p>
+              )}
+              {noneRanked && (
+                <div className="mt-2 text-sm text-slate-800">
+                  <p className="m-0">
+                    Only variants that pass QC can be shortlisted. This does not
+                    mean the file has no important variants.
+                  </p>
+                  <p className="m-0 mt-1">
+                    To try looser limits, start a new analysis with the same file
+                    and open &quot;Advanced QC settings&quot;. Looser limits also
+                    let in less reliable variants.
+                  </p>
+                </div>
               )}
               {retryable && stepsDone > 0 && (
                 <p className="mb-0 mt-2 text-sm font-semibold text-green-800">
@@ -223,7 +246,7 @@ function JobView({ id, onRetried }: { id: string; onRetried: () => void }) {
         />
         <LogPanel
           events={events}
-          live={state === "running" || state === "queued"}
+          live={!error && (state === "running" || state === "queued")}
         />
       </div>
       <p className="mt-6 text-xs text-slate-600">

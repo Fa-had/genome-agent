@@ -2,6 +2,7 @@ import csv
 import uuid
 
 import pytest
+from psycopg.types.json import Jsonb
 
 from app.api.variants import CSV_COLUMNS, _csv_cell
 from tests.api.conftest import UPLOAD, make_client, upload, vcf_bytes
@@ -59,6 +60,12 @@ def test_variants_filters_sort_detail_and_stats(user, db):
     assert sum(chrom["count"] for chrom in stats["by_chromosome"].values()) == page["total"]
     assert [variant["id"] for variant in stats["top_variants"]] == [selected]
     assert (stats["paper_genes"], stats["explain_top"]) == ([], 10)
+    assert stats["qc"] == {"pass_only": True, "min_qual": 30, "min_dp": 10}  # the defaults
+    limits = {"pass_only": False, "min_qual": 12.5, "min_dp": 3}
+    for column in ("params", "state_json"):  # as uploaded, then as the worker saved it
+        db.execute("UPDATE jobs SET params = '{}', state_json = '{}' WHERE id = %s", (job,))
+        db.execute(f"UPDATE jobs SET {column} = %s WHERE id = %s", (Jsonb({"qc": limits}), job))
+        assert user.get(f"{base}/stats").json()["qc"] == limits
     paper = db.execute(
         "INSERT INTO papers (pmid) VALUES ('99000001') "
         "ON CONFLICT (pmid) DO UPDATE SET pmid = EXCLUDED.pmid RETURNING id"

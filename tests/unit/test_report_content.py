@@ -7,7 +7,7 @@ import pytest
 from pypdf import PdfReader
 
 from agents.state import Claim, PipelineState
-from agents.steps.report import CHECK_NOTE, report_markdown, review_words
+from agents.steps.report import CHECK_NOTE, claim_text, report_markdown, review_words
 from app.report.pdf import markdown_to_pdf
 
 EVIL = "Bad ![x](http://evil.test/a.png) and <script>alert(1)</script> here."
@@ -90,7 +90,7 @@ def test_methods_names_who_wrote_the_findings(new, cached, findings, expected):
     state = PipelineState(job_id="j", file_path="f")
     methods = report_markdown(state, "f", claims, usage=usage).split("## Methods")[1]
     assert f"- AI provider (model): {expected}\n" in methods
-    word = "new AI requests" if "cache" in expected else "requests"
+    word = ("new AI " if "cache" in expected else "") + ("request" if len(new) == 1 else "requests")
     assert f"- AI use: {len(new)} {word}, 0 tokens\n" in methods
 
 
@@ -156,7 +156,25 @@ def _fonts_by_text(page) -> list[tuple[str, str]]:
 
 def test_ai_findings_headings_use_the_same_variant_form_as_the_table():
     md = _markdown()
-    assert "### chr1:94103131 G>A" in md and "### 1:94103131" not in md
+    assert "### ABCA4 · chr1:94103131 G>A" in md.replace("\\", "")
+
+
+def test_ai_findings_heading_without_a_gene_shows_only_the_variant():
+    claims = [Claim(sentence="S", source_ids=["PMID:1"], variant_key="1:5:A:G", verified=True)]
+    md = report_markdown(PipelineState(job_id="j", file_path="f"), "f", claims)
+    assert "\n### chr1:5 A>G\n" in md.replace("\\", "")
+
+
+@pytest.mark.parametrize("sentence, shown", [
+    ("Likely_pathogenic (criteria_provided,_multiple_submitters,_no_conflicts).",
+     "Likely pathogenic (criteria provided, multiple submitters, no conflicts)."),
+    ("A stop\u2011gained variant, NM_000350.3:c.12_14del.",
+     "A stop-gained variant, NM_000350.3:c.12_14del."),
+])
+def test_ai_sentences_use_plain_words_and_normal_hyphens(sentence, shown):
+    claims = [Claim(sentence=sentence, source_ids=["PMID:1"], variant_key="1:5:A:G", verified=True)]
+    md = report_markdown(PipelineState(job_id="j", file_path="f"), "f", claims)
+    assert claim_text(sentence) == shown and shown in md.replace("\\", "")
 
 
 def test_evidence_table_has_one_row_per_variant_in_score_order_in_markdown():
