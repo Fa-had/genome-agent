@@ -502,6 +502,11 @@ export interface components {
              */
             kind: "declined" | "count" | "no_data" | "failed" | "answer";
             /**
+             * Intro
+             * @default
+             */
+            intro: string;
+            /**
              * Message
              * @default
              */
@@ -884,6 +889,16 @@ export interface components {
             };
             /** Top Variants */
             top_variants: components["schemas"]["Variant"][];
+            /**
+             * Paper Genes
+             * @description Best ranked genes that have saved papers
+             */
+            paper_genes: string[];
+            /**
+             * Explain Top
+             * @description The AI explains at most this many shortlisted variants
+             */
+            explain_top: number;
         };
         /** VerifiedClaim */
         VerifiedClaim: {

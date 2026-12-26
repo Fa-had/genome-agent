@@ -22,7 +22,7 @@ from psycopg.types.json import Jsonb
 from agents.citation_verifier import Evidence, verify_evidence, verify_with_retry
 from agents.explain import MAX_PAPERS, explain_variant
 from agents.literature_agent import RECENCY_WEIGHT, find_papers
-from agents.state import STEPS, Claim, JobFailed, PipelineState, QCParams
+from agents.state import EXPLAIN_TOP, STEPS, Claim, JobFailed, PipelineState, QCParams
 from agents.steps import ingest, report
 from bio.annotation import annotate_job
 from bio.prioritiser import rank_variants
@@ -36,7 +36,6 @@ log = logging.getLogger("pipeline")
 STUB_DELAY = float(os.environ.get("PIPELINE_STUB_DELAY") or 0)
 DEFAULT_SHORTLIST_SIZE = 10  # when the job has no shortlist_size param
 
-EXPLAIN_TOP = 10  # one LLM request each, which leaves 5 of the 15 per job for retries
 # Typical use of one explain call. A second request must leave this much for each variant to come.
 TOKENS_PER_VARIANT = 4_500
 
