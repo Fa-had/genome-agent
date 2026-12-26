@@ -467,7 +467,7 @@ def ten_variants(papers_job, monkeypatch):
             )
     script, asked = {}, []
 
-    def post(_provider, messages, _max_output):
+    def post(_provider, messages, *_args):
         prompt = messages[1]["content"]
         gene = re.search(r"gene: (\w+)", prompt)[1]
         asked.append(gene)
@@ -634,7 +634,7 @@ def test_report_names_the_model_of_new_and_of_cached_answers(explain_job, monkey
     )
     monkeypatch.setattr(llm_client, "_providers", lambda: iter([provider]))
 
-    def post(_provider, messages, _max_output):
+    def post(_provider, messages, *_args):
         gene = re.search(r"gene: (\w+)", messages[1]["content"])[1]
         source = {"BRCA1": "PMID:990001", "TP53": "PMID:990002"}[gene]
         claim = {"sentence": FINDING.format(gene), "source_ids": [source]}

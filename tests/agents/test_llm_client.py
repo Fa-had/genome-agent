@@ -678,3 +678,35 @@ def test_an_answer_without_usage_counts_a_likely_estimate(llm_job, monkeypatch):
             "SELECT tokens_in, tokens_out FROM jobs WHERE id = %s", (job,)
         ).fetchone()
     assert 0 < used["tokens_in"] < 200 and used["tokens_out"] == 4  # 12 bytes
+
+
+@pytest.mark.parametrize("mode, expected", [
+    ("json_schema", {"type": "json_schema",
+                     "json_schema": {"name": "Answer", "schema": Answer.model_json_schema()}}),
+    ("json_object", {"type": "json_object"}),
+    (None, None),  # off, the default
+])
+def test_json_mode_is_sent_only_by_a_provider_that_has_it_on(llm_job, monkeypatch, mode, expected):
+    store, job, providers, _ = llm_job
+    providers[0].base_url, providers[0].json_mode = "https://provider.invalid", mode
+    sent = []
+
+    class Opener:
+        def open(self, request, timeout):
+            sent.append(json.loads(request.data))
+            return BytesIO(json.dumps(_reply()).encode())
+
+    monkeypatch.setattr(client, "_post", REAL_POST)
+    monkeypatch.setattr(client, "build_opener", lambda *_: Opener())
+    assert _complete(store, job).count == 2
+    assert [body.get("response_format") for body in sent] == [expected]
+
+
+def test_json_mode_comes_from_the_settings_and_a_wrong_value_is_refused(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    for value, expected in (("json_schema", "json_schema"), ("", None)):
+        monkeypatch.setenv("LLM_2_JSON_MODE", value)
+        assert client.Provider(_env_prefix="LLM_2_").json_mode == expected
+    monkeypatch.setenv("LLM_2_JSON_MODE", "yes")
+    with pytest.raises(client.LLMError, match=r"The LLM_2_\* settings are invalid"):
+        list(client._providers())

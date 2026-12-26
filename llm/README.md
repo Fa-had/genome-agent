@@ -10,6 +10,7 @@ Must have:
 - on 429 wait for `Retry-After`, or 4, 8, 16, 32 s without it, and automatic fallback to the next provider; clear handling of 402
 - if a provider would make us wait more than 60 s (`LLM_SWITCH_AFTER_SECONDS`), the next one is asked first (logged as "fallback")
 - `LLM_n_REASONING`: extra JSON fields that limit reasoning, in the provider's own format
+- `LLM_n_JSON_MODE`: `json_schema` or `json_object` asks the provider itself for JSON; empty means off
 - after 2 errors, timeouts or cut-off answers in a job, a provider is only the last resort
 - response cache by prompt hash (`api_cache`): a repeat run uses 0 new requests
 - JSON-schema validation, max 2 retries
