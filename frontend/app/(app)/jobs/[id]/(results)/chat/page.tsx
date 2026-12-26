@@ -30,7 +30,7 @@ const STATUS = {
 export default function ChatPage() {
   const { id } = useParams<{ id: string }>();
   const [asked, setAsked] = useState<Exchange[]>([]);
-  const { data, error, loading } = useQuery(async () => {
+  const { data, error, loading, reload } = useQuery(async () => {
     const history = unwrap(
       await api.GET("/api/jobs/{job_id}/chat", {
         params: { path: { job_id: id } },
@@ -111,7 +111,8 @@ export default function ChatPage() {
             {loading && <Spinner label="Loading the chat" />}
             {error && (
               <Banner tone="error">
-                The chat could not be loaded. {describeError(error)}
+                The chat could not be loaded. {describeError(error)}{" "}
+                <Button size="sm" variant="outline" onClick={() => void reload()}>Retry</Button>
               </Banner>
             )}
             {data && exchanges.length === 0 && (

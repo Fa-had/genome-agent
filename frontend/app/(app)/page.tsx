@@ -60,7 +60,7 @@ function AiLimitBanner({ className }: { className?: string }) {
 }
 
 export default function DashboardPage() {
-  const { data, error, loading } = useJobs();
+  const { data, error, loading, reload } = useJobs();
   // Kept here instead of reloading: a poll that started before the delete could bring the row back.
   const [deletedIds, setDeletedIds] = useState<ReadonlySet<string>>(new Set());
   const jobs = useMemo(
@@ -114,7 +114,8 @@ export default function DashboardPage() {
       <AiLimitBanner className="mb-5" />
       {error && (
         <Banner tone={polling ? "warning" : "error"} className="mb-5">
-          {polling ? CONNECTION_LOST : describeError(error)}
+          {polling ? CONNECTION_LOST : describeError(error)}{" "}
+          {!polling && <Button size="sm" variant="outline" onClick={() => void reload()}>Retry</Button>}
         </Banner>
       )}
       {demo.error && (
@@ -143,7 +144,7 @@ export default function DashboardPage() {
         </Button>
       </div>
 
-      <Card className="overflow-hidden">
+      {jobs && <Card className="overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-5">
           <CardTitle>Jobs</CardTitle>
           <div className="flex gap-3">
@@ -255,7 +256,7 @@ export default function DashboardPage() {
             </tbody>
           </table>
         </div>
-      </Card>
+      </Card>}
     </main>
   );
 }
