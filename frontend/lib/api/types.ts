@@ -663,6 +663,24 @@ export interface components {
             /** Daily Tokens */
             daily_tokens: number | null;
         };
+        /** QCParams */
+        QCParams: {
+            /**
+             * Pass Only
+             * @default true
+             */
+            pass_only: boolean;
+            /**
+             * Min Qual
+             * @default 30
+             */
+            min_qual: number;
+            /**
+             * Min Dp
+             * @default 10
+             */
+            min_dp: number;
+        };
         /** Sentence */
         Sentence: {
             /** Text */
@@ -894,6 +912,8 @@ export interface components {
              * @description Best ranked genes that have saved papers
              */
             paper_genes: string[];
+            /** @description The QC limits this job used */
+            qc: components["schemas"]["QCParams"];
             /**
              * Explain Top
              * @description The AI explains at most this many shortlisted variants
