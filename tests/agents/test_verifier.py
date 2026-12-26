@@ -645,6 +645,24 @@ def test_an_abstract_may_name_the_variant_in_another_way(hgvs, protein, name, ab
     assert (result.reject_reason or "").split(":")[0] == code
 
 
+@pytest.mark.parametrize("claimed, written, code", [
+    ("c.2827C>T", "c.2827C > T", ""), ("c.2827C > T", "c.2827C>T", ""),
+    ("c.2827C>T", "c.2827C\u00a0> T", ""),
+    ("c.2827C>T", "c.2827C > G", "ABSTRACT_MISMATCH"), ("c.2827C>T", "c.12827C > T", "ABSTRACT_MISMATCH"),
+])
+def test_spaces_in_a_change_do_not_hide_it(claimed, written, code):
+    # B-04: job 5b1a2ba1 rejected this claim, which does not name the gene, for PMID 40250125.
+    sentence = f"Individuals carrying the {claimed} variant exhibit highly variable hypertrophic " \
+        "cardiomyopathy expression."
+    abstract = "Hypertrophic cardiomyopathy is often caused by variants in MYBPC3. We generated stem " \
+        f"cell lines from five individuals: c.2373insG (n = 2) and {written} (n = 3), with highly " \
+        "variable disease expression."
+    claim = Claim(sentence=sentence, source_ids=["PMID:40250125"], variant_key="11:47337534:G:A")
+    (result,) = verify([claim], ["PMID:40250125"], [], [{"pmid": "40250125", "abstract": abstract}],
+                       gene="MYBPC3", hgvs="NM_000256.3:c.2827C>T")
+    assert (result.reject_reason or "").split(":")[0] == code
+
+
 def test_a_claim_about_the_gene_only_needs_no_variant_name_in_the_abstract():
     sentence = "TTN truncations are discussed as a cause of human cardiomyopathy."
     claim = Claim(sentence=sentence, source_ids=["PMID:1"], variant_key="2:178656457:T:A")
