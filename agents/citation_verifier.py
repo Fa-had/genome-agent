@@ -4,7 +4,8 @@ A claim is verified only if all of this is true:
   1. every source ID is in the evidence set, also an ID written inside the sentence
   2. what it says about a cited ``VCV:`` record matches the stored ClinVar record
   3. it overlaps with the saved abstract of every cited ``PMID:``
-  4. every variant it names (rsID, HGVS, genomic position) is the variant it is attached to
+  4. every variant it names (rsID, HGVS, genomic position) is the variant it is attached to, and
+     then every cited abstract names that variant, too, in any of these ways
 When something cannot be checked the claim is rejected. Rejected claims never reach the report.
 
 The checks compare words, not meaning: a claim that reuses an abstract's words to say the
@@ -14,7 +15,7 @@ opposite can still pass check 3.
 from __future__ import annotations
 
 import re
-from collections.abc import Awaitable, Callable, Iterable, Mapping
+from collections.abc import Awaitable, Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any
@@ -253,6 +254,7 @@ NUMBER_NOT_IN_SOURCE = "NUMBER_NOT_IN_SOURCE"
 UNSAFE_OR_INSTRUCTION_TEXT = "UNSAFE_OR_INSTRUCTION_TEXT"
 DUPLICATE_CLAIM = "DUPLICATE_CLAIM"
 OTHER_VARIANT = "OTHER_VARIANT"
+VARIANT_NOT_IN_ABSTRACT = "VARIANT_NOT_IN_ABSTRACT"
 
 
 def claim_key(claim: Claim) -> tuple:
@@ -439,10 +441,12 @@ def _protein(name: str) -> tuple[str, str, str] | None:
     return first, place, "fs" if "fs" in last else {"=": first, "x": "*"}.get(last, last)
 
 
-def _fits_protein(change: str, protein: str, own: str | None) -> bool:
+def _fits_protein(change: str, protein: str, own: str | None, exact: bool = False) -> bool:
     """Whether `protein` is this variant's protein change `own`. If that is not known, whether the
-    coding change is in the codon."""
+    coding change is in the codon. With `exact` only the whole known change counts."""
     named, known = _protein(protein), _protein(own or "")
+    if exact:
+        return named is not None and named == known
     if named and known:
         return named == known or (not named[2] and named[:2] == known[:2])  # "p.Arg175"
     coding, residue = re.match(r"c\.(\d+)[^\d+-]", change), re.search(r"\d+", protein)
@@ -452,17 +456,17 @@ def _fits_protein(change: str, protein: str, own: str | None) -> bool:
     return shift == 0 or (shift == 1 and ">" not in change)  # an indel may show one codon later
 
 
-def _other_variant(
-    sentence: str, key: str | None, hgvs: str, rsid: str | None, protein: str | None = None
-) -> str | None:
-    """Return a variant name in `sentence` that is not known to be this variant's name."""
+def _variant_names(
+    text: str, key: str | None, hgvs: str, rsid: str | None, protein: str | None = None,
+    exact: bool = False,
+) -> Iterator[tuple[str, bool]]:
+    """Every variant name in `text`, and whether it is known to be this variant's name."""
     chrom, pos, ref, alt = ((key or "").split(":") + [""] * 4)[:4]
     own = _change(hgvs)
-    sentence = re.sub(r"(?<=[ACGTacgt])\s*>\s*(?=[ACGTacgt])", ">", sentence)  # "c.1A > G"
-    for name in _RSID.findall(sentence):
-        if name.lower() != (rsid or "").lower():
-            return name
-    for match in _HGVS.finditer(sentence):
+    text = re.sub(r"(?<=[ACGTacgt])\s*>\s*(?=[ACGTacgt])", ">", text)  # "c.1A > G"
+    for name in _RSID.findall(text):
+        yield name, name.lower() == (rsid or "").lower()
+    for match in _HGVS.finditer(text):
         kind, name = match[1].lower(), match[2].lower()
         if kind in "gm":
             same = name == f"{pos}{ref}>{alt}".lower() if ">" in name else (
@@ -470,26 +474,45 @@ def _other_variant(
             )
         else:
             same = _change(f"{kind}.{name}") == own or (
-                kind == "p" and _fits_protein(own, name, protein)
+                kind == "p" and _fits_protein(own, name, protein, exact)
             )
-        if not same:
-            return match[0]
-    for name in _BARE_PROTEIN.findall(sentence):
+        yield match[0], same
+    for name in _BARE_PROTEIN.findall(text):
         coding = f"c.{name[1:-1]}{name[0]}>{name[-1]}".lower()  # C677T can also mean c.677C>T
-        if own != coding and not _fits_protein(own, name, protein):
-            return name
-    for match in _LOCUS.finditer(sentence):
+        yield name, own == coding or _fits_protein(own, name, protein, exact)
+    for match in _LOCUS.finditer(text):
         prefix, chrom_, pos_, *alleles = match.groups()
         pos_ = pos_.replace(",", "")
         if not (prefix or alleles[0] or len(pos_) > 5):
             continue  # a ratio such as 2:1
         same = (chrom_.upper().replace("MT", "M"), pos_) == (chrom.replace("MT", "M"), pos)
-        if not same or (alleles[0] and [a.upper() for a in alleles] != [ref, alt]):
-            return match[0].rstrip(",")
-    for name in _GENOME_POSITION.findall(sentence):
-        if name.replace(",", "") != pos:
-            return f"position {name}"
-    return None
+        same = same and (not alleles[0] or [a.upper() for a in alleles] == [ref, alt])
+        yield match[0].rstrip(","), same
+    for name in _GENOME_POSITION.findall(text):
+        yield f"position {name}", name.replace(",", "") == pos
+
+
+def _abstract_names(
+    abstract: str, claimed: list[str], key: str | None, hgvs: str, rsid: str | None,
+    protein: str | None,
+) -> bool:
+    """Whether `abstract` names this variant, which the claim calls `claimed`.
+
+    Another change in the same codon does not count. If the variant's protein change is not known,
+    the one in the claim does. Old numbering, such as BRCA1 185delAG, is not recognised.
+    """
+    proteins = (name for name in claimed if name.startswith("p.") or _BARE_PROTEIN.fullmatch(name))
+    protein = protein or next(proteins, None)
+    found = _variant_names(abstract, key, hgvs, rsid, protein, exact=True)
+    if any(same or name in claimed for name, same in found):
+        return True
+    own = _change(hgvs)
+    if not own.startswith("c."):
+        return False
+    # Abstracts also write "677C>T" or "1100delC", without "c.".
+    bases = "[acgt]*" if own.endswith(("del", "dup")) else ""
+    text = re.sub(r"\s*>\s*", ">", abstract.lower())
+    return bool(re.search(rf"(?<![\w.+*-]){re.escape(own[2:])}{bases}(?!\w)", text))
 
 
 def verify(
@@ -549,8 +572,20 @@ def verify(
         if numbers and all(source_id.startswith("VCV:") for source_id in cited):
             return f"{NUMBER_NOT_IN_SOURCE}: ClinVar does not give {', '.join(numbers)}"
         # The source may be right and still be about another variant of the same gene.
-        if other := _other_variant(claim.sentence, claim.variant_key, hgvs or "", rsid, protein):
+        variant = claim.variant_key, hgvs or "", rsid, protein
+        names = list(_variant_names(claim.sentence, *variant))
+        if other := next((name for name, same in names if not same), None):
             return f"{OTHER_VARIANT}: {other} is not known to be this variant"
+        # The gene is enough for the word check, but a paper about the gene says nothing about
+        # this variant.
+        for source_id in sorted(cited) if names else ():
+            if source_id.startswith("PMID:") and not _abstract_names(
+                abstracts.get(source_id, ""), [name for name, _ in names], *variant
+            ):
+                return (
+                    f"{VARIANT_NOT_IN_ABSTRACT}: {source_id} abstract does not name {names[0][0]}; "
+                    "write only what it says about the gene, or leave the claim out"
+                )
         return None
 
     checked: list[Claim] = []
