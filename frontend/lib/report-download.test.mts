@@ -34,6 +34,7 @@ test("each PDF failure gives a clear message", async () => {
   await assert.rejects(fetchDownload("job-1", "pdf", answer(404, "Job not found")), /This job no longer exists/);
   await assert.rejects(fetchDownload("job-1", "pdf", answer(403)), /do not have access/);
   await assert.rejects(fetchDownload("job-1", "pdf", answer(401)), /Log in again/);
+  await assert.rejects(fetchDownload("job-1", "pdf", answer(401)), { status: 401 }); // the page then opens the login page
   await assert.rejects(fetchDownload("job-1", "pdf", answer(500)), /could not be created/);
   const offline = async () => {
     throw new TypeError("Failed to fetch");

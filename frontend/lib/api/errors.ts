@@ -28,6 +28,11 @@ export function canRetry(status: number): boolean {
   return status === 0 || status === 429 || status >= 500;
 }
 
+/** Poll again? Only while the latest good data is still changing, and not after a refusal such as 401 or 404. */
+export function pollAgain(active: boolean, failedStatus?: number): boolean {
+  return active && (failedStatus === undefined || canRetry(failedStatus));
+}
+
 /** Which full-page error to show. 422 is an ID in the URL that is not a job ID, so nothing can be there. */
 export function errorPageFor(status: number): 0 | 401 | 403 | 404 | 500 {
   if (status === 422) return 404;

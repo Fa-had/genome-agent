@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { canRetry, errorPageFor, toApiError } from "./api/errors.ts";
+import { canRetry, errorPageFor, pollAgain, toApiError } from "./api/errors.ts";
 import { runQuestion } from "./chat-ask.ts";
 
 test("the reason of a 429 is read from the API's answer and reaches the chat message", async () => {
@@ -20,6 +20,15 @@ test("an error without a reason, or without the API's shape, still works", () =>
 test("polling goes on after a lost connection or server error, not after a refusal", () => {
   assert.deepEqual([0, 429, 500, 502].map(canRetry), [true, true, true, true]);
   assert.deepEqual([401, 403, 404, 422].map(canRetry), [false, false, false, false]);
+});
+
+test("only a job that is still changing is polled again, also when a load just failed", () => {
+  assert.equal(pollAgain(true), true);
+  assert.equal(pollAgain(true, 0), true); // e.g. back on a page with old data while the server is down
+  assert.equal(pollAgain(true, 503), true);
+  assert.equal(pollAgain(true, 401), false);
+  assert.equal(pollAgain(false), false);
+  assert.equal(pollAgain(false, 0), false); // nothing loaded yet: the page shows a Retry button instead
 });
 
 test("each status opens the right error page", () => {

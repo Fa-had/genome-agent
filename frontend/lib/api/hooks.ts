@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { api, unwrap, type EventsResponse, type Job, type JobEvent, type UsageToday } from "@/lib/api/client";
-import { ApiClientError, canRetry, toApiError } from "@/lib/api/errors";
+import { ApiClientError, pollAgain, toApiError } from "@/lib/api/errors";
 import { useQuery } from "@/lib/use-query";
 
 const ACTIVE = (state: string) => state === "queued" || state === "running";
@@ -34,6 +34,7 @@ export function useJobProgress(id: string) {
   const [progress, setProgress] = useState<Progress | undefined>();
   const [error, setError] = useState<ApiClientError | undefined>();
   const lastId = useRef(0);
+  const activeRef = useRef(false); // as last seen; kept while the page is hidden
 
   const loadJob = useCallback(async () => {
     const j = unwrap(await api.GET("/api/jobs/{job_id}", { params: { path: { job_id: id } } }));
@@ -56,29 +57,26 @@ export function useJobProgress(id: string) {
   useEffect(() => {
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    (async () => {
+    let current: Job | undefined; // loaded again each time the page is shown
+    const tick = async () => {
+      let failedStatus: number | undefined;
       try {
-        let current = await loadJob();
-        let res = await pollEvents();
-        const tick = async () => {
-          try {
-            res = await pollEvents();
-            if (res.state !== current.state) current = await loadJob();
-            else if (ACTIVE(res.state) && current.queue_position != null) current = await loadJob(); // position changes
-            setError(undefined);
-            if (!cancelled && ACTIVE(res.state)) timer = setTimeout(tick, 2000);
-          } catch (e) {
-            if (cancelled) return;
-            const failure = e instanceof ApiClientError ? e : toApiError(0, null);
-            setError(failure);
-            if (canRetry(failure.status)) timer = setTimeout(tick, 2000);
-          }
-        };
-        if (!cancelled && ACTIVE(res.state)) timer = setTimeout(tick, 2000);
+        current ??= await loadJob();
+        const res = await pollEvents();
+        // The state changed, or the place in the queue may have.
+        if (res.state !== current.state || (ACTIVE(res.state) && current.queue_position != null)) current = await loadJob();
+        if (cancelled) return;
+        activeRef.current = ACTIVE(res.state);
+        setError(undefined);
       } catch (e) {
-        if (!cancelled) setError(e instanceof ApiClientError ? e : toApiError(0, null));
+        if (cancelled) return;
+        const failure = e instanceof ApiClientError ? e : toApiError(0, null);
+        setError(failure);
+        failedStatus = failure.status;
       }
-    })();
+      if (pollAgain(activeRef.current, failedStatus)) timer = setTimeout(tick, 2000);
+    };
+    void tick();
     return () => {
       cancelled = true;
       if (timer) clearTimeout(timer);
