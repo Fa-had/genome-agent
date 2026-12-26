@@ -9,6 +9,11 @@ class Settings(BaseSettings):
     max_upload_mb: float = 50.0  # FR-01
     demo_vcf_path: str = "data/sample/demo_grch38.vcf"  # the "Run demo job" button
 
+    max_decompressed_mb: float = 500.0  # X-04
+    max_decompressed_lines: int = 5_000_000  # X-04
+
+    app_env: str = ""  # "dev" = local development: allows the default jwt_secret
+
     # auth (X-01)
     jwt_secret: str = "change-me"  # set a long random value in .env
     jwt_expire_minutes: int = 24 * 60
@@ -30,6 +35,15 @@ class Settings(BaseSettings):
     @property
     def max_upload_bytes(self) -> int:
         return int(self.max_upload_mb * 1024 * 1024)
+
+    def check_jwt_secret(self) -> None:
+        """The default is public in git: with it, anyone could sign in as any user."""
+        default = type(self).model_fields["jwt_secret"].default
+        if self.app_env != "dev" and self.jwt_secret.strip() in ("", default):
+            raise RuntimeError(
+                "JWT_SECRET is empty or the default value: set a long random one in .env "
+                "(or APP_ENV=dev, only for local development)"
+            )
 
 
 settings = Settings()
