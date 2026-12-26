@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { canRetry, toApiError } from "./api/errors.ts";
+import { canRetry, errorPageFor, toApiError } from "./api/errors.ts";
 import { runQuestion } from "./chat-ask.ts";
 
 test("the reason of a 429 is read from the API's answer and reaches the chat message", async () => {
@@ -20,4 +20,9 @@ test("an error without a reason, or without the API's shape, still works", () =>
 test("polling goes on after a lost connection or server error, not after a refusal", () => {
   assert.deepEqual([0, 429, 500, 502].map(canRetry), [true, true, true, true]);
   assert.deepEqual([401, 403, 404, 422].map(canRetry), [false, false, false, false]);
+});
+
+test("each status opens the right error page", () => {
+  assert.deepEqual([0, 401, 403, 404].map(errorPageFor), [0, 401, 403, 404]);
+  assert.deepEqual([422, 429, 500, 502].map(errorPageFor), [404, 500, 500, 500]);
 });
