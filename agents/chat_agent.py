@@ -38,6 +38,7 @@ MAX_CLAIMS = 5
 MAX_CLAIM_BYTES = 600
 MAX_PROMPT_VARIANTS = 3
 MAX_QUESTION = 500
+MAX_SENTENCE = 400
 MAX_OUTPUT_TOKENS = 1_024
 MAX_WAIT = 20  # seconds one AI call may wait for a provider; then the user reads "AI is busy"
 MAX_JOURNAL = 80
@@ -88,7 +89,7 @@ class ChatTools:
         rows = self._conn.execute(
             "SELECT v.id, concat_ws(':', v.chrom, v.pos, v.ref, v.alt) AS key, v.rank, "
             "v.priority_score, a.gene, a.hgvs, a.consequence, a.gnomad_af, a.clinvar_id, "
-            "a.clinvar_sig, a.clinvar_review, a.raw->>'rsid' AS rsid "
+            "a.clinvar_sig, a.clinvar_review, a.raw->>'rsid' AS rsid, v.shortlisted "
             f"{_JOB_VARIANTS} LEFT JOIN annotations a ON a.variant_id = v.id "
             f"{_OWNED} AND v.passed_qc{where} "
             "ORDER BY v.rank NULLS LAST, v.chrom, v.pos, v.ref, v.alt LIMIT %s",
@@ -220,6 +221,10 @@ NO_PAPERS = (
     "No papers are saved for {} in this job. Papers are searched only for shortlisted variants."
 )
 OTHER_VARIANTS = "This job also has other {} variants. No verified finding is shown for them."
+LOWER_RANKED = (
+    "The shortlisted {0} variants (rank {1}) have no verified findings. "
+    "What follows is about lower-ranked {0} variants."
+)
 TOO_LONG = "Some verified findings are too long to show here."
 AI_BUSY = "The AI is busy right now. Please try again in a minute."
 PARTIAL = "The AI stopped before the answer was complete. The sentences shown are verified."
@@ -280,7 +285,7 @@ _COUNTS = {
 
 class Sentence(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    text: str = Field(min_length=1, max_length=400)
+    text: str = Field(min_length=1, max_length=MAX_SENTENCE)
     source_ids: list[
         Annotated[str, StringConstraints(pattern=r"^(?:PMID:[0-9]+|VCV:[0-9]{9})$")]
     ] = Field(min_length=1, max_length=5)
@@ -297,6 +302,7 @@ class ChatReply(BaseModel):
     """Safe to show: `sentences` holds verified sentences, or saved papers listed by code."""
 
     kind: Literal["declined", "count", "no_data", "failed", "answer"]
+    intro: str = ""  # written by code, to show before the sentences
     message: str = ""
     sentences: list[Sentence] = Field(default_factory=list)
     disclaimer: Literal["Research use only"] = "Research use only"
@@ -485,6 +491,23 @@ def _absent_gene(
     return ChatReply(kind="no_data", message=NOT_IN_JOB.format(word))
 
 
+def _variant_name(row: dict) -> str:
+    name = row["hgvs"] or row["key"]
+    if len(name) > MAX_NAME:  # keep the start: it has the position
+        name = name[:MAX_NAME] + "..."
+    return f"{row['gene']} {name}"
+
+
+def _lower_ranked_note(variants: list[dict], shown: set[str]) -> str:
+    """Says that a gene's shortlisted variants have nothing to show, so only others follow."""
+    ranks = [str(row["rank"]) for row in variants if row["shortlisted"]]
+    if not ranks or not shown or len({row["gene"] for row in variants}) > 1:
+        return ""
+    if any(row["shortlisted"] and row["key"] in shown for row in variants):
+        return ""
+    return LOWER_RANKED.format(variants[0]["gene"], ", ".join(ranks))
+
+
 def _known_findings(tools: ChatTools, question: str) -> ChatReply | None:
     """The verified claims of the variants of the one gene the question asks about.
 
@@ -502,14 +525,12 @@ def _known_findings(tools: ChatTools, question: str) -> ChatReply | None:
     several = len(variants) > 1
     if match["hgvs"]:
         variants = tools.find_variants(gene=genes[0], hgvs=match["hgvs"], limit=MAX_VARIANTS)
-    sentences, notes = [], []
+    sentences, notes, with_claims = [], [], set()
     for row in variants:
         # A claim may say only "this variant", so with several variants code adds which one.
-        name = row["hgvs"] or row["key"]
-        if len(name) > MAX_NAME:  # keep the start: it has the position
-            name = name[:MAX_NAME] + "..."
-        name = f"{row['gene']} {name}: " if several else ""
-        claims = tools.list_claims(row["id"])
+        name = f"{_variant_name(row)}: " if several else ""
+        if claims := tools.list_claims(row["id"]):
+            with_claims.add(row["key"])
         for claim in claims:
             try:
                 sentences.append(
@@ -519,8 +540,12 @@ def _known_findings(tools: ChatTools, question: str) -> ChatReply | None:
                 notes.append(TOO_LONG)
         if not claims:
             notes.append(OTHER_VARIANTS.format(row["gene"]))
-    message = " ".join(dict.fromkeys(notes))
-    return ChatReply(kind="answer", message=message, sentences=sentences) if sentences else None
+    if not sentences:
+        return None
+    return ChatReply(
+        kind="answer", message=" ".join(dict.fromkeys(notes)), sentences=sentences,
+        intro=_lower_ranked_note(variants, with_claims),
+    )
 
 
 def _paper_list(tools: ChatTools, question: str) -> ChatReply | None:
@@ -555,6 +580,7 @@ class Source(NamedTuple):
     block: str
     key: str
     evidence: Evidence
+    name: str = ""  # set if the prompt has several variants of this gene
 
 
 def _sources(tools: ChatTools, variants: list[dict]) -> list[Source]:
@@ -582,12 +608,13 @@ def _sources(tools: ChatTools, variants: list[dict]) -> list[Source]:
             if set(claim["source_ids"]) <= evidence.source_ids:
                 ids = ", ".join(claim["source_ids"])
                 block += f"\nChecked finding: {_clean(claim['sentence'], MAX_CLAIM_BYTES)} ({ids})"
-        found.append(Source(block, row["key"], evidence))
+        several = sum(other["gene"] == row["gene"] for other in variants) > 1
+        found.append(Source(block, row["key"], evidence, _variant_name(row) if several else ""))
     return found
 
 
-def _prepare(tools: ChatTools, question: str) -> ChatReply | tuple[str, list[Source]]:
-    """The reply if code can give it, otherwise the prompt for the LLM and its sources."""
+def _prepare(tools: ChatTools, question: str) -> ChatReply | tuple[str, list[Source], str]:
+    """The reply if code can give it, otherwise the LLM's prompt, its sources and the intro."""
     # Counts first: "how many variants do I have" would look medical. A plain count holds only
     # known words, so nothing medical can hide in it.
     count = _plain_count(question)
@@ -605,7 +632,8 @@ def _prepare(tools: ChatTools, question: str) -> ChatReply | tuple[str, list[Sou
         return ChatReply(kind="count", message=text.format(summary[field]))
     if reply := papers or _known_findings(tools, question):
         return reply
-    if not (sources := _sources(tools, _pick_variants(tools, question))):
+    variants = _pick_variants(tools, question)
+    if not (sources := _sources(tools, variants)):
         return ChatReply(kind="no_data", message=NO_DATA)
     # _clean and build_evidence escape "<", so no text can close these tags.
     prompt = (
@@ -613,7 +641,7 @@ def _prepare(tools: ChatTools, question: str) -> ChatReply | tuple[str, list[Sou
         + "\n</untrusted_sources>\n\n"
         f"<untrusted_question>\n{_clean(question, MAX_QUESTION)}\n</untrusted_question>"
     )
-    return prompt, sources
+    return prompt, sources, _lower_ranked_note(variants, {source.key for source in sources})
 
 
 VARIANT_MISMATCH = "VARIANT_MISMATCH"
@@ -692,6 +720,17 @@ def _verify(sentences: list[Sentence], sources: list[Source]) -> list[Claim]:
     return results
 
 
+def _shown(claim: Claim, source: Source) -> Sentence:
+    """The verified sentence, with the variant in front if it does not name it itself."""
+    text = claim.sentence
+    change = (source.evidence.hgvs or "").rpartition(":")[2] or source.key
+    if source.name and change not in text and source.key not in text:
+        text = f"{source.name}: {text}"
+    if len(text) > MAX_SENTENCE:
+        text = claim.sentence
+    return Sentence(text=text, source_ids=claim.source_ids)
+
+
 def _feedback(rejected: list[Claim]) -> str:
     lines = [
         f"- {_clean(claim.sentence)} ({', '.join(claim.source_ids)}) "
@@ -713,13 +752,18 @@ async def _run(
     prepared = await asyncio.to_thread(_prepare, tools, question)
     if isinstance(prepared, ChatReply):
         reply.kind, reply.message = prepared.kind, prepared.message
-        reply.sentences = prepared.sentences
+        reply.sentences, reply.intro = prepared.sentences, prepared.intro
+        if reply.intro:
+            yield ChatEvent(type="sentence", text=reply.intro, source_ids=[])
         for sentence in reply.sentences:
             yield ChatEvent(type="sentence", text=sentence.text, source_ids=sentence.source_ids)
         if not reply.sentences:
             yield ChatEvent(type="sentence", text=reply.message, source_ids=[])
         return
-    prompt, sources = prepared
+    prompt, sources, intro = prepared
+    by_key = {source.key: source for source in sources}  # best rank first
+    order = list(by_key)
+    kept: list[Sentence] = []  # as the AI wrote them, to check again
     usage = client.ChatUsage()
     feedback = ""
     for attempt in range(usage.budget.max_answers_per_question):
@@ -733,15 +777,17 @@ async def _run(
         finally:
             counts.ai_requests = usage.requests
         # Checked together with the earlier ones, so a retry cannot repeat a sentence that passed.
-        checked = _verify(reply.sentences + answer.sentences, sources)
-        passed = [
-            Sentence(text=claim.sentence, source_ids=claim.source_ids)
-            for claim in checked if claim.verified
-        ]
+        checked = _verify(kept + answer.sentences, sources)
         # The earlier sentences come first and pass again, so only the new ones are left to send.
-        new = passed[len(reply.sentences):]
-        reply.sentences = passed
-        if passed:
+        passed = [claim for claim in checked if claim.verified][len(kept):]
+        passed.sort(key=lambda claim: order.index(claim.variant_key))
+        kept += [Sentence(text=claim.sentence, source_ids=claim.source_ids) for claim in passed]
+        new = [_shown(claim, by_key[claim.variant_key]) for claim in passed]
+        if new and intro and not reply.intro:
+            reply.intro = intro
+            yield ChatEvent(type="sentence", text=intro, source_ids=[])
+        reply.sentences = reply.sentences + new
+        if reply.sentences:
             reply.kind, reply.message = "answer", ""
         for sentence in new:
             yield ChatEvent(type="sentence", text=sentence.text, source_ids=sentence.source_ids)
@@ -776,7 +822,7 @@ async def stream_answer(store, tools: ChatTools, question: str) -> AsyncIterator
 
     - status: what the agent is doing now. "correcting" is the one retry of rejected sentences.
     - sentence: show it, with a chip for each source ID. It is sent as soon as it is verified and
-      never taken back. Text written by code (declined, count, nothing found) comes the same way,
+      never taken back. Text written by code (declined, count, nothing found, `intro`) comes the same way,
       with an empty source_ids list. Listed papers and claims that the
       pipeline verified are also sent by code, each with its source IDs.
     - error: at most one. The AI, a provider or the database failed. Sentences sent before it are

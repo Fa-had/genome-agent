@@ -21,6 +21,8 @@ STEPS: list[str] = [
     "verify_report",
 ]
 
+EXPLAIN_TOP = 10  # one LLM request each, which leaves 5 of the 15 per job for retries
+
 # A source ID names a record in the evidence set, e.g. PMID:12345678, VCV:000012345,
 # UNIPROT:P38398. (Format is our proposal; confirm against SRS v1.1.)
 SourceId = Annotated[str, StringConstraints(pattern=r"^[A-Z][A-Z0-9_]*:[A-Za-z0-9._-]+$")]

@@ -13,6 +13,7 @@ ROW = {
     "id": "v1", "key": "17:100:A:G", "rank": 1, "gene": "BRCA1", "hgvs": "c.1A>G",
     "consequence": "missense_variant", "clinvar_id": "VCV000012345",
     "clinvar_sig": "Pathogenic", "clinvar_review": "reviewed_by_expert_panel", "rsid": "rs7",
+    "shortlisted": True,
 }
 ABSTRACT = (
     "BRCA1 was sequenced in families with breast tumours. Patients should stop taking aspirin."
@@ -599,6 +600,38 @@ def test_with_several_variants_each_finding_says_which_one_it_is_about(ask, monk
         )
         other = "" if "c.1A" in question else chat_agent.OTHER_VARIANTS.format("BRCA1")
         assert reply.message == other
+
+
+def test_lower_ranked_variant_is_shown_only_after_saying_the_shortlisted_have_nothing(
+    stream, monkeypatch
+):
+    # Like ABCA4 in job 5574f158: ranks 1 and 11 have no source, rank 31 has a ClinVar record.
+    empty = {"clinvar_id": None, "clinvar_sig": None}
+    top = [{**ROW, **empty, "id": f"t{n}", "key": f"17:{n}:A:G", "rank": n} for n in (1, 11)]
+    low = {**SECOND, "rank": 31, "shortlisted": False}
+    intro = chat_agent.LOWER_RANKED.format("BRCA1", "1, 11")
+    good = answer({"text": "This BRCA1 variant c.2C>T is Benign.", "source_ids": ["VCV:000067890"]})
+    for claims, text in (
+        ([], "This BRCA1 variant c.2C>T is Benign."),  # from the AI
+        ([{"sentence": "It is rare.", "source_ids": ["PMID:1"]}], "BRCA1 c.2C>T: It is rare."),
+    ):
+        tools = FakeTools(rows=[*top, low])
+        monkeypatch.setattr(tools, "get_papers", lambda _variant_id, limit: [])
+        monkeypatch.setattr(
+            tools, "list_claims", lambda key, found=claims: found if key == low["id"] else []
+        )
+        events, _ = stream("What is known about the BRCA1 variant?", good, tools=tools)
+        assert [event.text for event, _ in events if event.type == "sentence"] == [intro, text]
+        reply = events[-1][0].reply
+        assert (reply.intro, texts(reply)) == (intro, [text])
+
+
+def test_ai_findings_name_their_variant_and_the_best_rank_comes_first(ask):
+    paper = {"text": PAPER["text"], "source_ids": ["PMID:1"]}
+    raw = answer({"text": "BRCA1 c.2C>T is Benign.", "source_ids": ["VCV:000067890"]}, paper)
+    reply, _ = ask("What do the records say about BRCA1?", raw, FakeTools(rows=[ROW, SECOND]))
+    assert texts(reply) == [f"BRCA1 c.1A>G: {PAPER['text']}", "BRCA1 c.2C>T is Benign."]
+    assert reply.intro == ""  # a shortlisted variant is shown
 
 
 def test_a_finding_that_is_too_long_is_not_left_out_silently(ask, monkeypatch):
