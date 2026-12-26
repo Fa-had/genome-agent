@@ -86,6 +86,19 @@ def test_stored_alleles_are_trimmed_like_variant_keys(db, tmp_path):
     assert db.execute("SELECT pos, ref, alt FROM variants WHERE job_id=%s", (jid,)).fetchone() == (101, "CT", "C")
 
 
+def test_rsids_from_the_id_column_reach_the_annotations(db, tmp_path):
+    names = ["rs7", "COSV1;rs8", ".", "rs1;rs2"]  # the last one: unclear which rsID is meant
+    rows = [row(pos=100 + n, name=name) for n, name in enumerate(names)]
+    jid = new_job(db, write_vcf(tmp_path / "t.vcf", rows, META))
+    query = ("SELECT a.raw->>'rsid' FROM variants v JOIN annotations a ON a.variant_id = v.id "
+             "WHERE v.job_id = %s ORDER BY v.pos")
+    expected = [("rs7",), ("rs8",), (None,), (None,)]
+    run()
+    assert db.execute(query, (jid,)).fetchall() == expected
+    pipeline.annotate_job(JobStore(URL), jid, "GRCh38")  # a retry keeps them
+    assert db.execute(query, (jid,)).fetchall() == expected
+
+
 def test_duplicate_records_are_stored_once(db, tmp_path):
     jid = new_job(db, write_vcf(tmp_path / "t.vcf", [row(pos=100), row(pos=100, chrom="chr1"), row(pos=101)], META))
     run()
