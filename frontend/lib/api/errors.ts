@@ -28,6 +28,12 @@ export function canRetry(status: number): boolean {
   return status === 0 || status === 429 || status >= 500;
 }
 
+/** Which full-page error to show. 422 is an ID in the URL that is not a job ID, so nothing can be there. */
+export function errorPageFor(status: number): 0 | 401 | 403 | 404 | 500 {
+  if (status === 422) return 404;
+  return status === 0 || status === 401 || status === 403 || status === 404 ? status : 500;
+}
+
 export const CONNECTION_LOST = "Connection lost, retrying. What you see may be out of date.";
 
 /** Plain-language message for an error code: what happened and what to do next. */
