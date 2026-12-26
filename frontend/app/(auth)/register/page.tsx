@@ -57,6 +57,7 @@ export default function RegisterPage() {
           text: "Every claim checked against its source",
         },
       ]}
+      footnote="Public or anonymised data only."
     >
       <h2 className="m-0 text-[28px] font-bold tracking-tight">
         Create your account

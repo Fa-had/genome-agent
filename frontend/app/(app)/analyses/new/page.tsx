@@ -18,7 +18,7 @@ import {
   tooLargeMessage,
 } from "@/lib/api/errors";
 import { formatBytes, stripExtension } from "@/lib/format";
-import { WHAT_HAPPENS_NEXT } from "@/lib/pipeline";
+import { PIPELINE } from "@/lib/pipeline";
 import { cn } from "@/lib/utils";
 
 type Problem = { title: string; lines: string[]; hint?: string };
@@ -377,7 +377,7 @@ export default function NewAnalysisPage() {
         <Card className="p-6">
           <CardTitle className="mb-4">What happens next</CardTitle>
           <ol className="m-0 flex list-none flex-col gap-4 p-0">
-            {WHAT_HAPPENS_NEXT.map((s, i) => (
+            {PIPELINE.map((s, i) => (
               <li key={s.title} className="flex gap-3">
                 <span className="flex size-6 flex-none items-center justify-center rounded-full bg-teal-50 text-xs font-semibold text-teal-700">
                   {i + 1}
