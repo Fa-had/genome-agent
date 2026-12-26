@@ -1,12 +1,13 @@
 "use client";
 
-import { FlaskConical, Plus } from "lucide-react";
+import { BookOpen, FlaskConical, ListFilter, Plus, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
 import { DeleteJobButton } from "@/components/job/delete-job-button";
 import { StatusPill } from "@/components/job/status-pill";
+import { LogoMark } from "@/components/shell/logo";
 import { Button, LinkButton } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { Input, Select } from "@/components/ui/field";
@@ -135,7 +136,7 @@ export default function DashboardPage() {
             </p>
             <p className="m-0 mt-0.5 text-sm text-slate-700">
               ~100 public variants (GRCh38) with known ClinVar pathogenic
-              variants mixed in.
+              variants mixed in. Usually takes a few minutes.
             </p>
           </div>
         </div>
@@ -264,26 +265,26 @@ export default function DashboardPage() {
 function EmptyDashboard({ demo }: { demo: ReturnType<typeof useRunDemo> }) {
   const how = [
     {
-      n: 1,
+      icon: ListFilter,
       title: "Filter and rank",
       text: "QC removes low-quality calls. A fixed scoring rule puts rare, damaging variants first.",
     },
     {
-      n: 2,
+      icon: BookOpen,
       title: "Find the evidence",
       text: "ClinVar, gnomAD and ranked PubMed papers are gathered for each shortlisted variant.",
     },
     {
-      n: 3,
+      icon: ShieldCheck,
       title: "Verify every claim",
       text: "The explanation cites a source on every line, and claims the source does not support are dropped.",
     },
   ];
   return (
     <main className="mx-auto w-full max-w-275 px-8 py-14">
-      <div className="mx-auto max-w-155 text-center">
-        <span className="mx-auto mb-5 flex size-14 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
-          <FlaskConical className="size-7" aria-hidden />
+      <Card className="px-6 py-12 text-center">
+        <span className="mx-auto mb-5 flex size-16 items-center justify-center rounded-xl bg-teal-50">
+          <LogoMark size={40} />
         </span>
         <h1 className="m-0 text-[32px] font-bold tracking-tight">
           No analyses yet
@@ -307,16 +308,14 @@ function EmptyDashboard({ demo }: { demo: ReturnType<typeof useRunDemo> }) {
           </LinkButton>
         </div>
         <p className="mt-3 text-[13px] text-slate-600">
-          The demo uses ~100 public GRCh38 variants and takes about 3 minutes.
+          The demo uses ~100 public GRCh38 variants and usually takes a few minutes.
         </p>
-      </div>
-      <h2 className="mb-4 mt-14 text-lg font-semibold">How it works</h2>
+      </Card>
+      <h2 className="mb-4 mt-8 text-lg font-semibold">How it works</h2>
       <div className="grid gap-4 md:grid-cols-3">
         {how.map((h) => (
-          <Card key={h.n} className="p-5">
-            <span className="mb-3 flex size-7 items-center justify-center rounded-full bg-teal-50 text-[13px] font-semibold text-teal-700">
-              {h.n}
-            </span>
+          <Card key={h.title} className="p-5">
+            <h.icon className="mb-3 size-5 text-teal-700" aria-hidden />
             <h3 className="m-0 text-[15px] font-semibold">{h.title}</h3>
             <p className="mt-1.5 text-sm leading-relaxed text-slate-700">
               {h.text}
