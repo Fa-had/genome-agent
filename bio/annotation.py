@@ -116,7 +116,24 @@ def _has_gene_and_consequence(values):
     return bool(values.get("gene") and values.get("consequence"))
 
 
-def _annotate_batch(store, rows, build, timeouts, skipped):
+class _Progress:
+    """Job events about the annotate step: at most one per 10%, so about ten database writes."""
+
+    def __init__(self, store, job_id, total):
+        self.store, self.job_id, self.total, self.done = store, job_id, total, 0
+
+    def event(self, message, level="info"):
+        self.store.add_event(self.job_id, "annotate", message, level)
+
+    def advance(self, count):
+        before = self.done * 10 // self.total
+        self.done += count
+        # Not at 100%: the results are saved after that, and the step then writes its own event.
+        if before < self.done * 10 // self.total and self.done < self.total:
+            self.event(f"Annotating variants: {self.done:,} of {self.total:,}")
+
+
+def _annotate_batch(store, rows, build, timeouts, skipped, progress):
     """Yield one annotation per row. VEP is not asked any more after MAX_VEP_TIMEOUTS timeouts;
     the variants that it was not asked about are added to `skipped`."""
     my_ids = {
@@ -130,12 +147,19 @@ def _annotate_batch(store, rows, build, timeouts, skipped):
         values = parsed.get(my_ids[ident], {})
         if not _has_gene_and_consequence(values) or (build == "GRCh38" and values.get("cadd") is None):
             fallback_ids[ident] = f"{row['chrom']} {row['pos']} . {row['ref']} {row['alt']} . . ."
+    progress.advance(len(rows) - len(fallback_ids))
     fallback = {}
     for batch in batched(fallback_ids.values(), vep.BATCH_SIZE):
-        if len(timeouts) >= MAX_VEP_TIMEOUTS:
+        if len(timeouts) < MAX_VEP_TIMEOUTS:
+            fallback.update(_fetch(store, vep, list(batch), build, timeouts))
+        else:
+            if not skipped:
+                progress.event(
+                    f"VEP did not answer {len(timeouts)} times, so it is skipped for the other "
+                    "variants of this job", "warning",
+                )
             skipped += batch
-            continue
-        fallback.update(_fetch(store, vep, list(batch), build, timeouts))
+        progress.advance(len(batch))
 
     for row in rows:
         ident = row["id"]
@@ -178,16 +202,16 @@ def annotate_job(
     with store.connect() as conn:
         rows = conn.execute(SELECT_VARIANTS, (build, job_id)).fetchall()
     # UCSC's legacy hg19 mitochondrial reference has different coordinates from rCRS.
-    eligible = (row for row in rows if not legacy_mitochondria or row["chrom"] != "MT")
+    eligible = [row for row in rows if not legacy_mitochondria or row["chrom"] != "MT"]
     timeouts, skipped = [], []
+    progress = _Progress(store, job_id, len(eligible))
     results = [
         result
         for batch in batched(eligible, myvariant.BATCH_SIZE)
-        for result in _annotate_batch(store, batch, build, timeouts, skipped)
+        for result in _annotate_batch(store, batch, build, timeouts, skipped, progress)
     ]
     if skipped:
-        store.add_event(
-            job_id, "annotate",
+        progress.event(
             f"VEP did not answer in time ({len(timeouts)} timeouts), so {len(skipped)} variants "
             "were not looked up there. They keep the data from the other sources.", "warning",
         )

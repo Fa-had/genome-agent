@@ -56,8 +56,38 @@ def test_rsid_comes_from_the_vcf_then_myvariant_then_vep(
         vep: {"1 100 . A G . . .": {"colocated_variants": [{"id": name} for name in in_vep]}},
     }
     monkeypatch.setattr(annotation, "cached_call", lambda _store, provider, *_: hits[provider])
-    [result] = annotation._annotate_batch(None, [row], "GRCh38", [], [])
+    [result] = annotation._annotate_batch(None, [row], "GRCh38", [], [], MagicMock())
     assert result["raw"].obj == ({"rsid": expected} if expected else {})
+
+
+def _store(count):
+    """A fake store with a job of `count` variants."""
+    store = MagicMock()
+    conn = store.connect.return_value.__enter__.return_value
+    conn.execute.return_value.fetchall.return_value = [
+        {"id": n, "chrom": "1", "pos": n, "ref": "A", "alt": "G", "variation_id": None,
+         "clnsig": None, "review_status": None, "clinvar_gene": None, "rsid": None}
+        for n in range(1, count + 1)
+    ]
+    return store
+
+
+def _messages(store):
+    return [call.args[2] for call in store.add_event.call_args_list]
+
+
+@pytest.mark.parametrize("count, first, written", [
+    (1371, "160 of 1,371", 9),  # VEP gets 80 at a time, and 80 is less than 10%
+    (20_000, "2,000 of 20,000", 9),
+    (5, None, 0), (0, None, 0),  # done in one request
+])
+def test_progress_is_written_about_every_ten_percent(monkeypatch, count, first, written):
+    monkeypatch.setattr(annotation, "cached_call", lambda *_: {})
+    store = _store(count)
+    annotation.annotate_job(store, "job", "GRCh38")
+    messages = _messages(store)
+    assert len(messages) == written
+    assert not first or messages[0] == f"Annotating variants: {first}"
 
 
 @pytest.mark.parametrize("error, vep_calls", [
@@ -67,14 +97,7 @@ def test_rsid_comes_from_the_vcf_then_myvariant_then_vep(
 def test_vep_is_skipped_for_the_rest_of_the_job_after_three_timeouts(
     monkeypatch, error, vep_calls
 ):
-    rows = [
-        {"id": n, "chrom": "1", "pos": n, "ref": "A", "alt": "G", "variation_id": None,
-         "clnsig": None, "review_status": None, "clinvar_gene": None, "rsid": None}
-        for n in range(1, 401)  # five VEP batches of 80
-    ]
-    store = MagicMock()
-    conn = store.connect.return_value.__enter__.return_value
-    conn.execute.return_value.fetchall.return_value = rows
+    store = _store(400)  # five VEP batches of 80
     calls = []
 
     def cached_call(_store, provider, _ids, _build):
@@ -86,8 +109,10 @@ def test_vep_is_skipped_for_the_rest_of_the_job_after_three_timeouts(
     monkeypatch.setattr(annotation, "cached_call", cached_call)
     assert annotation.annotate_job(store, "job", "GRCh38") == (0, 400)
     assert calls.count(annotation.vep) == vep_calls
-    messages = [call.args[2] for call in store.add_event.call_args_list]
+    steps = [f"Annotating variants: {done} of 400" for done in (80, 160, 240, 320)]
+    messages = _messages(store)
     if vep_calls == 3:
-        assert len(messages) == 1 and "3 timeouts), so 160 variants" in messages[0]
-    else:
-        assert messages == []
+        skip_note, total = messages.pop(3), messages.pop()  # at once, and the number at the end
+        assert "VEP did not answer 3 times, so it is skipped" in skip_note
+        assert "3 timeouts), so 160 variants" in total
+    assert messages == steps
