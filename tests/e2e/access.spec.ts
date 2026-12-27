@@ -31,13 +31,24 @@ test("only the owner can open a job", async ({ page: owner, browser }) => {
     other.on("response", (r) => {
       if (r.url().includes("/api/jobs/")) statuses.push(r.status());
     });
-    for (const address of [link, `${link}/summary`, `${link}/variants`, `${link}/report`]) {
+    for (const address of [link, `${link}/summary`, `${link}/variants`, `${link}/chat`, `${link}/report`]) {
       await other.goto(address);
       await expect(other.getByRole("heading", { name: "This analysis belongs to another account" })).toBeVisible();
       await expectNoData(other);
     }
     // The server refuses too; a page that only hides the data would get a 200.
     expect(new Set(statuses)).toEqual(new Set([403]));
+
+    await other.goto(`${link}/chat`);
+    await expect(other.getByRole("heading", { name: "This analysis belongs to another account" })).toBeVisible();
+    await expect(other.getByLabel("Ask about this job's data")).toHaveCount(0); // no box to type in
+    const chat = `${link.replace("/jobs/", "/api/jobs/")}/chat`;
+    const question = { question: `What is known about ${GENE}?` };
+    const refused = await other.request.post(chat, { data: question });
+    expect(refused.status()).toBe(403);
+    expect((await refused.json()).error.code).toBe("NOT_OWNER");
+    // The same request works for the owner, so it is refused because of the user.
+    expect((await owner.request.post(chat, { data: question })).status()).toBe(200);
   });
 
   await test.step("a logged-out visitor", async () => {
