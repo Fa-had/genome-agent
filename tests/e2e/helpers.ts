@@ -21,6 +21,12 @@ export async function uploadDemo(page: Page, name: string) {
   await expect(page.getByRole("heading", { name: `Analysing ${name}` })).toBeVisible();
 }
 
+/** The badge at the top of the page (X-09). First make sure the right screen is open. */
+export async function expectResearchOnly(page: Page) {
+  await page.evaluate(() => scrollTo(0, 0)); // an earlier click may have scrolled down
+  await expect(page.getByRole("banner").getByText("Research use only", { exact: true })).toBeInViewport();
+}
+
 /** The progress bar's value, 0 to 100. */
 export async function percentDone(page: Page) {
   return Number(await page.getByRole("progressbar").getAttribute("aria-valuenow", { timeout: 1_000 }));

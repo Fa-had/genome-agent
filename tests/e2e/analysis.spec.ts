@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 
 import { expect, test, type Page } from "@playwright/test";
 
-import { newUser, percentDone, uploadDemo } from "./helpers";
+import { expectResearchOnly, newUser, percentDone, uploadDemo } from "./helpers";
 
 /** The big number under a label on the Summary page. */
 const stat = (page: Page, label: string) =>
@@ -29,12 +29,30 @@ async function download(page: Page, button: string) {
 
 test("upload the demo VCF, read the results, chat, download the report", async ({ page }) => {
   await newUser(page);
+
+  await test.step("dashboard and upload page", async () => {
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "No analyses yet" })).toBeVisible();
+    await expectResearchOnly(page);
+    await page.goto("/analyses/new");
+    await expect(page.getByRole("button", { name: "Check genome build" })).toBeVisible();
+    await expectResearchOnly(page);
+  });
+
   await uploadDemo(page, "E2E demo");
 
   await test.step("progress", async () => {
     const first = await percentDone(page);
-    // It moves without a page reload.
-    await expect.poll(() => percentDone(page)).toBeGreaterThan(first);
+    // It moves without a page reload, and within 4 seconds (FR-09). A step takes about 1 s here.
+    await expect.poll(() => percentDone(page), { timeout: 4_000, intervals: [100] }).toBeGreaterThan(first);
+    await expectResearchOnly(page);
+
+    // A refresh keeps every line of the history.
+    const log = page.getByRole("region", { name: "Live log" }).getByRole("log");
+    const before = await log.innerText();
+    expect(before).toContain("read_vcf");
+    await page.reload();
+    await expect.poll(() => log.innerText()).toContain(before);
     await expect(page).toHaveURL(/\/jobs\/[\w-]+\/summary$/, { timeout: 45_000 });
   });
 
@@ -43,6 +61,7 @@ test("upload the demo VCF, read the results, chat, download the report", async (
     await expect(stat(page, "Passed QC")).toHaveText("90"); // 10 demo variants are made to fail
     await expect(stat(page, "Shortlisted")).toHaveText("20");
     await expect(page.getByRole("main").getByText(/Research use only\. Not a diagnostic tool/)).toBeVisible();
+    await expectResearchOnly(page);
   });
 
   await test.step("variants and drawer", async () => {
@@ -60,11 +79,14 @@ test("upload the demo VCF, read the results, chat, download the report", async (
     await expect(claims.filter({ hasText: "Variants in MSH2 altered protein function" }).getByRole("link"))
       .toHaveAttribute("href", /^https:\/\/pubmed\.ncbi\.nlm\.nih\.gov\/99\d{7}\/$/);
     await expect(drawer.getByText("Research use only")).toBeVisible();
+    await expectResearchOnly(page);
   });
 
   await test.step("chat", async () => {
     await openTab(page, "Chat");
     const chat = page.getByRole("log", { name: "Conversation" });
+    await expect(page.getByLabel("Ask about this job's data")).toBeVisible();
+    await expectResearchOnly(page);
     const stream = await ask(page, "What do the papers say about the function of MSH2 in cells?");
     expect(stream).toContain('"status":"writing"'); // the AI wrote it; some questions need no AI
     const answer = chat.getByRole("paragraph").filter({ hasText: "Variants in MSH2 altered protein function" });
@@ -80,6 +102,7 @@ test("upload the demo VCF, read the results, chat, download the report", async (
   await test.step("report and downloads", async () => {
     await openTab(page, "Report");
     await expect(page.getByRole("main").getByText("ClinVar lists the MSH2 variant").first()).toBeVisible();
+    await expectResearchOnly(page);
 
     const pdf = await download(page, "PDF report");
     expect(pdf.name).toBe("E2E_demo-report.pdf");
