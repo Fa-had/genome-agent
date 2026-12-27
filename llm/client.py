@@ -461,7 +461,11 @@ def _run_chain(
                     continue
                 status = "paced"
             else:
-                add_usage(requests=1, tokens_in=prompt_tokens, tokens_out=max_output)
+                try:
+                    add_usage(requests=1, tokens_in=prompt_tokens, tokens_out=max_output)
+                except Exception:  # job cancelled: not sent, so give the provider its tokens back
+                    _settle(conn, lambda **_: None, provider, slot, reserved, (0, 0))
+                    raise
                 started = monotonic()
 
                 def log(outcome, level="warning", *, model=model, started=started):
