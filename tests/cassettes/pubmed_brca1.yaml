@@ -1,0 +1,1066 @@
+interactions:
+- request:
+    body: db=pubmed&term=BRCA1+pathogenic+variant+breast+cancer&retmax=5&sort=relevance&retmode=json
+    headers:
+      Connection:
+      - close
+      Content-Length:
+      - '90'
+      Content-Type:
+      - application/x-www-form-urlencoded
+      Host:
+      - eutils.ncbi.nlm.nih.gov
+      User-Agent:
+      - Python-urllib/3.12
+    method: POST
+    uri: https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi
+  response:
+    body:
+      string: '{"header":{"type":"esearch","version":"0.3"},"esearchresult":{"count":"2293","retmax":"5","retstart":"0","idlist":["37232349","40795806","39028150","38030749","37824776"],"translationset":[{"from":"BRCA1","to":"\"brca1
+        protein, human\"[Supplementary Concept] OR \"brca1 protein, human\"[All Fields]
+        OR \"brca1\"[All Fields] OR \"genes, brca1\"[MeSH Terms] OR (\"genes\"[All
+        Fields] AND \"brca1\"[All Fields]) OR \"brca1 genes\"[All Fields] OR \"brca1''s\"[All
+        Fields]"},{"from":"pathogenic","to":"\"pathogen\"[All Fields] OR \"pathogen''s\"[All
+        Fields] OR \"pathogene\"[All Fields] OR \"pathogenes\"[All Fields] OR \"pathogenic\"[All
+        Fields] OR \"pathogenically\"[All Fields] OR \"pathogenicities\"[All Fields]
+        OR \"pathogenicity\"[Subheading] OR \"pathogenicity\"[All Fields] OR \"virulence\"[MeSH
+        Terms] OR \"virulence\"[All Fields] OR \"pathogenity\"[All Fields] OR \"pathogenous\"[All
+        Fields] OR \"pathogens\"[All Fields]"},{"from":"variant","to":"\"variant\"[All
+        Fields] OR \"variant''s\"[All Fields] OR \"variants\"[All Fields]"},{"from":"breast
+        cancer","to":"\"breast neoplasms\"[MeSH Terms] OR (\"breast\"[All Fields]
+        AND \"neoplasms\"[All Fields]) OR \"breast neoplasms\"[All Fields] OR (\"breast\"[All
+        Fields] AND \"cancer\"[All Fields]) OR \"breast cancer\"[All Fields]"}],"querytranslation":"(\"brca1
+        protein human\"[Supplementary Concept] OR \"brca1 protein human\"[All Fields]
+        OR \"brca1\"[All Fields] OR \"genes, brca1\"[MeSH Terms] OR (\"genes\"[All
+        Fields] AND \"brca1\"[All Fields]) OR \"brca1 genes\"[All Fields] OR \"brca1
+        s\"[All Fields]) AND (\"pathogen\"[All Fields] OR \"pathogen s\"[All Fields]
+        OR \"pathogene\"[All Fields] OR \"pathogenes\"[All Fields] OR \"pathogenic\"[All
+        Fields] OR \"pathogenically\"[All Fields] OR \"pathogenicities\"[All Fields]
+        OR \"pathogenicity\"[MeSH Subheading] OR \"pathogenicity\"[All Fields] OR
+        \"virulence\"[MeSH Terms] OR \"virulence\"[All Fields] OR \"pathogenity\"[All
+        Fields] OR \"pathogenous\"[All Fields] OR \"pathogens\"[All Fields]) AND (\"variant\"[All
+        Fields] OR \"variant s\"[All Fields] OR \"variants\"[All Fields]) AND (\"breast
+        neoplasms\"[MeSH Terms] OR (\"breast\"[All Fields] AND \"neoplasms\"[All Fields])
+        OR \"breast neoplasms\"[All Fields] OR (\"breast\"[All Fields] AND \"cancer\"[All
+        Fields]) OR \"breast cancer\"[All Fields])"}}
+
+        '
+    headers:
+      Content-Type:
+      - application/json; charset=UTF-8
+    status:
+      code: 200
+      message: OK
+- request:
+    body: db=pubmed&id=37232349%2C40795806%2C39028150%2C38030749%2C37824776&retmode=xml
+    headers:
+      Connection:
+      - close
+      Content-Length:
+      - '77'
+      Content-Type:
+      - application/x-www-form-urlencoded
+      Host:
+      - eutils.ncbi.nlm.nih.gov
+      User-Agent:
+      - Python-urllib/3.12
+    method: POST
+    uri: https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi
+  response:
+    body:
+      string: '<?xml version="1.0" ?>
+
+        <!DOCTYPE PubmedArticleSet PUBLIC "-//NLM//DTD PubMedArticle, 1st January
+        2025//EN" "https://dtd.nlm.nih.gov/ncbi/pubmed/out/pubmed_250101.dtd">
+
+        <PubmedArticleSet>
+
+        <PubmedArticle><MedlineCitation Status="MEDLINE" Owner="NLM" IndexingMethod="Automated"><PMID
+        Version="1">37232349</PMID><DateCompleted><Year>2023</Year><Month>05</Month><Day>29</Day></DateCompleted><DateRevised><Year>2023</Year><Month>07</Month><Day>01</Day></DateRevised><Article
+        PubModel="Print-Electronic"><Journal><ISSN IssnType="Electronic">1791-3004</ISSN><JournalIssue
+        CitedMedium="Internet"><Volume>28</Volume><Issue>1</Issue><PubDate><Year>2023</Year><Month>Jul</Month></PubDate></JournalIssue><Title>Molecular
+        medicine reports</Title><ISOAbbreviation>Mol Med Rep</ISOAbbreviation></Journal><ArticleTitle><i>BRCA1</i>
+        VUS: A functional analysis to differentiate pathogenic from benign variants
+        identified in clinical diagnostic panels for breast cancer.</ArticleTitle><ELocationID
+        EIdType="pii" ValidYN="Y">136</ELocationID><ELocationID EIdType="doi" ValidYN="Y">10.3892/mmr.2023.13023</ELocationID><Abstract><AbstractText>Genetic
+        testing for susceptibility genes through next&#x2011;generation sequencing
+        (NGS) has become a widely used technique. Using this, a number of genetic
+        variants have been identified, several of which are variants of unknown significance
+        (VUS). These VUS can either be pathogenic or benign. However, since their
+        biological effect remains unclear, functional assays are required to classify
+        their functional nature. As the use of NGS becomes more mainstream as a diagnostic
+        tool in clinical practice, the number of VUS is expected to increase. This
+        necessitates their biological and functional classification. In the present
+        study, a VUS was identified in the <i>BRCA1</i> gene (NM_007294.3:c.1067A&gt;G)
+        in two women at risk for breast cancer, for which no functional data has been
+        reported. Therefore, peripheral lymphocytes were isolated from the two women
+        and also from two women without the VUS. DNA from all samples were sequenced
+        by NGS of a breast cancer clinical panel. Since the <i>BRCA1</i> gene is involved
+        in DNA repair and apoptosis, the functional assays chromosomal aberrations,
+        cytokinesis&#x2011;blocked micronucleus, comet, &#x3b3;H2AX, caspase and TUNEL
+        assays were then conducted on these lymphocytes after a genotoxic challenge
+        by ionizing radiation or doxorubicin to assess the functional role of this
+        VUS. The micronucleus and TUNEL assays revealed a lower degree of DNA induced&#x2011;damage
+        in the VUS group compared with those without the VUS. The other assays showed
+        no significant differences between the groups. These results suggested that
+        this <i>BRCA1</i> VUS is likely benign, since the VUS carriers were apparently
+        protected from deleterious chromosomal rearrangements, subsequent genomic
+        instability and activation of apoptosis.</AbstractText></Abstract><AuthorList
+        CompleteYN="Y"><Author ValidYN="Y" EqualContrib="Y"><LastName>Louren&#xe7;o</LastName><ForeName>Rita
+        Adubeiro</ForeName><Initials>RA</Initials><AffiliationInfo><Affiliation>ToxOmics,
+        NOVA Medical School, Faculdade de Ci&#xea;ncias M&#xe9;dicas, NMS, FCM, Universidade
+        NOVA de Lisboa; 1150&#x2011;082 Lisbon, Portugal.</Affiliation></AffiliationInfo></Author><Author
+        ValidYN="Y" EqualContrib="Y"><LastName>Lan&#xe7;a</LastName><ForeName>Miguel</ForeName><Initials>M</Initials><AffiliationInfo><Affiliation>ToxOmics,
+        NOVA Medical School, Faculdade de Ci&#xea;ncias M&#xe9;dicas, NMS, FCM, Universidade
+        NOVA de Lisboa; 1150&#x2011;082 Lisbon, Portugal.</Affiliation></AffiliationInfo></Author><Author
+        ValidYN="Y"><LastName>Monteiro Gil</LastName><ForeName>Oct&#xe1;via</ForeName><Initials>O</Initials><AffiliationInfo><Affiliation>Center
+        for Nuclear Sciences and Technologies, Instituto Superior T&#xe9;cnico, Universidade
+        de Lisboa, 2695&#x2011;066 Bobadela, Loures, Portugal.</Affiliation></AffiliationInfo></Author><Author
+        ValidYN="Y"><LastName>Cardoso</LastName><ForeName>Joana</ForeName><Initials>J</Initials><AffiliationInfo><Affiliation>Ophiomics&#x2011;Precision
+        Medicine, 1600&#x2011;514 Lisbon, Portugal.</Affiliation></AffiliationInfo></Author><Author
+        ValidYN="Y"><LastName>Louren&#xe7;o</LastName><ForeName>Teresa</ForeName><Initials>T</Initials><AffiliationInfo><Affiliation>Ophiomics&#x2011;Precision
+        Medicine, 1600&#x2011;514 Lisbon, Portugal.</Affiliation></AffiliationInfo></Author><Author
+        ValidYN="Y"><LastName>Pereira-Leal</LastName><ForeName>Jos&#xe9; B</ForeName><Initials>JB</Initials><AffiliationInfo><Affiliation>Ophiomics&#x2011;Precision
+        Medicine, 1600&#x2011;514 Lisbon, Portugal.</Affiliation></AffiliationInfo></Author><Author
+        ValidYN="Y"><LastName>Rodrigues</LastName><ForeName>Ant&#xf3;nio Sebasti&#xe3;o</ForeName><Initials>AS</Initials><AffiliationInfo><Affiliation>ToxOmics,
+        NOVA Medical School, Faculdade de Ci&#xea;ncias M&#xe9;dicas, NMS, FCM, Universidade
+        NOVA de Lisboa; 1150&#x2011;082 Lisbon, Portugal.</Affiliation></AffiliationInfo></Author><Author
+        ValidYN="Y"><LastName>Rueff</LastName><ForeName>Jos&#xe9;</ForeName><Initials>J</Initials><AffiliationInfo><Affiliation>ToxOmics,
+        NOVA Medical School, Faculdade de Ci&#xea;ncias M&#xe9;dicas, NMS, FCM, Universidade
+        NOVA de Lisboa; 1150&#x2011;082 Lisbon, Portugal.</Affiliation></AffiliationInfo></Author><Author
+        ValidYN="Y"><LastName>Nunes Silva</LastName><ForeName>Susana</ForeName><Initials>S</Initials><AffiliationInfo><Affiliation>ToxOmics,
+        NOVA Medical School, Faculdade de Ci&#xea;ncias M&#xe9;dicas, NMS, FCM, Universidade
+        NOVA de Lisboa; 1150&#x2011;082 Lisbon, Portugal.</Affiliation></AffiliationInfo></Author></AuthorList><Language>eng</Language><PublicationTypeList><PublicationType
+        UI="D016428">Journal Article</PublicationType></PublicationTypeList><ArticleDate
+        DateType="Electronic"><Year>2023</Year><Month>05</Month><Day>26</Day></ArticleDate></Article><MedlineJournalInfo><Country>Greece</Country><MedlineTA>Mol
+        Med Rep</MedlineTA><NlmUniqueID>101475259</NlmUniqueID><ISSNLinking>1791-2997</ISSNLinking></MedlineJournalInfo><ChemicalList><Chemical><RegistryNumber>0</RegistryNumber><NameOfSubstance
+        UI="D019313">BRCA1 Protein</NameOfSubstance></Chemical><Chemical><RegistryNumber>0</RegistryNumber><NameOfSubstance
+        UI="D024682">BRCA2 Protein</NameOfSubstance></Chemical><Chemical><RegistryNumber>0</RegistryNumber><NameOfSubstance
+        UI="C492913">BRCA1 protein, human</NameOfSubstance></Chemical></ChemicalList><CitationSubset>IM</CitationSubset><MeshHeadingList><MeshHeading><DescriptorName
+        UI="D005260" MajorTopicYN="N">Female</DescriptorName></MeshHeading><MeshHeading><DescriptorName
+        UI="D006801" MajorTopicYN="N">Humans</DescriptorName></MeshHeading><MeshHeading><DescriptorName
+        UI="D001943" MajorTopicYN="Y">Breast Neoplasms</DescriptorName><QualifierName
+        UI="Q000175" MajorTopicYN="N">diagnosis</QualifierName><QualifierName UI="Q000235"
+        MajorTopicYN="N">genetics</QualifierName><QualifierName UI="Q000473" MajorTopicYN="N">pathology</QualifierName></MeshHeading><MeshHeading><DescriptorName
+        UI="D019313" MajorTopicYN="N">BRCA1 Protein</DescriptorName><QualifierName
+        UI="Q000235" MajorTopicYN="N">genetics</QualifierName><QualifierName UI="Q000378"
+        MajorTopicYN="N">metabolism</QualifierName></MeshHeading><MeshHeading><DescriptorName
+        UI="D005820" MajorTopicYN="N">Genetic Testing</DescriptorName><QualifierName
+        UI="Q000379" MajorTopicYN="N">methods</QualifierName></MeshHeading><MeshHeading><DescriptorName
+        UI="D019398" MajorTopicYN="N">Genes, BRCA1</DescriptorName></MeshHeading><MeshHeading><DescriptorName
+        UI="D004260" MajorTopicYN="N">DNA Repair</DescriptorName></MeshHeading><MeshHeading><DescriptorName
+        UI="D004249" MajorTopicYN="N">DNA Damage</DescriptorName><QualifierName UI="Q000235"
+        MajorTopicYN="N">genetics</QualifierName></MeshHeading><MeshHeading><DescriptorName
+        UI="D020022" MajorTopicYN="N">Genetic Predisposition to Disease</DescriptorName></MeshHeading><MeshHeading><DescriptorName
+        UI="D010051" MajorTopicYN="Y">Ovarian Neoplasms</DescriptorName><QualifierName
+        UI="Q000235" MajorTopicYN="N">genetics</QualifierName></MeshHeading><MeshHeading><DescriptorName
+        UI="D024682" MajorTopicYN="N">BRCA2 Protein</DescriptorName><QualifierName
+        UI="Q000235" MajorTopicYN="N">genetics</QualifierName></MeshHeading></MeshHeadingList><KeywordList
+        Owner="NOTNLM"><Keyword MajorTopicYN="N">BRCA1</Keyword><Keyword MajorTopicYN="N">breast
+        cancer</Keyword><Keyword MajorTopicYN="N">functional analysis of VUS</Keyword><Keyword
+        MajorTopicYN="N">genotoxic challenge</Keyword><Keyword MajorTopicYN="N">next&#x2011;generation
+        sequencing</Keyword><Keyword MajorTopicYN="N">variants of unknown significance
+        (VUS)</Keyword></KeywordList><CoiStatement>The authors declare that they have
+        no competing interests.</CoiStatement></MedlineCitation><PubmedData><History><PubMedPubDate
+        PubStatus="received"><Year>2022</Year><Month>8</Month><Day>19</Day></PubMedPubDate><PubMedPubDate
+        PubStatus="accepted"><Year>2023</Year><Month>2</Month><Day>15</Day></PubMedPubDate><PubMedPubDate
+        PubStatus="medline"><Year>2023</Year><Month>5</Month><Day>29</Day><Hour>6</Hour><Minute>42</Minute></PubMedPubDate><PubMedPubDate
+        PubStatus="pubmed"><Year>2023</Year><Month>5</Month><Day>26</Day><Hour>13</Hour><Minute>9</Minute></PubMedPubDate><PubMedPubDate
+        PubStatus="entrez"><Year>2023</Year><Month>5</Month><Day>26</Day><Hour>6</Hour><Minute>23</Minute></PubMedPubDate><PubMedPubDate
+        PubStatus="pmc-release"><Year>2023</Year><Month>5</Month><Day>26</Day></PubMedPubDate></History><PublicationStatus>ppublish</PublicationStatus><ArticleIdList><ArticleId
+        IdType="pubmed">37232349</ArticleId><ArticleId IdType="pmc">PMC10280555</ArticleId><ArticleId
+        IdType="doi">10.3892/mmr.2023.13023</ArticleId><ArticleId IdType="pii">136</ArticleId></ArticleIdList><ReferenceList><Reference><Citation>Kar
+        SP, Beesley J, Amin Al Olama A, Michailidou K, Tyrer J, Kote-Jarai Z, Lawrenson
+        K, Lindstrom S, Ramus SJ, Thompson DJ, et al. Genome-wide meta-analyses of
+        breast, ovarian, and prostate cancer association studies identify multiple
+        new susceptibility loci shared by at least two cancer types. Cancer Discov.
+        2016;6:1052&#x2013;1067. doi: 10.1158/2159-8290.CD-15-1227.</Citation><ArticleIdList><ArticleId
+        IdType="doi">10.1158/2159-8290.CD-15-1227</ArticleId><ArticleId IdType="pmc">PMC5010513</ArticleId><ArticleId
+        IdType="pubmed">27432226</ArticleId></ArticleIdList></Reference><Reference><Citation>Paulo
+        P, Pinto P, Peixoto A, Santos C, Pinto C, Rocha P, Veiga I, Soares G, Machado
+        C, Ramos F, Teixeira MR. Validation of a next-generation sequencing pipeline
+        for the molecular diagnosis of multiple inherited cancer predisposing syndromes.
+        J Mol Diagn. 2017;19:502&#x2013;513. doi: 10.1016/j.jmoldx.2017.05.001.</Citation><ArticleIdList><ArticleId
+        IdType="doi">10.1016/j.jmoldx.2017.05.001</ArticleId><ArticleId IdType="pubmed">28529006</ArticleId></ArticleIdList></Reference><Reference><Citation>Pinto
+        P, Paulo P, Santos C, Rocha P, Pinto C, Veiga I, Pinheiro M, Peixoto A, Teixeira
+        MR. Implementation of next-generation sequencing for molecular diagnosis of
+        hereditary breast and ovarian cancer highlights its genetic heterogeneity.
+        Breast Cancer Res Treat. 2016;159:245&#x2013;256. doi: 10.1007/s10549-016-3948-z.</Citation><ArticleIdList><ArticleId
+        IdType="doi">10.1007/s10549-016-3948-z</ArticleId><ArticleId IdType="pubmed">27553368</ArticleId></ArticleIdList></Reference><Reference><Citation>Breast
+        Cancer Association Consortium, corp-author. Dorling L, Carvalho S, Allen J,
+        Gonz&#xe1;lez-Neira A, Luccarini C, Wahlstr&#xf6;m C, Pooley KA, Parsons MT,
+        Fortuno C, et al. Breast cancer risk genes-association analysis in more than
+        113,000 women. N Engl J Med. 2021;384:428&#x2013;439. doi: 10.1056/NEJMoa1913948.</Citation><ArticleIdList><ArticleId
+        IdType="doi">10.1056/NEJMoa1913948</ArticleId><ArticleId IdType="pmc">PMC7611105</ArticleId><ArticleId
+        IdType="pubmed">33471991</ArticleId></ArticleIdList></Reference><Reference><Citation>Eccles
+        DM, Mitchell G, Monteiro ANA, Schmutzler R, Couch FJ, Spurdle AB, G&#xf3;mez-Garc&#xed;a
+        EB, ENIGMA Clinical Working Group BRCA1 and BRCA2 genetic testing-pitfalls
+        and recommendations for managing variants of uncertain clinical significance.
+        Ann Oncol. 2015;26:2057&#x2013;2065. doi: 10.1093/annonc/mdv278.</Citation><ArticleIdList><ArticleId
+        IdType="doi">10.1093/annonc/mdv278</ArticleId><ArticleId IdType="pmc">PMC5006185</ArticleId><ArticleId
+        IdType="pubmed">26153499</ArticleId></ArticleIdList></Reference><Reference><Citation>Gasparini
+        P, Lovat F, Fassan M, Casadei L, Cascione L, Jacob NK, Carasi S, Palmieri
+        D, Costinean S, Shapiro CL, et al. Protective role of miR-155 in breast cancer
+        through RAD51 targeting impairs homologous recombination after irradiation.
+        Proc Natl Acad Sci USA. 2014;111:4536&#x2013;4541. doi: 10.1073/pnas.1402604111.</Citation><ArticleIdList><ArticleId
+        IdType="doi">10.1073/pnas.1402604111</ArticleId><ArticleId IdType="pmc">PMC3970505</ArticleId><ArticleId
+        IdType="pubmed">24616504</ArticleId></ArticleIdList></Reference><Reference><Citation>Lord
+        CJ, Ashworth A. The DNA damage response and cancer therapy. Nature. 2012;481:287&#x2013;294.
+        doi: 10.1038/nature10760.</Citation><ArticleIdList><ArticleId IdType="doi">10.1038/nature10760</ArticleId><ArticleId
+        IdType="pubmed">22258607</ArticleId></ArticleIdList></Reference><Reference><Citation>Prasad
+        CB, Prasad SB, Yadav SS, Pandey LK, Singh S, Pradhan S, Narayan G. Olaparib
+        modulates DNA repair efficiency, sensitizes cervical cancer cells to cisplatin
+        and exhibits anti-metastatic property. Sci Rep. 2017;7:12876. doi: 10.1038/s41598-017-13232-3.</Citation><ArticleIdList><ArticleId
+        IdType="doi">10.1038/s41598-017-13232-3</ArticleId><ArticleId IdType="pmc">PMC5634505</ArticleId><ArticleId
+        IdType="pubmed">28993682</ArticleId></ArticleIdList></Reference><Reference><Citation>Ratanaphan
+        A. A DNA repair BRCA1 estrogen receptor and targeted therapy in breast cancer.
+        Int J Mol Sci. 2012;13:14898&#x2013;14916. doi: 10.3390/ijms131114898.</Citation><ArticleIdList><ArticleId
+        IdType="doi">10.3390/ijms131114898</ArticleId><ArticleId IdType="pmc">PMC3509617</ArticleId><ArticleId
+        IdType="pubmed">23203101</ArticleId></ArticleIdList></Reference><Reference><Citation>Conde
+        J, Silva SN, Azevedo AP, Teixeira V, Pina JE, Rueff J, Gaspar JF. Association
+        of common variants in mismatch repair genes and breast cancer susceptibility:
+        A multigene study. BMC Cancer. 2009;9:344. doi: 10.1186/1471-2407-9-344.</Citation><ArticleIdList><ArticleId
+        IdType="doi">10.1186/1471-2407-9-344</ArticleId><ArticleId IdType="pmc">PMC2761943</ArticleId><ArticleId
+        IdType="pubmed">19781088</ArticleId></ArticleIdList></Reference><Reference><Citation>Silva
+        SN, Costa B, Rueff J, Gaspar JF. DNA repair perspectives in thyroid and breast
+        cancer: The role of DNA repair polymorphisms. In: Vengrova S, editor. DNA
+        Repair and Human Health. InTech; 2011.</Citation></Reference><Reference><Citation>Silva
+        SN, Moita R, Azevedo AP, Gouveia R, Manita I, Pina JE, Rueff J, Gaspar J.
+        Menopausal age and XRCC1 gene polymorphisms: Role in breast cancer risk. Cancer
+        Detect Prev. 2007;31:303&#x2013;309. doi: 10.1016/j.cdp.2007.07.001.</Citation><ArticleIdList><ArticleId
+        IdType="doi">10.1016/j.cdp.2007.07.001</ArticleId><ArticleId IdType="pubmed">17935911</ArticleId></ArticleIdList></Reference><Reference><Citation>Silva
+        SN, Tomar M, Paulo C, Gomes BC, Azevedo AP, Teixeira V, Pina JE, Rueff J,
+        Gaspar JF. Breast cancer risk and common single nucleotide polymorphisms in
+        homologous recombination DNA repair pathway genes XRCC2, XRCC3, NBS1 and RAD51.
+        Cancer Epidemiol. 2010;34:85&#x2013;92. doi: 10.1016/j.canep.2009.11.002.</Citation><ArticleIdList><ArticleId
+        IdType="doi">10.1016/j.canep.2009.11.002</ArticleId><ArticleId IdType="pubmed">20004634</ArticleId></ArticleIdList></Reference><Reference><Citation>Gomes
+        BC, Silva SN, Azevedo AP, Manita I, Gil OM, Ferreira TC, Limbert E, Rueff
+        J, Gaspar JF. The role of common variants of non-homologous end-joining repair
+        genes XRCC4, LIG4 and Ku80 in thyroid cancer risk. Oncol Rep. 2010;24:1079&#x2013;1085.</Citation><ArticleIdList><ArticleId
+        IdType="pubmed">20811692</ArticleId></ArticleIdList></Reference><Reference><Citation>Helleday
+        T. The underlying mechanism for the PARP and BRCA synthetic lethality: Clearing
+        up the misunderstandings. Mol Oncol. 2011;5:387&#x2013;393. doi: 10.1016/j.molonc.2011.07.001.</Citation><ArticleIdList><ArticleId
+        IdType="doi">10.1016/j.molonc.2011.07.001</ArticleId><ArticleId IdType="pmc">PMC5528309</ArticleId><ArticleId
+        IdType="pubmed">21821475</ArticleId></ArticleIdList></Reference><Reference><Citation>Lord
+        CJ, Ashworth A. BRCAness revisited. Nat Rev Cancer. 2016;16:110&#x2013;120.
+        doi: 10.1038/nrc.2015.21.</Citation><ArticleIdList><ArticleId IdType="doi">10.1038/nrc.2015.21</ArticleId><ArticleId
+        IdType="pubmed">26775620</ArticleId></ArticleIdList></Reference><Reference><Citation>Roy
+        R, Chun J, Powell SN. BRCA1 and BRCA2: Different roles in a common pathway
+        of genome protection. Nat Rev Cancer. 2011;12:68&#x2013;78. doi: 10.1038/nrc3181.</Citation><ArticleIdList><ArticleId
+        IdType="doi">10.1038/nrc3181</ArticleId><ArticleId IdType="pmc">PMC4972490</ArticleId><ArticleId
+        IdType="pubmed">22193408</ArticleId></ArticleIdList></Reference><Reference><Citation>Sonnenblick
+        A, de Azambuja E, Azim HA, Jr, Piccart M. An update on PARP inhibitors-moving
+        to the adjuvant setting. Nat Rev Clin Oncol. 2015;12:27&#x2013;41. doi: 10.1038/nrclinonc.2014.163.</Citation><ArticleIdList><ArticleId
+        IdType="doi">10.1038/nrclinonc.2014.163</ArticleId><ArticleId IdType="pubmed">25286972</ArticleId></ArticleIdList></Reference><Reference><Citation>Christou
+        C, Kyriacou K. BRCA1 and Its network of interacting partners. Biology (Basel)
+        2013;2:40&#x2013;63.</Citation><ArticleIdList><ArticleId IdType="pmc">PMC4009870</ArticleId><ArticleId
+        IdType="pubmed">24832651</ArticleId></ArticleIdList></Reference><Reference><Citation>Sharma
+        B, Kaur RP, Raut S, Munshi A. BRCA1 mutation spectrum, functions, and therapeutic
+        strategies: The story so far. Curr Probl Cancer. 2018;42:189&#x2013;207. doi:
+        10.1016/j.currproblcancer.2018.01.001.</Citation><ArticleIdList><ArticleId
+        IdType="doi">10.1016/j.currproblcancer.2018.01.001</ArticleId><ArticleId IdType="pubmed">29452958</ArticleId></ArticleIdList></Reference><Reference><Citation>Colas
+        C, Golmard L, de Pauw A, Caputo SM, Stoppa-Lyonnet D. &#x2018;Decoding hereditary
+        breast cancer&#x2019; benefits and questions from multigene panel testing.
+        Breast. 2019;45:29&#x2013;35. doi: 10.1016/j.breast.2019.01.002.</Citation><ArticleIdList><ArticleId
+        IdType="doi">10.1016/j.breast.2019.01.002</ArticleId><ArticleId IdType="pubmed">30822622</ArticleId></ArticleIdList></Reference><Reference><Citation>Cal&#xf2;
+        V, Bruno L, La Paglia L, Perez M, Margarese N, Di Gaudio F, Russo A. The clinical
+        significance of unknown sequence variants in BRCA genes. Cancers (Basel) 2010;2:1644&#x2013;1660.
+        doi: 10.3390/cancers2031644.</Citation><ArticleIdList><ArticleId IdType="doi">10.3390/cancers2031644</ArticleId><ArticleId
+        IdType="pmc">PMC3837329</ArticleId><ArticleId IdType="pubmed">24281179</ArticleId></ArticleIdList></Reference><Reference><Citation>Beitsch
+        PD, Whitworth PW, Hughes K, Patel R, Rosen B, Compagnoni G, Baron P, Simmons
+        R, Smith LA, Grady I, et al. Underdiagnosis of hereditary breast cancer: Are
+        genetic testing guidelines a tool or an obstacle? J Clin Oncol. 2019;37:453&#x2013;460.
+        doi: 10.1200/JCO.18.01631.</Citation><ArticleIdList><ArticleId IdType="doi">10.1200/JCO.18.01631</ArticleId><ArticleId
+        IdType="pmc">PMC6380523</ArticleId><ArticleId IdType="pubmed">30526229</ArticleId></ArticleIdList></Reference><Reference><Citation>Kuchenbaecker
+        KB, Hopper JL, Barnes DR, Phillips KA, Mooij TM, Roos-Blom MJ, Jervis S, van
+        Leeuwen FE, Milne RL, Andrieu N, et al. Risks of breast, ovarian, and contralateral
+        breast cancer for BRCA1 and BRCA2 mutation carriers. JAMA. 2017;317:2402.
+        doi: 10.1001/jama.2017.7112.</Citation><ArticleIdList><ArticleId IdType="doi">10.1001/jama.2017.7112</ArticleId><ArticleId
+        IdType="pubmed">28632866</ArticleId></ArticleIdList></Reference><Reference><Citation>Martins
+        V, Antunes AC, Cardoso J, Santos L, Gil OM. Influence of age and gender in
+        response to &#x3b3;-radiation in Portuguese individuals using chromosomal
+        aberration assay-preliminary findings. Radiat Meas. 2011;46:1000&#x2013;1003.
+        doi: 10.1016/j.radmeas.2011.05.002.</Citation><ArticleIdList><ArticleId IdType="doi">10.1016/j.radmeas.2011.05.002</ArticleId></ArticleIdList></Reference><Reference><Citation>Gil
+        OM, Oliveira NG, Rodrigues AS, Laires A, Ferreira TC, Limbert E, L&#xe9;onard
+        A, Gerber G, Rueff J. Cytogenetic alterations and oxidative stress in thyroid
+        cancer patients after iodine-131 therapy. Mutagenesis. 2000;15:69&#x2013;75.
+        doi: 10.1093/mutage/15.1.69.</Citation><ArticleIdList><ArticleId IdType="doi">10.1093/mutage/15.1.69</ArticleId><ArticleId
+        IdType="pubmed">10640533</ArticleId></ArticleIdList></Reference><Reference><Citation>Rodrigues
+        AS, Oliveira NG, Gil OM, L&#xe9;onard A, Rueff J. Use of cytogenetic indicators
+        in radiobiology. Radiat Prot Dosimetry. 2005;115:455&#x2013;460. doi: 10.1093/rpd/nci072.</Citation><ArticleIdList><ArticleId
+        IdType="doi">10.1093/rpd/nci072</ArticleId><ArticleId IdType="pubmed">16381766</ArticleId></ArticleIdList></Reference><Reference><Citation>Rueff
+        J, Br&#xe1;s A, Crist&#xf3;v&#xe3;o L, Mexia J, S&#xe1; da Costa M, Pires
+        V. DNA strand breaks and chromosomal aberrations induced by H2O2 and 60Co
+        gamma-radiation. Mutat Res. 1993;289:197&#x2013;204. doi: 10.1016/0027-5107(93)90070-V.</Citation><ArticleIdList><ArticleId
+        IdType="doi">10.1016/0027-5107(93)90070-V</ArticleId><ArticleId IdType="pubmed">7690888</ArticleId></ArticleIdList></Reference><Reference><Citation>Cytogenetic
+        Dosimetry, corp-author. International Atomic Energy Agency; Vienna: 2011.
+        Applications in preparedness for and response to radiation emergencies.</Citation></Reference><Reference><Citation>Antunes
+        AC, Martins V, Cardoso J, Santos L, Monteiro Gil O. The cytokinesis-blocked
+        micronucleus assay: Dose estimation and inter-individual differences in the
+        response to &#x3b3;-radiation. Mutat Res Genet Toxicol Environ Mutagen. 2014;760:17&#x2013;22.
+        doi: 10.1016/j.mrgentox.2013.09.012.</Citation><ArticleIdList><ArticleId IdType="doi">10.1016/j.mrgentox.2013.09.012</ArticleId><ArticleId
+        IdType="pubmed">24374146</ArticleId></ArticleIdList></Reference><Reference><Citation>Oliveira
+        NG, Neves M, Rodrigues AS, Monteiro Gil O, Chaveca T, Rueff J. Assessment
+        of the adaptive response induced by quercetin using the MNCB peripheral blood
+        human lymphocytes assay. Mutagenesis. 2000;15:77&#x2013;83. doi: 10.1093/mutage/15.1.77.</Citation><ArticleIdList><ArticleId
+        IdType="doi">10.1093/mutage/15.1.77</ArticleId><ArticleId IdType="pubmed">10640534</ArticleId></ArticleIdList></Reference><Reference><Citation>Pingarilho
+        M, Oliveira NG, Martins C, Fernandes AS, de Lima JP, Rueff J, Gaspar JF. Genetic
+        polymorphisms in detoxification and DNA repair genes and susceptibility to
+        glycidamide-induced DNA damage. J Toxicol Environ Health A. 2012;75:920&#x2013;933.
+        doi: 10.1080/15287394.2012.690709.</Citation><ArticleIdList><ArticleId IdType="doi">10.1080/15287394.2012.690709</ArticleId><ArticleId
+        IdType="pubmed">22788377</ArticleId></ArticleIdList></Reference><Reference><Citation>Martins
+        V, Antunes AC, Monteiro Gil O. Implementation of a dose-response curve for
+        &#x3b3;-radiation in the Portuguese population by use of the chromosomal aberration
+        assay. Mutat Res. 2013;750:50&#x2013;54. doi: 10.1016/j.mrgentox.2012.09.009.</Citation><ArticleIdList><ArticleId
+        IdType="doi">10.1016/j.mrgentox.2012.09.009</ArticleId><ArticleId IdType="pubmed">23043763</ArticleId></ArticleIdList></Reference><Reference><Citation>Cullen
+        SP, Martin SJ. Caspase activation pathways: Some recent progress. Cell Death
+        Differ. 2009;16:935&#x2013;938. doi: 10.1038/cdd.2009.59.</Citation><ArticleIdList><ArticleId
+        IdType="doi">10.1038/cdd.2009.59</ArticleId><ArticleId IdType="pubmed">19528949</ArticleId></ArticleIdList></Reference><Reference><Citation>Gudmundsdottir
+        K, Ashworth A. The roles of BRCA1 and BRCA2 and associated proteins in the
+        maintenance of genomic stability. Oncogene. 2006;25:5864&#x2013;5874. doi:
+        10.1038/sj.onc.1209874.</Citation><ArticleIdList><ArticleId IdType="doi">10.1038/sj.onc.1209874</ArticleId><ArticleId
+        IdType="pubmed">16998501</ArticleId></ArticleIdList></Reference><Reference><Citation>Silva
+        SN, Gomes BC, Andr&#xe9; S, F&#xe9;lix A, Rodrigues AS, Rueff J. Male and
+        female breast cancer: The two faces of the same genetic susceptibility coin.
+        Breast Cancer Res Treat. 2021;188:295&#x2013;305. doi: 10.1007/s10549-021-06159-x.</Citation><ArticleIdList><ArticleId
+        IdType="doi">10.1007/s10549-021-06159-x</ArticleId><ArticleId IdType="pmc">PMC8233260</ArticleId><ArticleId
+        IdType="pubmed">33942220</ArticleId></ArticleIdList></Reference><Reference><Citation>Guidugli
+        L, Carreira A, Caputo SM, Ehlen A, Galli A, Monteiro AN, Neuhausen SL, Hansen
+        TV, Couch FJ, Vreeswijk MP, ENIGMA consortium Functional assays for analysis
+        of variants of uncertain significance in BRCA2. Hum Mutat. 2014;35:151&#x2013;164.
+        doi: 10.1002/humu.22478.</Citation><ArticleIdList><ArticleId IdType="doi">10.1002/humu.22478</ArticleId><ArticleId
+        IdType="pmc">PMC3995136</ArticleId><ArticleId IdType="pubmed">24323938</ArticleId></ArticleIdList></Reference><Reference><Citation>Boonen
+        RACM, Rodrigue A, Stoepker C, Wiegant WW, Vroling B, Sharma M, Rother MB,
+        Celosse N, Vreeswijk MPG, Couch F, et al. Functional analysis of genetic variants
+        in the high-risk breast cancer susceptibility gene PALB2. Nat Commun. 2019;10:5296.
+        doi: 10.1038/s41467-019-13194-2.</Citation><ArticleIdList><ArticleId IdType="doi">10.1038/s41467-019-13194-2</ArticleId><ArticleId
+        IdType="pmc">PMC6876638</ArticleId><ArticleId IdType="pubmed">31757951</ArticleId></ArticleIdList></Reference><Reference><Citation>Millot
+        GA, Carvalho MA, Caputo SM, Vreeswijk MP, Brown MA, Webb M, Rouleau E, Neuhausen
+        SL, Hansen TVO, Galli A, et al. A guide for functional analysis of BRCA1 variants
+        of uncertain significance. Hum Mutat. 2012;33:1526&#x2013;1537. doi: 10.1002/humu.22150.</Citation><ArticleIdList><ArticleId
+        IdType="doi">10.1002/humu.22150</ArticleId><ArticleId IdType="pmc">PMC3470782</ArticleId><ArticleId
+        IdType="pubmed">22753008</ArticleId></ArticleIdList></Reference><Reference><Citation>Obe
+        G, Pfeiffer P, Savage JRK, Johannes C, Goedecke W, Jeppesen P, Natarajan AT,
+        Mart&#xed;nez-L&#xf3;pez W, Folle GA, Drets ME. Chromosomal aberrations: Formation,
+        identification and distribution. Mutat Res. 2002;504:17&#x2013;36. doi: 10.1016/S0027-5107(02)00076-3.</Citation><ArticleIdList><ArticleId
+        IdType="doi">10.1016/S0027-5107(02)00076-3</ArticleId><ArticleId IdType="pubmed">12106643</ArticleId></ArticleIdList></Reference><Reference><Citation>Terzoudi
+        GI, Pantelias GE. Cytogenetic methods for biodosimetry and risk individualisation
+        after exposure to ionising radiation. Radiat Prot Dosimetry. 2006;122:513&#x2013;520.
+        doi: 10.1093/rpd/ncl509.</Citation><ArticleIdList><ArticleId IdType="doi">10.1093/rpd/ncl509</ArticleId><ArticleId
+        IdType="pubmed">17169946</ArticleId></ArticleIdList></Reference><Reference><Citation>Sommer
+        S, Buraczewska I, Kruszewski M. Micronucleus assay: The state of art, and
+        future directions. Int J Mol Sci. 2020;21:1534. doi: 10.3390/ijms21041534.</Citation><ArticleIdList><ArticleId
+        IdType="doi">10.3390/ijms21041534</ArticleId><ArticleId IdType="pmc">PMC7073234</ArticleId><ArticleId
+        IdType="pubmed">32102335</ArticleId></ArticleIdList></Reference><Reference><Citation>Murgia
+        E, Ballardin M, Bonassi S, Rossi AM, Barale R. Validation of micronuclei frequency
+        in peripheral blood lymphocytes as early cancer risk biomarker in a nested
+        case-control study. Mutat Res. 2008;639:27&#x2013;34. doi: 10.1016/j.mrfmmm.2007.10.010.</Citation><ArticleIdList><ArticleId
+        IdType="doi">10.1016/j.mrfmmm.2007.10.010</ArticleId><ArticleId IdType="pubmed">18155071</ArticleId></ArticleIdList></Reference><Reference><Citation>Cardinale
+        F, Bruzzi P, Bolognesi C. Role of micronucleus test in predicting breast cancer
+        susceptibility: A systematic review and meta-analysis. Br J Cancer. 2012;106:780&#x2013;790.
+        doi: 10.1038/bjc.2011.567.</Citation><ArticleIdList><ArticleId IdType="doi">10.1038/bjc.2011.567</ArticleId><ArticleId
+        IdType="pmc">PMC3324300</ArticleId><ArticleId IdType="pubmed">22187037</ArticleId></ArticleIdList></Reference><Reference><Citation>Scott
+        D, Hu Q, Roberts SA. Dose-rate sparing for micronucleus induction in lymphocytes
+        of controls and ataxia-telangiectasia heterozygotes exposed to 60Co gamma-irradiation
+        in vitro. Int J Radiat Biol. 1996;70:521&#x2013;527. doi: 10.1080/095530096144725.</Citation><ArticleIdList><ArticleId
+        IdType="doi">10.1080/095530096144725</ArticleId><ArticleId IdType="pubmed">8947533</ArticleId></ArticleIdList></Reference><Reference><Citation>Gunasekarana
+        V, Raj GV, Chand P. A comprehensive review on clinical applications of comet
+        assay. J Clin Diagn Res. 2015;9:GE01&#x2013;GE05.</Citation><ArticleIdList><ArticleId
+        IdType="pmc">PMC4413081</ArticleId><ArticleId IdType="pubmed">25954633</ArticleId></ArticleIdList></Reference><Reference><Citation>Kopjar
+        N, Garaj-Vrhovac V, Milas I. Assessment of chemotherapy-induced DNA damage
+        in peripheral blood leukocytes of cancer patients using the alkaline comet
+        assay. Teratog Carcinog Mutagen. 2002;22:13&#x2013;30. doi: 10.1002/tcm.1035.</Citation><ArticleIdList><ArticleId
+        IdType="doi">10.1002/tcm.1035</ArticleId><ArticleId IdType="pubmed">11754384</ArticleId></ArticleIdList></Reference><Reference><Citation>Vinnikov
+        V, Hande MP, Wilkins R, Wojcik A, Zubizarreta E, Belyakov O. Prediction of
+        the acute or late radiation toxicity effects in radiotherapy patients using
+        ex vivo induced biodosimetric markers: A review. J Pers Med. 2020;10:285.
+        doi: 10.3390/jpm10040285.</Citation><ArticleIdList><ArticleId IdType="doi">10.3390/jpm10040285</ArticleId><ArticleId
+        IdType="pmc">PMC7766345</ArticleId><ArticleId IdType="pubmed">33339312</ArticleId></ArticleIdList></Reference><Reference><Citation>Kaur
+        S, Sangeeta, Galhna KK, Gautam N. Assessment of radiation induced DNA damage
+        in human peripheral blood lymphocytes using COMET assay. Int J Life Sci Scienti
+        Res. 2017;3:1208&#x2013;1214. doi: 10.21276/ijlssr.2017.3.4.17.</Citation><ArticleIdList><ArticleId
+        IdType="doi">10.21276/ijlssr.2017.3.4.17</ArticleId></ArticleIdList></Reference><Reference><Citation>Majtnerov&#xe1;
+        P, Rou&#x161;ar T. An overview of apoptosis assays detecting DNA fragmentation.
+        Mol Biol Rep. 2018;45:1469&#x2013;1478. doi: 10.1007/s11033-018-4258-9.</Citation><ArticleIdList><ArticleId
+        IdType="doi">10.1007/s11033-018-4258-9</ArticleId><ArticleId IdType="pubmed">30022463</ArticleId></ArticleIdList></Reference><Reference><Citation>Brignoni
+        L, Cappetta M, Colistro V, Sans M, Artagaveytia N, Bonilla C, Bertoni B. Genomic
+        diversity in sporadic breast cancer in a Latin American population. Genes
+        (Basel) 2020;11:1272. doi: 10.3390/genes11111272.</Citation><ArticleIdList><ArticleId
+        IdType="doi">10.3390/genes11111272</ArticleId><ArticleId IdType="pmc">PMC7716199</ArticleId><ArticleId
+        IdType="pubmed">33126731</ArticleId></ArticleIdList></Reference><Reference><Citation>Xu
+        GP, Zhao Q, Wang D, Xie WY, Zhang LJ, Zhou H, Chen SZ, Wu LF. The association
+        between BRCA1 gene polymorphism and cancer risk: A meta-analysis. Oncotarget.
+        2018;9:8681&#x2013;8694. doi: 10.18632/oncotarget.24064.</Citation><ArticleIdList><ArticleId
+        IdType="doi">10.18632/oncotarget.24064</ArticleId><ArticleId IdType="pmc">PMC5823592</ArticleId><ArticleId
+        IdType="pubmed">29492227</ArticleId></ArticleIdList></Reference><Reference><Citation>Majewski
+        J, Pastinen T. The study of eQTL variations by RNA-seq: From SNPs to phenotypes.
+        Trends Genet. 2011;27:72&#x2013;79. doi: 10.1016/j.tig.2010.10.006.</Citation><ArticleIdList><ArticleId
+        IdType="doi">10.1016/j.tig.2010.10.006</ArticleId><ArticleId IdType="pubmed">21122937</ArticleId></ArticleIdList></Reference></ReferenceList></PubmedData></PubmedArticle><PubmedArticle><MedlineCitation
+        Status="MEDLINE" Owner="NLM" IndexingMethod="Automated"><PMID Version="1">40795806</PMID><DateCompleted><Year>2026</Year><Month>02</Month><Day>10</Day></DateCompleted><DateRevised><Year>2026</Year><Month>06</Month><Day>08</Day></DateRevised><Article
+        PubModel="Print"><Journal><ISSN IssnType="Electronic">1460-2105</ISSN><JournalIssue
+        CitedMedium="Internet"><Volume>118</Volume><Issue>2</Issue><PubDate><Year>2026</Year><Month>Feb</Month><Day>01</Day></PubDate></JournalIssue><Title>Journal
+        of the National Cancer Institute</Title><ISOAbbreviation>J Natl Cancer Inst</ISOAbbreviation></Journal><ArticleTitle>Questions
+        and answers on PARP inhibitor use in somatic BRCA-mutated breast cancers.</ArticleTitle><Pagination><StartPage>205</StartPage><EndPage>213</EndPage><MedlinePgn>205-213</MedlinePgn></Pagination><ELocationID
+        EIdType="doi" ValidYN="Y">10.1093/jnci/djaf205</ELocationID><Abstract><AbstractText>Individuals
+        with pathogenic variants in the BRCA1 or BRCA2 genes have an increased risk
+        of developing breast, ovarian, pancreatic, and prostate cancers. BRCA variants
+        can be of germline origin (ie, inherited) or arise spontaneously during tumor
+        development (ie, somatic). Germline BRCA mutation status is determined by
+        analyzing DNA from nontumor cells in blood or saliva. Tumor BRCA tests detect
+        both germline and somatic BRCA mutations in tumor DNA, and somatic BRCA mutation
+        status is determined when the tumor BRCA test is positive and the germline
+        BRCA test is negative. BRCA1/BRCA2 inactivation results in homologous recombination
+        deficiency, which sensitizes tumor cells with BRCA mutation to poly(ADP-ribose)
+        polymerase (PARP) inhibitors. Thus, timely determination of BRCA status in
+        patients with cancer can help guide optimal disease management. PARP inhibitors
+        are approved across a range of treatment settings for several tumor types,
+        as monotherapy or in combination, as well as in biomarker selected and unselected
+        populations. For patients with human epidermal growth factor receptor 2-negative
+        breast cancer and germline BRCA mutation (United States, European Union, and
+        other markets) or germline or somatic BRCA mutation (Japan), PARP inhibitors
+        are approved in early adjuvant (olaparib) and metastatic (olaparib, talazoparib)
+        settings. Emerging evidence now suggests possible biological similarities
+        in breast tumors with germline BRCA mutation and somatic BRCA mutation, with
+        preclinical and translational data demonstrating that both can result in high
+        levels of biallelic inactivation, homologous recombination deficiency phenotypes,
+        and PARP inhibitor sensitivity. There is also evidence from clinical trials
+        demonstrating the benefit of PARP inhibitor therapy in patients with somatic
+        BRCA-mutated breast cancer, suggesting that the inclusion criteria of more
+        trials should be expanded to include patients with somatic BRCA mutation.</AbstractText><CopyrightInformation>&#xa9;
+        The Author(s) 2025. Published by Oxford University Press.</CopyrightInformation></Abstract><AuthorList
+        CompleteYN="Y"><Author ValidYN="Y"><LastName>Tung</LastName><ForeName>Nadine</ForeName><Initials>N</Initials><Identifier
+        Source="ORCID">0000-0003-1422-3734</Identifier><AffiliationInfo><Affiliation>Cancer
+        Risk and Prevention Program and Breast Medical Oncology, Beth Israel Deaconess
+        Medical Center, Boston, MA, United States.</Affiliation></AffiliationInfo></Author><Author
+        ValidYN="Y"><LastName>Hollis</LastName><ForeName>Robert L</ForeName><Initials>RL</Initials><Identifier
+        Source="ORCID">0000-0002-1390-3298</Identifier><AffiliationInfo><Affiliation>The
+        Nicola Murray Centre for Ovarian Cancer Research, Cancer Research UK Scotland
+        Centre, Institute of Genetics and Cancer, University of Edinburgh, Edinburgh,
+        United Kingdom.</Affiliation></AffiliationInfo></Author><Author ValidYN="Y"><LastName>Viale</LastName><ForeName>Giuseppe</ForeName><Initials>G</Initials><AffiliationInfo><Affiliation>Department
+        of Pathology and Laboratory Medicine, European Institute of Oncology IRCCS,
+        Milan, Italy.</Affiliation></AffiliationInfo></Author><Author ValidYN="Y"><LastName>Tweed</LastName><ForeName>Carol</ForeName><Initials>C</Initials><Identifier
+        Source="ORCID">0000-0002-5370-3610</Identifier><AffiliationInfo><Affiliation>Maryland
+        Oncology Hematology, Annapolis, MD, United States.</Affiliation></AffiliationInfo></Author><Author
+        ValidYN="Y"><LastName>Lukashchuk</LastName><ForeName>Natalia</ForeName><Initials>N</Initials><Identifier
+        Source="ORCID">0009-0006-6678-0072</Identifier><AffiliationInfo><Affiliation>Oncology
+        R&amp;D, Translational Medicine, AstraZeneca, Cambridge, United Kingdom.</Affiliation></AffiliationInfo></Author><Author
+        ValidYN="Y"><LastName>Birrer</LastName><ForeName>Michael</ForeName><Initials>M</Initials><Identifier
+        Source="ORCID">0000-0001-6464-4225</Identifier><AffiliationInfo><Affiliation>Winthrop
+        P. Rockefeller Cancer Institute, University of Arkansas for Medical Sciences,
+        Little Rock, AR, United States.</Affiliation></AffiliationInfo></Author></AuthorList><Language>eng</Language><GrantList
+        CompleteYN="Y"><Grant><Agency>AstraZeneca</Agency><Country/></Grant><Grant><Agency>Merck
+        Sharp &amp; Dohme LLC</Agency><Country/></Grant></GrantList><PublicationTypeList><PublicationType
+        UI="D016428">Journal Article</PublicationType><PublicationType UI="D016454">Review</PublicationType></PublicationTypeList></Article><MedlineJournalInfo><Country>United
+        States</Country><MedlineTA>J Natl Cancer Inst</MedlineTA><NlmUniqueID>7503089</NlmUniqueID><ISSNLinking>0027-8874</ISSNLinking></MedlineJournalInfo><ChemicalList><Chemical><RegistryNumber>0</RegistryNumber><NameOfSubstance
+        UI="D000067856">Poly(ADP-ribose) Polymerase Inhibitors</NameOfSubstance></Chemical><Chemical><RegistryNumber>0</RegistryNumber><NameOfSubstance
+        UI="C492913">BRCA1 protein, human</NameOfSubstance></Chemical><Chemical><RegistryNumber>0</RegistryNumber><NameOfSubstance
+        UI="C551750">BRCA2 protein, human</NameOfSubstance></Chemical><Chemical><RegistryNumber>0</RegistryNumber><NameOfSubstance
+        UI="D019313">BRCA1 Protein</NameOfSubstance></Chemical><Chemical><RegistryNumber>0</RegistryNumber><NameOfSubstance
+        UI="D024682">BRCA2 Protein</NameOfSubstance></Chemical><Chemical><RegistryNumber>0</RegistryNumber><NameOfSubstance
+        UI="D010879">Piperazines</NameOfSubstance></Chemical><Chemical><RegistryNumber>0</RegistryNumber><NameOfSubstance
+        UI="D010793">Phthalazines</NameOfSubstance></Chemical><Chemical><RegistryNumber>0</RegistryNumber><NameOfSubstance
+        UI="D000970">Antineoplastic Agents</NameOfSubstance></Chemical><Chemical><RegistryNumber>9QHX048FRV</RegistryNumber><NameOfSubstance
+        UI="C586365">talazoparib</NameOfSubstance></Chemical><Chemical><RegistryNumber>WOH1JD9AR8</RegistryNumber><NameOfSubstance
+        UI="C531550">olaparib</NameOfSubstance></Chemical></ChemicalList><CitationSubset>IM</CitationSubset><MeshHeadingList><MeshHeading><DescriptorName
+        UI="D006801" MajorTopicYN="N">Humans</DescriptorName></MeshHeading><MeshHeading><DescriptorName
+        UI="D000067856" MajorTopicYN="Y">Poly(ADP-ribose) Polymerase Inhibitors</DescriptorName><QualifierName
+        UI="Q000627" MajorTopicYN="N">therapeutic use</QualifierName></MeshHeading><MeshHeading><DescriptorName
+        UI="D001943" MajorTopicYN="Y">Breast Neoplasms</DescriptorName><QualifierName
+        UI="Q000188" MajorTopicYN="N">drug therapy</QualifierName><QualifierName UI="Q000235"
+        MajorTopicYN="N">genetics</QualifierName></MeshHeading><MeshHeading><DescriptorName
+        UI="D005260" MajorTopicYN="N">Female</DescriptorName></MeshHeading><MeshHeading><DescriptorName
+        UI="D018095" MajorTopicYN="N">Germ-Line Mutation</DescriptorName></MeshHeading><MeshHeading><DescriptorName
+        UI="D009154" MajorTopicYN="Y">Mutation</DescriptorName></MeshHeading><MeshHeading><DescriptorName
+        UI="D019313" MajorTopicYN="Y">BRCA1 Protein</DescriptorName><QualifierName
+        UI="Q000235" MajorTopicYN="N">genetics</QualifierName></MeshHeading><MeshHeading><DescriptorName
+        UI="D024682" MajorTopicYN="Y">BRCA2 Protein</DescriptorName><QualifierName
+        UI="Q000235" MajorTopicYN="N">genetics</QualifierName></MeshHeading><MeshHeading><DescriptorName
+        UI="D010879" MajorTopicYN="N">Piperazines</DescriptorName><QualifierName UI="Q000627"
+        MajorTopicYN="N">therapeutic use</QualifierName></MeshHeading><MeshHeading><DescriptorName
+        UI="D010793" MajorTopicYN="N">Phthalazines</DescriptorName><QualifierName
+        UI="Q000627" MajorTopicYN="N">therapeutic use</QualifierName></MeshHeading><MeshHeading><DescriptorName
+        UI="D000970" MajorTopicYN="Y">Antineoplastic Agents</DescriptorName><QualifierName
+        UI="Q000627" MajorTopicYN="N">therapeutic use</QualifierName></MeshHeading><MeshHeading><DescriptorName
+        UI="D024522" MajorTopicYN="Y">Genes, BRCA2</DescriptorName></MeshHeading><MeshHeading><DescriptorName
+        UI="D019398" MajorTopicYN="Y">Genes, BRCA1</DescriptorName></MeshHeading></MeshHeadingList></MedlineCitation><PubmedData><History><PubMedPubDate
+        PubStatus="received"><Year>2025</Year><Month>3</Month><Day>12</Day></PubMedPubDate><PubMedPubDate
+        PubStatus="revised"><Year>2025</Year><Month>6</Month><Day>16</Day></PubMedPubDate><PubMedPubDate
+        PubStatus="accepted"><Year>2025</Year><Month>7</Month><Day>16</Day></PubMedPubDate><PubMedPubDate
+        PubStatus="medline"><Year>2026</Year><Month>2</Month><Day>10</Day><Hour>19</Hour><Minute>0</Minute></PubMedPubDate><PubMedPubDate
+        PubStatus="pubmed"><Year>2025</Year><Month>8</Month><Day>13</Day><Hour>0</Hour><Minute>27</Minute></PubMedPubDate><PubMedPubDate
+        PubStatus="entrez"><Year>2025</Year><Month>8</Month><Day>12</Day><Hour>18</Hour><Minute>31</Minute></PubMedPubDate></History><PublicationStatus>ppublish</PublicationStatus><ArticleIdList><ArticleId
+        IdType="pubmed">40795806</ArticleId><ArticleId IdType="doi">10.1093/jnci/djaf205</ArticleId><ArticleId
+        IdType="pii">8229226</ArticleId></ArticleIdList></PubmedData></PubmedArticle><PubmedArticle><MedlineCitation
+        Status="MEDLINE" Owner="NLM" IndexingMethod="Automated"><PMID Version="1">39028150</PMID><DateCompleted><Year>2025</Year><Month>04</Month><Day>23</Day></DateCompleted><DateRevised><Year>2026</Year><Month>04</Month><Day>16</Day></DateRevised><Article
+        PubModel="Print-Electronic"><Journal><ISSN IssnType="Electronic">2005-0399</ISSN><JournalIssue
+        CitedMedium="Internet"><Volume>36</Volume><Issue>2</Issue><PubDate><Year>2025</Year><Month>Mar</Month></PubDate></JournalIssue><Title>Journal
+        of gynecologic oncology</Title><ISOAbbreviation>J Gynecol Oncol</ISOAbbreviation></Journal><ArticleTitle>The
+        pathologic and clinical outcomes of risk-reducing salpingo-oophorectomy in
+        asymptomatic carriers of homologous recombination repair gene mutation.</ArticleTitle><Pagination><StartPage>e15</StartPage><MedlinePgn>e15</MedlinePgn></Pagination><ELocationID
+        EIdType="pii" ValidYN="Y">e15</ELocationID><ELocationID EIdType="doi" ValidYN="Y">10.3802/jgo.2025.36.e15</ELocationID><Abstract><AbstractText
+        Label="OBJECTIVE">To investigate the prevalence of pathological findings and
+        clinical outcomes of risk-reducing salpingo-oophorectomy (RRSO) in asymptomatic
+        carriers with germline homologous recombination repair (HRR) gene pathogenic/likely
+        pathogenic variants (PV/LPV).</AbstractText><AbstractText Label="METHODS">This
+        retrospective study enrolled asymptomatic carriers with germline HR gene PV/LPV
+        who underwent RRSO between 2006 and 2022 at the National Cancer Center in
+        Korea. Clinical characteristics, including history of breast cancer, family
+        history of ovarian/breast cancer, parity, and oral contraceptive use, were
+        analyzed.</AbstractText><AbstractText Label="RESULTS">Of the 255 women who
+        underwent RRSO, 129 (50.6%) had PV/LPV in <i>BRCA1</i>, 121 (47.5%) in <i>BRCA2</i>,
+        and 2 (0.7%) had both <i>BRCA1</i> and <i>BRCA2</i> PV/LPV. In addition, 1
+        carried PV/LPV in <i>RAD51D</i>, and 2 in <i>BRIP1</i>. Among the <i>BRCA1/2</i>
+        PV/LPV carriers, occult neoplasms were identified in 3.5% of patients: serous
+        tubal intraepithelial carcinoma (1.1%, n=3), fallopian tubal cancers (0.8%,
+        n=2), ovarian cancer (1.2%, n=3), and breast cancer (0.4%, n=1). Of the 9
+        patients with occult neoplasms, 5 (2.0%) were identified from the 178 breast
+        cancer patients, and 4 (1.6%) were detected in 65 healthy mutation carriers.
+        During the median follow-up period of 36.7 months (interquartile range, 25.9-71.4),
+        1 (0.4%) <i>BRCA1</i> PV carrier with no precursor lesions at RRSO developed
+        primary peritoneal carcinomatosis after 30.1 months.</AbstractText><AbstractText
+        Label="CONCLUSION">Women with HRR gene mutations PV/LPV who undergo RRSO are
+        at a risk of detecting occult neoplasms, with a of 3.5%. Even in the absence
+        of precursor lesions during RRSO, there was a cumulative risk of peritoneal
+        carcinomatosis development, emphasizing the need for continued surveillance.</AbstractText><CopyrightInformation>&#xa9;
+        2025. Asian Society of Gynecologic Oncology, Korean Society of Gynecologic
+        Oncology, and Japan Society of Gynecologic Oncology.</CopyrightInformation></Abstract><AuthorList
+        CompleteYN="Y"><Author ValidYN="Y" EqualContrib="Y"><LastName>Lee</LastName><ForeName>Yeon
+        Jee</ForeName><Initials>YJ</Initials><Identifier Source="ORCID">0000-0002-6652-5139</Identifier><AffiliationInfo><Affiliation>Center
+        for Gynecologic Cancer, Hospital, National Cancer Center, Goyang, Korea.</Affiliation></AffiliationInfo><AffiliationInfo><Affiliation>Department
+        of Obstetrics and Gynecology, Myongji Hospital, Goyang, Korea.</Affiliation></AffiliationInfo></Author><Author
+        ValidYN="Y" EqualContrib="Y"><LastName>Kim</LastName><ForeName>Ji Hyun</ForeName><Initials>JH</Initials><Identifier
+        Source="ORCID">0000-0002-4746-5572</Identifier><AffiliationInfo><Affiliation>Center
+        for Gynecologic Cancer, Hospital, National Cancer Center, Goyang, Korea.</Affiliation></AffiliationInfo></Author><Author
+        ValidYN="Y"><LastName>Kim</LastName><ForeName>Youn Jee</ForeName><Initials>YJ</Initials><Identifier
+        Source="ORCID">0009-0007-4063-3207</Identifier><AffiliationInfo><Affiliation>Department
+        of Obstetrics and Gynecology, Seoul National University College of Medicine,
+        Seoul, Korea.</Affiliation></AffiliationInfo></Author><Author ValidYN="Y"><LastName>Chang</LastName><ForeName>Yoon
+        Jung</ForeName><Initials>YJ</Initials><Identifier Source="ORCID">0000-0001-7750-4213</Identifier><AffiliationInfo><Affiliation>Department
+        of Family Medicine, Research Institute and Hospital, National Cancer Center,
+        Goyang, Korea.</Affiliation></AffiliationInfo></Author><Author ValidYN="Y"><LastName>Kong</LastName><ForeName>Sun-Young</ForeName><Initials>SY</Initials><Identifier
+        Source="ORCID">0000-0003-0620-4058</Identifier><AffiliationInfo><Affiliation>Department
+        of Laboratory Medicine and Genetic Counseling Clinic, Hospital, National Cancer
+        Center, Goyang, Korea.</Affiliation></AffiliationInfo></Author><Author ValidYN="Y"><LastName>Yoo</LastName><ForeName>Chong
+        Woo</ForeName><Initials>CW</Initials><Identifier Source="ORCID">0000-0002-5221-4516</Identifier><AffiliationInfo><Affiliation>Center
+        for Gynecologic Cancer and Department of Pathology, Research Institute and
+        Hospital, National Cancer Center, Goyang, Korea.</Affiliation></AffiliationInfo></Author><Author
+        ValidYN="Y"><LastName>Lee</LastName><ForeName>Dong Ock</ForeName><Initials>DO</Initials><Identifier
+        Source="ORCID">0000-0002-9009-3508</Identifier><AffiliationInfo><Affiliation>Center
+        for Gynecologic Cancer, Hospital, National Cancer Center, Goyang, Korea.</Affiliation></AffiliationInfo></Author><Author
+        ValidYN="Y"><LastName>Seo</LastName><ForeName>Sang-Soo</ForeName><Initials>SS</Initials><Identifier
+        Source="ORCID">0000-0003-2381-0965</Identifier><AffiliationInfo><Affiliation>Center
+        for Gynecologic Cancer, Hospital, National Cancer Center, Goyang, Korea.</Affiliation></AffiliationInfo></Author><Author
+        ValidYN="Y"><LastName>Kang</LastName><ForeName>Sokbom</ForeName><Initials>S</Initials><Identifier
+        Source="ORCID">0000-0002-8428-9555</Identifier><AffiliationInfo><Affiliation>Center
+        for Gynecologic Cancer, Hospital, National Cancer Center, Goyang, Korea.</Affiliation></AffiliationInfo></Author><Author
+        ValidYN="Y"><LastName>Park</LastName><ForeName>Sang-Yoon</ForeName><Initials>SY</Initials><Identifier
+        Source="ORCID">0000-0001-8325-6009</Identifier><AffiliationInfo><Affiliation>Center
+        for Gynecologic Cancer, Hospital, National Cancer Center, Goyang, Korea.</Affiliation></AffiliationInfo></Author><Author
+        ValidYN="Y"><LastName>Lim</LastName><ForeName>Myong Cheol</ForeName><Initials>MC</Initials><Identifier
+        Source="ORCID">0000-0001-8964-7158</Identifier><AffiliationInfo><Affiliation>Center
+        for Gynecologic Cancer, Hospital, National Cancer Center, Goyang, Korea.</Affiliation></AffiliationInfo><AffiliationInfo><Affiliation>Rare
+        and Pediatric Cancer Branch and Immuno-Oncology Branch, Division of Rare and
+        Refractory Cancer, Research Institute and Center for Clinical Trial, Hospital,
+        National Cancer Center, Goyang, Korea.</Affiliation></AffiliationInfo><AffiliationInfo><Affiliation>Department
+        of Cancer Control and Policy, Graduate School of Cancer Science and Policy,
+        National Cancer Center, Goyang, Korea. mclim@ncc.re.kr.</Affiliation></AffiliationInfo></Author></AuthorList><Language>eng</Language><GrantList
+        CompleteYN="Y"><Grant><GrantID>NCC1911274</GrantID><Agency>National Cancer
+        Center</Agency><Country/></Grant></GrantList><PublicationTypeList><PublicationType
+        UI="D016428">Journal Article</PublicationType><PublicationType UI="D013485">Research
+        Support, Non-U.S. Gov''t</PublicationType></PublicationTypeList><ArticleDate
+        DateType="Electronic"><Year>2024</Year><Month>07</Month><Day>05</Day></ArticleDate></Article><MedlineJournalInfo><Country>Korea
+        (South)</Country><MedlineTA>J Gynecol Oncol</MedlineTA><NlmUniqueID>101483150</NlmUniqueID><ISSNLinking>2005-0380</ISSNLinking></MedlineJournalInfo><ChemicalList><Chemical><RegistryNumber>0</RegistryNumber><NameOfSubstance
+        UI="C492913">BRCA1 protein, human</NameOfSubstance></Chemical><Chemical><RegistryNumber>0</RegistryNumber><NameOfSubstance
+        UI="C551750">BRCA2 protein, human</NameOfSubstance></Chemical><Chemical><RegistryNumber>0</RegistryNumber><NameOfSubstance
+        UI="D019313">BRCA1 Protein</NameOfSubstance></Chemical><Chemical><RegistryNumber>0</RegistryNumber><NameOfSubstance
+        UI="D024682">BRCA2 Protein</NameOfSubstance></Chemical><Chemical><RegistryNumber>0</RegistryNumber><NameOfSubstance
+        UI="C112629">RAD51D protein, human</NameOfSubstance></Chemical><Chemical><RegistryNumber>EC
+        3.6.4.13</RegistryNumber><NameOfSubstance UI="C000618935">BRIP1 protein, human</NameOfSubstance></Chemical><Chemical><RegistryNumber>0</RegistryNumber><NameOfSubstance
+        UI="D004268">DNA-Binding Proteins</NameOfSubstance></Chemical><Chemical><RegistryNumber>EC
+        3.6.4.13</RegistryNumber><NameOfSubstance UI="D020365">RNA Helicases</NameOfSubstance></Chemical><Chemical><RegistryNumber>0</RegistryNumber><NameOfSubstance
+        UI="D051856">Fanconi Anemia Complementation Group Proteins</NameOfSubstance></Chemical></ChemicalList><CitationSubset>IM</CitationSubset><MeshHeadingList><MeshHeading><DescriptorName
+        UI="D006801" MajorTopicYN="N">Humans</DescriptorName></MeshHeading><MeshHeading><DescriptorName
+        UI="D005260" MajorTopicYN="N">Female</DescriptorName></MeshHeading><MeshHeading><DescriptorName
+        UI="D000074868" MajorTopicYN="Y">Salpingo-oophorectomy</DescriptorName><QualifierName
+        UI="Q000706" MajorTopicYN="N">statistics &amp; numerical data</QualifierName></MeshHeading><MeshHeading><DescriptorName
+        UI="D012189" MajorTopicYN="N">Retrospective Studies</DescriptorName></MeshHeading><MeshHeading><DescriptorName
+        UI="D008875" MajorTopicYN="N">Middle Aged</DescriptorName></MeshHeading><MeshHeading><DescriptorName
+        UI="D000328" MajorTopicYN="N">Adult</DescriptorName></MeshHeading><MeshHeading><DescriptorName
+        UI="D010051" MajorTopicYN="Y">Ovarian Neoplasms</DescriptorName><QualifierName
+        UI="Q000235" MajorTopicYN="N">genetics</QualifierName><QualifierName UI="Q000473"
+        MajorTopicYN="N">pathology</QualifierName><QualifierName UI="Q000517" MajorTopicYN="N">prevention
+        &amp; control</QualifierName><QualifierName UI="Q000601" MajorTopicYN="N">surgery</QualifierName><QualifierName
+        UI="Q000453" MajorTopicYN="N">epidemiology</QualifierName></MeshHeading><MeshHeading><DescriptorName
+        UI="D005185" MajorTopicYN="Y">Fallopian Tube Neoplasms</DescriptorName><QualifierName
+        UI="Q000235" MajorTopicYN="N">genetics</QualifierName><QualifierName UI="Q000473"
+        MajorTopicYN="N">pathology</QualifierName><QualifierName UI="Q000517" MajorTopicYN="N">prevention
+        &amp; control</QualifierName><QualifierName UI="Q000453" MajorTopicYN="N">epidemiology</QualifierName><QualifierName
+        UI="Q000601" MajorTopicYN="N">surgery</QualifierName></MeshHeading><MeshHeading><DescriptorName
+        UI="D018095" MajorTopicYN="N">Germ-Line Mutation</DescriptorName></MeshHeading><MeshHeading><DescriptorName
+        UI="D019313" MajorTopicYN="N">BRCA1 Protein</DescriptorName><QualifierName
+        UI="Q000235" MajorTopicYN="N">genetics</QualifierName></MeshHeading><MeshHeading><DescriptorName
+        UI="D024682" MajorTopicYN="N">BRCA2 Protein</DescriptorName><QualifierName
+        UI="Q000235" MajorTopicYN="N">genetics</QualifierName></MeshHeading><MeshHeading><DescriptorName
+        UI="D056910" MajorTopicYN="N" Type="Geographic">Republic of Korea</DescriptorName><QualifierName
+        UI="Q000453" MajorTopicYN="N">epidemiology</QualifierName></MeshHeading><MeshHeading><DescriptorName
+        UI="D006579" MajorTopicYN="N">Heterozygote</DescriptorName></MeshHeading><MeshHeading><DescriptorName
+        UI="D004268" MajorTopicYN="N">DNA-Binding Proteins</DescriptorName><QualifierName
+        UI="Q000235" MajorTopicYN="N">genetics</QualifierName></MeshHeading><MeshHeading><DescriptorName
+        UI="D001943" MajorTopicYN="N">Breast Neoplasms</DescriptorName><QualifierName
+        UI="Q000235" MajorTopicYN="N">genetics</QualifierName></MeshHeading><MeshHeading><DescriptorName
+        UI="D024522" MajorTopicYN="N">Genes, BRCA2</DescriptorName></MeshHeading><MeshHeading><DescriptorName
+        UI="D059767" MajorTopicYN="N">Recombinational DNA Repair</DescriptorName><QualifierName
+        UI="Q000235" MajorTopicYN="N">genetics</QualifierName></MeshHeading><MeshHeading><DescriptorName
+        UI="D019398" MajorTopicYN="N">Genes, BRCA1</DescriptorName></MeshHeading><MeshHeading><DescriptorName
+        UI="D000368" MajorTopicYN="N">Aged</DescriptorName></MeshHeading><MeshHeading><DescriptorName
+        UI="D020365" MajorTopicYN="N">RNA Helicases</DescriptorName></MeshHeading><MeshHeading><DescriptorName
+        UI="D051856" MajorTopicYN="N">Fanconi Anemia Complementation Group Proteins</DescriptorName></MeshHeading></MeshHeadingList><KeywordList
+        Owner="NOTNLM"><Keyword MajorTopicYN="N">Homologous Recombination</Keyword><Keyword
+        MajorTopicYN="N">Ovarian Cancer</Keyword><Keyword MajorTopicYN="N">Salpingo-Oophorectomy</Keyword></KeywordList><CoiStatement>No
+        potential conflict of interest relevant to this article was reported.</CoiStatement></MedlineCitation><PubmedData><History><PubMedPubDate
+        PubStatus="received"><Year>2024</Year><Month>1</Month><Day>29</Day></PubMedPubDate><PubMedPubDate
+        PubStatus="revised"><Year>2024</Year><Month>5</Month><Day>16</Day></PubMedPubDate><PubMedPubDate
+        PubStatus="accepted"><Year>2024</Year><Month>6</Month><Day>25</Day></PubMedPubDate><PubMedPubDate
+        PubStatus="medline"><Year>2025</Year><Month>4</Month><Day>1</Day><Hour>6</Hour><Minute>26</Minute></PubMedPubDate><PubMedPubDate
+        PubStatus="pubmed"><Year>2024</Year><Month>7</Month><Day>19</Day><Hour>12</Hour><Minute>42</Minute></PubMedPubDate><PubMedPubDate
+        PubStatus="entrez"><Year>2024</Year><Month>7</Month><Day>19</Day><Hour>8</Hour><Minute>42</Minute></PubMedPubDate><PubMedPubDate
+        PubStatus="pmc-release"><Year>2024</Year><Month>7</Month><Day>5</Day></PubMedPubDate></History><PublicationStatus>ppublish</PublicationStatus><ArticleIdList><ArticleId
+        IdType="pubmed">39028150</ArticleId><ArticleId IdType="pmc">PMC11964960</ArticleId><ArticleId
+        IdType="doi">10.3802/jgo.2025.36.e15</ArticleId><ArticleId IdType="pii">36.e15</ArticleId></ArticleIdList><ReferenceList><Reference><Citation>Kauff
+        ND, Satagopan JM, Robson ME, Scheuer L, Hensley M, Hudis CA, et al. Risk-reducing
+        salpingo-oophorectomy in women with a BRCA1 or BRCA2 mutation. N Engl J Med.
+        2002;346:1609&#x2013;1615.</Citation><ArticleIdList><ArticleId IdType="pubmed">12023992</ArticleId></ArticleIdList></Reference><Reference><Citation>Domchek
+        SM, Friebel TM, Singer CF, Evans DG, Lynch HT, Isaacs C, et al. Association
+        of risk-reducing surgery in BRCA1 or BRCA2 mutation carriers with cancer risk
+        and mortality. JAMA. 2010;304:967&#x2013;975.</Citation><ArticleIdList><ArticleId
+        IdType="pmc">PMC2948529</ArticleId><ArticleId IdType="pubmed">20810374</ArticleId></ArticleIdList></Reference><Reference><Citation>van
+        der Velde NM, Mourits MJ, Arts HJ, de Vries J, Leegte BK, Dijkhuis G, et al.
+        Time to stop ovarian cancer screening in BRCA1/2 mutation carriers? Int J
+        Cancer. 2009;124:919&#x2013;923.</Citation><ArticleIdList><ArticleId IdType="pubmed">19035463</ArticleId></ArticleIdList></Reference><Reference><Citation>Daly
+        MB, Pal T, Berry MP, Buys SS, Dickson P, Domchek SM, et al. Genetic/familial
+        high-risk assessment: breast, ovarian, and pancreatic, version 2.2021, NCCN
+        clinical practice guidelines in oncology. J Natl Compr Canc Netw. 2021;19:77&#x2013;102.</Citation><ArticleIdList><ArticleId
+        IdType="pubmed">33406487</ArticleId></ArticleIdList></Reference><Reference><Citation>Domchek
+        SM, Friebel TM, Neuhausen SL, Wagner T, Evans G, Isaacs C, et al. Mortality
+        after bilateral salpingo-oophorectomy in BRCA1 and BRCA2 mutation carriers:
+        a prospective cohort study. Lancet Oncol. 2006;7:223&#x2013;229.</Citation><ArticleIdList><ArticleId
+        IdType="pubmed">16510331</ArticleId></ArticleIdList></Reference><Reference><Citation>Sherman
+        ME, Piedmonte M, Mai PL, Ioffe OB, Ronnett BM, Van Le L, et al. Pathologic
+        findings at risk-reducing salpingo-oophorectomy: primary results from Gynecologic
+        Oncology Group Trial GOG-0199. J Clin Oncol. 2014;32:3275&#x2013;3283.</Citation><ArticleIdList><ArticleId
+        IdType="pmc">PMC4178524</ArticleId><ArticleId IdType="pubmed">25199754</ArticleId></ArticleIdList></Reference><Reference><Citation>Blok
+        F, Dasgupta S, Dinjens WNM, Roes EM, van Beekhuizen HJ, Ewing-Graham PC. Retrospective
+        study of a 16 year cohort of BRCA1 and BRCA2 carriers presenting for RRSO:
+        prevalence of invasive and in-situ carcinoma, with follow-up. Gynecol Oncol.
+        2019;153:326&#x2013;334.</Citation><ArticleIdList><ArticleId IdType="pubmed">30894273</ArticleId></ArticleIdList></Reference><Reference><Citation>Powell
+        CB, Kenley E, Chen LM, Crawford B, McLennan J, Zaloudek C, et al. Risk-reducing
+        salpingo-oophorectomy in BRCA mutation carriers: role of serial sectioning
+        in the detection of occult malignancy. J Clin Oncol. 2005;23:127&#x2013;132.</Citation><ArticleIdList><ArticleId
+        IdType="pubmed">15625367</ArticleId></ArticleIdList></Reference><Reference><Citation>Lamb
+        JD, Garcia RL, Goff BA, Paley PJ, Swisher EM. Predictors of occult neoplasia
+        in women undergoing risk-reducing salpingo-oophorectomy. Am J Obstet Gynecol.
+        2006;194:1702&#x2013;1709.</Citation><ArticleIdList><ArticleId IdType="pubmed">16731090</ArticleId></ArticleIdList></Reference><Reference><Citation>Richards
+        S, Aziz N, Bale S, Bick D, Das S, Gastier-Foster J, et al. Standards and guidelines
+        for the interpretation of sequence variants: a joint consensus recommendation
+        of the American College of Medical Genetics and Genomics and the Association
+        for Molecular Pathology. Genet Med. 2015;17:405&#x2013;424.</Citation><ArticleIdList><ArticleId
+        IdType="pmc">PMC4544753</ArticleId><ArticleId IdType="pubmed">25741868</ArticleId></ArticleIdList></Reference><Reference><Citation>Nomura
+        H, Ikki A, Fusegi A, Omi M, Aoki Y, Netsu S, et al. Clinical and pathological
+        outcomes of risk-reducing salpingo-oophorectomy for Japanese women with hereditary
+        breast and ovarian cancer. Int J Clin Oncol. 2021;26:2331&#x2013;2337.</Citation><ArticleIdList><ArticleId
+        IdType="pubmed">34453642</ArticleId></ArticleIdList></Reference><Reference><Citation>Nagashima
+        M, Ishikawa T, Asami Y, Hirose Y, Shimada K, Miyagami S, et al. Risk-reducing
+        salpingo-oophorectomy for Japanese women with hereditary breast and ovarian
+        cancer: a single-institution 10-year experience. Jpn J Clin Oncol. 2023;53:472&#x2013;479.</Citation><ArticleIdList><ArticleId
+        IdType="pubmed">36999211</ArticleId></ArticleIdList></Reference><Reference><Citation>Feng
+        Z, Zuo K, Ju X, Chen X, Yang W, Wen H, et al. Risk-reducing salpingo-oophorectomy
+        among Chinese women at increased risk of breast and ovarian cancer. J Ovarian
+        Res. 2023;16:125.</Citation><ArticleIdList><ArticleId IdType="pmc">PMC10308750</ArticleId><ArticleId
+        IdType="pubmed">37386498</ArticleId></ArticleIdList></Reference><Reference><Citation>Lee
+        YJ, Lee SW, Kim KR, Jung KH, Lee JW, Kim YM. Pathologic findings at risk-reducing
+        salpingo-oophorectomy (RRSO) in germline BRCA mutation carriers with breast
+        cancer: significance of bilateral RRSO at the optimal age in germline BRCA
+        mutation carriers. J Gynecol Oncol. 2017;28:e3.</Citation><ArticleIdList><ArticleId
+        IdType="pmc">PMC5165071</ArticleId><ArticleId IdType="pubmed">27670257</ArticleId></ArticleIdList></Reference><Reference><Citation>Kang
+        OJ, Lee SW, Kim JH, Park JY, Suh DS, Kim DY, et al. Pathological findings
+        and long-term prognosis in Korean BRCA1/2 mutation carriers undergoing risk-reducing
+        salpingo-oophorectomy. Int J Gynecol Cancer. 2023;33:1743&#x2013;1749.</Citation><ArticleIdList><ArticleId
+        IdType="pubmed">37541685</ArticleId></ArticleIdList></Reference><Reference><Citation>Steenbeek
+        MP, van Bommel MHD, Bulten J, Hulsmann JA, Bogaerts J, Garcia C, et al. Risk
+        of peritoneal carcinomatosis after risk-reducing salpingo-oophorectomy: a
+        systematic review and individual patient data meta-analysis. J Clin Oncol.
+        2022;40:1879&#x2013;1891.</Citation><ArticleIdList><ArticleId IdType="pmc">PMC9851686</ArticleId><ArticleId
+        IdType="pubmed">35302882</ArticleId></ArticleIdList></Reference><Reference><Citation>Zakhour
+        M, Danovitch Y, Lester J, Rimel BJ, Walsh CS, Li AJ, et al. Occult and subsequent
+        cancer incidence following risk-reducing surgery in BRCA mutation carriers.
+        Gynecol Oncol. 2016;143:231&#x2013;235.</Citation><ArticleIdList><ArticleId
+        IdType="pubmed">27623252</ArticleId></ArticleIdList></Reference><Reference><Citation>Conner
+        JR, Meserve E, Pizer E, Garber J, Roh M, Urban N, et al. Outcome of unexpected
+        adnexal neoplasia discovered during risk reduction salpingo-oophorectomy in
+        women with germ-line BRCA1 or BRCA2 mutations. Gynecol Oncol. 2014;132:280&#x2013;286.</Citation><ArticleIdList><ArticleId
+        IdType="pmc">PMC3932113</ArticleId><ArticleId IdType="pubmed">24333842</ArticleId></ArticleIdList></Reference><Reference><Citation>Powell
+        CB. Risk reducing salpingo-oophorectomy for BRCA mutation carriers: twenty
+        years later. Gynecol Oncol. 2014;132:261&#x2013;263.</Citation><ArticleIdList><ArticleId
+        IdType="pubmed">24528542</ArticleId></ArticleIdList></Reference><Reference><Citation>Powell
+        CB, Swisher EM, Cass I, McLennan J, Norquist B, Garcia RL, et al. Long term
+        follow up of BRCA1 and BRCA2 mutation carriers with unsuspected neoplasia
+        identified at risk reducing salpingo-oophorectomy. Gynecol Oncol. 2013;129:364&#x2013;371.</Citation><ArticleIdList><ArticleId
+        IdType="pmc">PMC6853713</ArticleId><ArticleId IdType="pubmed">23391663</ArticleId></ArticleIdList></Reference><Reference><Citation>Harmsen
+        MG, Piek JMJ, Bulten J, Casey MJ, Rebbeck TR, Mourits MJ, et al. Peritoneal
+        carcinomatosis after risk-reducing surgery in BRCA1/2 mutation carriers. Cancer.
+        2018;124:952&#x2013;959.</Citation><ArticleIdList><ArticleId IdType="pubmed">29315498</ArticleId></ArticleIdList></Reference><Reference><Citation>Callahan
+        MJ, Crum CP, Medeiros F, Kindelberger DW, Elvin JA, Garber JE, et al. Primary
+        fallopian tube malignancies in BRCA-positive women undergoing surgery for
+        ovarian cancer risk reduction. J Clin Oncol. 2007;25:3985&#x2013;3990.</Citation><ArticleIdList><ArticleId
+        IdType="pubmed">17761984</ArticleId></ArticleIdList></Reference><Reference><Citation>Pimentel
+        C, Becquet M, Lavoue V, Henno S, Leveque J, Ouldamer L. Ovarian metastases
+        from breast cancer: a series of 28 cases. Anticancer Res. 2016;36:4195&#x2013;4200.</Citation><ArticleIdList><ArticleId
+        IdType="pubmed">27466531</ArticleId></ArticleIdList></Reference><Reference><Citation>Lesnock
+        JL, Darcy KM, Tian C, Deloia JA, Thrall MM, Zahn C, et al. BRCA1 expression
+        and improved survival in ovarian cancer patients treated with intraperitoneal
+        cisplatin and paclitaxel: a Gynecologic Oncology Group Study. Br J Cancer.
+        2013;108:1231&#x2013;1237.</Citation><ArticleIdList><ArticleId IdType="pmc">PMC3619264</ArticleId><ArticleId
+        IdType="pubmed">23462720</ArticleId></ArticleIdList></Reference><Reference><Citation>Naumann
+        RW, Morris JC, Tait DL, Higgins RV, Crane EK, Drury LK, et al. Patients with
+        BRCA mutations have superior outcomes after intraperitoneal chemotherapy in
+        optimally resected high grade ovarian cancer. Gynecol Oncol. 2018;151:477&#x2013;480.</Citation><ArticleIdList><ArticleId
+        IdType="pubmed">30309722</ArticleId></ArticleIdList></Reference><Reference><Citation>Baek
+        MH, Park EY, Ha HI, Park SY, Lim MC, Fotopoulou C, et al. Secondary cytoreductive
+        surgery in platinum-sensitive recurrent ovarian cancer: a meta-analysis. J
+        Clin Oncol. 2022;40:1659&#x2013;1670.</Citation><ArticleIdList><ArticleId
+        IdType="pubmed">35188810</ArticleId></ArticleIdList></Reference><Reference><Citation>Blok
+        F, Roes EM, van Leenders GJ, van Beekhuizen HJ. The lack of clinical value
+        of peritoneal washing cytology in high risk patients undergoing risk-reducing
+        salpingo-oophorectomy: a retrospective study and review. BMC Cancer. 2016;16:18.</Citation><ArticleIdList><ArticleId
+        IdType="pmc">PMC4712515</ArticleId><ArticleId IdType="pubmed">26768420</ArticleId></ArticleIdList></Reference><Reference><Citation>Colgan
+        TJ, Boerner SL, Murphy J, Cole DE, Narod S, Rosen B. Peritoneal lavage cytology:
+        an assessment of its value during prophylactic oophorectomy. Gynecol Oncol.
+        2002;85:397&#x2013;403.</Citation><ArticleIdList><ArticleId IdType="pubmed">12051865</ArticleId></ArticleIdList></Reference></ReferenceList></PubmedData></PubmedArticle><PubmedArticle><MedlineCitation
+        Status="MEDLINE" Owner="NLM" IndexingMethod="Automated"><PMID Version="1">38030749</PMID><DateCompleted><Year>2024</Year><Month>01</Month><Day>24</Day></DateCompleted><DateRevised><Year>2026</Year><Month>05</Month><Day>18</Day></DateRevised><Article
+        PubModel="Print-Electronic"><Journal><ISSN IssnType="Electronic">1532-1827</ISSN><JournalIssue
+        CitedMedium="Internet"><Volume>130</Volume><Issue>2</Issue><PubDate><Year>2024</Year><Month>Feb</Month></PubDate></JournalIssue><Title>British
+        journal of cancer</Title><ISOAbbreviation>Br J Cancer</ISOAbbreviation></Journal><ArticleTitle>Risk-reducing
+        mastectomy and breast cancer mortality in women with a BRCA1 or BRCA2 pathogenic
+        variant: an international analysis.</ArticleTitle><Pagination><StartPage>269</StartPage><EndPage>274</EndPage><MedlinePgn>269-274</MedlinePgn></Pagination><ELocationID
+        EIdType="doi" ValidYN="Y">10.1038/s41416-023-02503-8</ELocationID><Abstract><AbstractText
+        Label="BACKGROUND">Risk-reducing mastectomy (RRM) is offered to women with
+        a BRCA1 or BRCA2 pathogenic variant, however, there are limited data on the
+        impact on breast cancer mortality.</AbstractText><AbstractText Label="METHODS">Participants
+        were identified from a registry of women with BRCA1/2 pathogenic variants.
+        We used a pseudo-randomised trial design and matched one woman with a RRM
+        to one woman without a RRM on year of birth, gene, and country. We estimated
+        the hazard ratio (HR) and 95% confidence intervals (CI) for dying of breast
+        cancer in the follow-up period.</AbstractText><AbstractText Label="RESULTS">There
+        were 1654 women included; 827 assigned to the RRM arm and 827 assigned to
+        the control arm. After a mean follow-up of 6.3 years, there were 20 incident
+        breast cancers (including 15 occult cancers) and two breast cancer deaths
+        in the RRM arm, and 100 incident breast cancers and 7 breast cancer deaths
+        in the control arm (HR&#x2009;=&#x2009;0.26; 95% CI 0.05-1.35; p&#x2009;=&#x2009;0.11).
+        The probability of dying of breast cancer within 15 years after RRM was 0.95%.</AbstractText><AbstractText
+        Label="CONCLUSIONS">In women with a BRCA1 or BRCA2 pathogenic variant, RRM
+        reduces the risk of breast cancer, and the probability of dying of breast
+        cancer is low.</AbstractText><CopyrightInformation>&#xa9; 2023. The Author(s),
+        under exclusive licence to Springer Nature Limited.</CopyrightInformation></Abstract><AuthorList
+        CompleteYN="Y"><Author ValidYN="Y"><LastName>Metcalfe</LastName><ForeName>Kelly</ForeName><Initials>K</Initials><AffiliationInfo><Affiliation>Women''s
+        College Research Institute, Women''s College Hospital, Toronto, ON, Canada.</Affiliation></AffiliationInfo><AffiliationInfo><Affiliation>Lawrence
+        S. Bloomberg Faculty of Nursing, University of Toronto, Toronto, ON, Canada.</Affiliation></AffiliationInfo></Author><Author
+        ValidYN="Y"><LastName>Huzarski</LastName><ForeName>Tomasz</ForeName><Initials>T</Initials><AffiliationInfo><Affiliation>International
+        Hereditary Cancer Center, Department of Genetics and Pathology, Pomeranian
+        Medical University, Szczecin, Poland.</Affiliation></AffiliationInfo></Author><Author
+        ValidYN="Y"><LastName>Gronwald</LastName><ForeName>Jacek</ForeName><Initials>J</Initials><AffiliationInfo><Affiliation>International
+        Hereditary Cancer Center, Department of Genetics and Pathology, Pomeranian
+        Medical University, Szczecin, Poland.</Affiliation></AffiliationInfo></Author><Author
+        ValidYN="Y"><LastName>Kotsopoulos</LastName><ForeName>Joanne</ForeName><Initials>J</Initials><AffiliationInfo><Affiliation>Women''s
+        College Research Institute, Women''s College Hospital, Toronto, ON, Canada.</Affiliation></AffiliationInfo><AffiliationInfo><Affiliation>Dalla
+        Lana School of Public Health, University of Toronto, Toronto, ON, Canada.</Affiliation></AffiliationInfo></Author><Author
+        ValidYN="Y"><LastName>Kim</LastName><ForeName>Raymond</ForeName><Initials>R</Initials><AffiliationInfo><Affiliation>Division
+        of Medical Oncology and Hematology, Princess Margaret Cancer Centre, University
+        Health Network, University of Toronto, Toronto, ON, Canada.</Affiliation></AffiliationInfo></Author><Author
+        ValidYN="Y"><LastName>Moller</LastName><ForeName>Pal</ForeName><Initials>P</Initials><AffiliationInfo><Affiliation>The
+        Norwegian Radium Hospital, Department for Medical Genetics, Oslo University
+        Hospital, Oslo, Norway.</Affiliation></AffiliationInfo></Author><Author ValidYN="Y"><LastName>Pal</LastName><ForeName>Tuya</ForeName><Initials>T</Initials><AffiliationInfo><Affiliation>Department
+        of Medicine, Vanderbilt University, Nashville, TN, USA.</Affiliation></AffiliationInfo></Author><Author
+        ValidYN="Y"><LastName>Aeilts</LastName><ForeName>Amber</ForeName><Initials>A</Initials><AffiliationInfo><Affiliation>Division
+        of Human Genetics, The Ohio State University Medical Center, Comprehensive
+        Cancer Center, Columbus, OH, USA.</Affiliation></AffiliationInfo></Author><Author
+        ValidYN="Y"><LastName>Eisen</LastName><ForeName>Andrea</ForeName><Initials>A</Initials><AffiliationInfo><Affiliation>Department
+        of Medical Oncology, Sunnybrook Odette Cancer Center and University of Toronto,
+        Toronto, ON, Canada.</Affiliation></AffiliationInfo></Author><Author ValidYN="Y"><LastName>Karlan</LastName><ForeName>Beth</ForeName><Initials>B</Initials><Identifier
+        Source="ORCID">0000-0002-9451-2933</Identifier><AffiliationInfo><Affiliation>Department
+        of Obstetrics and Gynecology, David Geffen School of Medicine, University
+        of California, Los Angeles, Los Angeles, CA, USA.</Affiliation></AffiliationInfo></Author><Author
+        ValidYN="Y"><LastName>Bordeleau</LastName><ForeName>Louise</ForeName><Initials>L</Initials><AffiliationInfo><Affiliation>Department
+        of Oncology, Juravinski Cancer Centre, Hamilton, ON, Canada.</Affiliation></AffiliationInfo></Author><Author
+        ValidYN="Y"><LastName>Tung</LastName><ForeName>Nadine</ForeName><Initials>N</Initials><AffiliationInfo><Affiliation>Beth
+        Israel Deaconess Medical Center, Cancer Risk and Prevention Program, Boston,
+        MA, USA.</Affiliation></AffiliationInfo></Author><Author ValidYN="Y"><LastName>Olopade</LastName><ForeName>Olufunmilayo</ForeName><Initials>O</Initials><Identifier
+        Source="ORCID">0000-0002-9936-1599</Identifier><AffiliationInfo><Affiliation>Department
+        of Medicine and Human Genetics, University of Chicago, Chicago, IL, USA.</Affiliation></AffiliationInfo></Author><Author
+        ValidYN="Y"><LastName>Zakalik</LastName><ForeName>Dana</ForeName><Initials>D</Initials><AffiliationInfo><Affiliation>Cancer
+        Genetics Program, Beaumont Hospital, Royal Oak, MI, USA.</Affiliation></AffiliationInfo></Author><Author
+        ValidYN="Y"><LastName>Singer</LastName><ForeName>Christian F</ForeName><Initials>CF</Initials><Identifier
+        Source="ORCID">0000-0003-1294-0027</Identifier><AffiliationInfo><Affiliation>Department
+        of Obstetrics and Gynecology and Comprehensive Cancer Center, Medical University
+        of Vienna, Vienna, Austria.</Affiliation></AffiliationInfo></Author><Author
+        ValidYN="Y"><LastName>Foulkes</LastName><ForeName>William</ForeName><Initials>W</Initials><AffiliationInfo><Affiliation>McGill
+        Program in Cancer Genetics, Department of Oncology, McGill University, Montreal,
+        QC, Canada.</Affiliation></AffiliationInfo></Author><Author ValidYN="Y"><LastName>Couch</LastName><ForeName>Fergus</ForeName><Initials>F</Initials><AffiliationInfo><Affiliation>Division
+        of Experimental Pathology and Laboratory Medicine, Department of Laboratory
+        Medicine and Pathology, Mayo Clinic, Rochester, MN, USA.</Affiliation></AffiliationInfo></Author><Author
+        ValidYN="Y"><LastName>Neuhausen</LastName><ForeName>Susan L</ForeName><Initials>SL</Initials><Identifier
+        Source="ORCID">0000-0001-5053-0390</Identifier><AffiliationInfo><Affiliation>Department
+        of Population Sciences, Beckman Research Institute of City of Hope, Duarte,
+        CA, USA.</Affiliation></AffiliationInfo></Author><Author ValidYN="Y"><LastName>Eng</LastName><ForeName>Charis</ForeName><Initials>C</Initials><Identifier
+        Source="ORCID">0000-0002-3693-5145</Identifier><AffiliationInfo><Affiliation>Genomic
+        Medicine Institute, Center for Personalized Genetic Healthcare, Cleveland
+        Clinic, Cleveland, OH, USA.</Affiliation></AffiliationInfo></Author><Author
+        ValidYN="Y"><LastName>Sun</LastName><ForeName>Ping</ForeName><Initials>P</Initials><AffiliationInfo><Affiliation>Women''s
+        College Research Institute, Women''s College Hospital, Toronto, ON, Canada.</Affiliation></AffiliationInfo></Author><Author
+        ValidYN="Y"><LastName>Lubinski</LastName><ForeName>Jan</ForeName><Initials>J</Initials><AffiliationInfo><Affiliation>International
+        Hereditary Cancer Center, Department of Genetics and Pathology, Pomeranian
+        Medical University, Szczecin, Poland.</Affiliation></AffiliationInfo></Author><Author
+        ValidYN="Y"><LastName>Narod</LastName><ForeName>Steven A</ForeName><Initials>SA</Initials><Identifier
+        Source="ORCID">0000-0001-5798-0626</Identifier><AffiliationInfo><Affiliation>Women''s
+        College Research Institute, Women''s College Hospital, Toronto, ON, Canada.
+        steven.narod@wchospital.ca.</Affiliation></AffiliationInfo><AffiliationInfo><Affiliation>Dalla
+        Lana School of Public Health, University of Toronto, Toronto, ON, Canada.
+        steven.narod@wchospital.ca.</Affiliation></AffiliationInfo></Author><Author
+        ValidYN="Y"><CollectiveName>Hereditary Breast Cancer Clinical Study Group</CollectiveName></Author></AuthorList><Language>eng</Language><GrantList
+        CompleteYN="Y"><Grant><GrantID>453704</GrantID><Agency>Canada Research Chairs
+        (Chaires de recherche du Canada)</Agency><Country/></Grant></GrantList><PublicationTypeList><PublicationType
+        UI="D016428">Journal Article</PublicationType><PublicationType UI="D013485">Research
+        Support, Non-U.S. Gov''t</PublicationType></PublicationTypeList><ArticleDate
+        DateType="Electronic"><Year>2023</Year><Month>11</Month><Day>29</Day></ArticleDate></Article><MedlineJournalInfo><Country>England</Country><MedlineTA>Br
+        J Cancer</MedlineTA><NlmUniqueID>0370635</NlmUniqueID><ISSNLinking>0007-0920</ISSNLinking></MedlineJournalInfo><ChemicalList><Chemical><RegistryNumber>0</RegistryNumber><NameOfSubstance
+        UI="C492913">BRCA1 protein, human</NameOfSubstance></Chemical><Chemical><RegistryNumber>0</RegistryNumber><NameOfSubstance
+        UI="D019313">BRCA1 Protein</NameOfSubstance></Chemical><Chemical><RegistryNumber>0</RegistryNumber><NameOfSubstance
+        UI="C551750">BRCA2 protein, human</NameOfSubstance></Chemical><Chemical><RegistryNumber>0</RegistryNumber><NameOfSubstance
+        UI="D024682">BRCA2 Protein</NameOfSubstance></Chemical></ChemicalList><CitationSubset>IM</CitationSubset><MeshHeadingList><MeshHeading><DescriptorName
+        UI="D005260" MajorTopicYN="N">Female</DescriptorName></MeshHeading><MeshHeading><DescriptorName
+        UI="D006801" MajorTopicYN="N">Humans</DescriptorName></MeshHeading><MeshHeading><DescriptorName
+        UI="D001943" MajorTopicYN="Y">Breast Neoplasms</DescriptorName><QualifierName
+        UI="Q000235" MajorTopicYN="N">genetics</QualifierName><QualifierName UI="Q000601"
+        MajorTopicYN="N">surgery</QualifierName></MeshHeading><MeshHeading><DescriptorName
+        UI="D008408" MajorTopicYN="N">Mastectomy</DescriptorName></MeshHeading><MeshHeading><DescriptorName
+        UI="D019313" MajorTopicYN="N">BRCA1 Protein</DescriptorName><QualifierName
+        UI="Q000235" MajorTopicYN="N">genetics</QualifierName></MeshHeading><MeshHeading><DescriptorName
+        UI="D024682" MajorTopicYN="N">BRCA2 Protein</DescriptorName><QualifierName
+        UI="Q000235" MajorTopicYN="N">genetics</QualifierName></MeshHeading><MeshHeading><DescriptorName
+        UI="D019398" MajorTopicYN="N">Genes, BRCA1</DescriptorName></MeshHeading><MeshHeading><DescriptorName
+        UI="D009154" MajorTopicYN="N">Mutation</DescriptorName></MeshHeading></MeshHeadingList><CoiStatement>The
+        authors declare no competing interests.</CoiStatement><InvestigatorList><Investigator
+        ValidYN="Y"><LastName>Velsher</LastName><ForeName>Lea</ForeName><Initials>L</Initials></Investigator><Investigator
+        ValidYN="Y"><LastName>Poll</LastName><ForeName>Aletta</ForeName><Initials>A</Initials></Investigator><Investigator
+        ValidYN="Y"><LastName>Warner</LastName><ForeName>Ellen</ForeName><Initials>E</Initials></Investigator><Investigator
+        ValidYN="Y"><LastName>McCuaig</LastName><ForeName>Jeanna</ForeName><Initials>J</Initials></Investigator><Investigator
+        ValidYN="Y"><LastName>Armel</LastName><ForeName>Susan</ForeName><Initials>S</Initials></Investigator><Investigator
+        ValidYN="Y"><LastName>Saal</LastName><ForeName>Howard</ForeName><Initials>H</Initials></Investigator><Investigator
+        ValidYN="Y"><LastName>Steele</LastName><ForeName>Linda</ForeName><Initials>L</Initials></Investigator><Investigator
+        ValidYN="Y"><LastName>Lemire</LastName><ForeName>Edmond</ForeName><Initials>E</Initials></Investigator><Investigator
+        ValidYN="Y"><LastName>Serfas</LastName><ForeName>Kim</ForeName><Initials>K</Initials></Investigator><Investigator
+        ValidYN="Y"><LastName>Senter</LastName><ForeName>Leigha</ForeName><Initials>L</Initials></Investigator><Investigator
+        ValidYN="Y"><LastName>Sweet</LastName><ForeName>Kevin</ForeName><Initials>K</Initials></Investigator><Investigator
+        ValidYN="Y"><LastName>Panchal</LastName><ForeName>Seema</ForeName><Initials>S</Initials></Investigator><Investigator
+        ValidYN="Y"><LastName>Cullinane</LastName><ForeName>Carey A</ForeName><Initials>CA</Initials></Investigator><Investigator
+        ValidYN="Y"><LastName>Blum</LastName><ForeName>Joanne L</ForeName><Initials>JL</Initials></Investigator><Investigator
+        ValidYN="Y"><LastName>Rayson</LastName><ForeName>Daniel</ForeName><Initials>D</Initials></Investigator><Investigator
+        ValidYN="Y"><LastName>Ram&#xf3;n Y Cajal</LastName><ForeName>Teresa</ForeName><Initials>T</Initials></Investigator><Investigator
+        ValidYN="Y"><LastName>Dungan</LastName><ForeName>Jeffrey</ForeName><Initials>J</Initials></Investigator><Investigator
+        ValidYN="Y"><LastName>Fruscio</LastName><ForeName>Robert</ForeName><Initials>R</Initials></Investigator><Investigator
+        ValidYN="Y"><LastName>Zovato</LastName><ForeName>Stefania</ForeName><Initials>S</Initials></Investigator><Investigator
+        ValidYN="Y"><LastName>Cohen</LastName><ForeName>Stephanie</ForeName><Initials>S</Initials></Investigator></InvestigatorList></MedlineCitation><PubmedData><History><PubMedPubDate
+        PubStatus="received"><Year>2023</Year><Month>4</Month><Day>4</Day></PubMedPubDate><PubMedPubDate
+        PubStatus="accepted"><Year>2023</Year><Month>11</Month><Day>13</Day></PubMedPubDate><PubMedPubDate
+        PubStatus="revised"><Year>2023</Year><Month>10</Month><Day>18</Day></PubMedPubDate><PubMedPubDate
+        PubStatus="medline"><Year>2024</Year><Month>1</Month><Day>24</Day><Hour>6</Hour><Minute>43</Minute></PubMedPubDate><PubMedPubDate
+        PubStatus="pubmed"><Year>2023</Year><Month>11</Month><Day>30</Day><Hour>0</Hour><Minute>42</Minute></PubMedPubDate><PubMedPubDate
+        PubStatus="entrez"><Year>2023</Year><Month>11</Month><Day>29</Day><Hour>23</Hour><Minute>32</Minute></PubMedPubDate><PubMedPubDate
+        PubStatus="pmc-release"><Year>2024</Year><Month>11</Month><Day>29</Day></PubMedPubDate></History><PublicationStatus>ppublish</PublicationStatus><ArticleIdList><ArticleId
+        IdType="pubmed">38030749</ArticleId><ArticleId IdType="pmc">PMC10803363</ArticleId><ArticleId
+        IdType="doi">10.1038/s41416-023-02503-8</ArticleId><ArticleId IdType="pii">10.1038/s41416-023-02503-8</ArticleId></ArticleIdList><ReferenceList><Reference><Citation>Antoniou
+        A, Pharoah PD, Narod S, Risch HA, Eyfjord JE, Hopper JL, et al. Average risks
+        of breast and ovarian cancer associated with BRCA1 or BRCA2 mutations detected
+        in case Series unselected for family history: a combined analysis of 22 studies.
+        Am J Hum Genet. 2003;72:1117&#x2013;30. doi: 10.1086/375033.</Citation><ArticleIdList><ArticleId
+        IdType="doi">10.1086/375033</ArticleId><ArticleId IdType="pmc">PMC1180265</ArticleId><ArticleId
+        IdType="pubmed">12677558</ArticleId></ArticleIdList></Reference><Reference><Citation>Kuchenbaecker
+        KB, Hopper JL, Barnes DR, Phillips KA, Mooij TM, Roos-Blom MJ, et al. Risks
+        of Breast, Ovarian, and Contralateral Breast Cancer for BRCA1 and BRCA2 Mutation
+        Carriers. JAMA. 2017;317:2402&#x2013;16. doi: 10.1001/jama.2017.7112.</Citation><ArticleIdList><ArticleId
+        IdType="doi">10.1001/jama.2017.7112</ArticleId><ArticleId IdType="pubmed">28632866</ArticleId></ArticleIdList></Reference><Reference><Citation>Kriege
+        M, Brekelmans CT, Boetes C, Besnard PE, Zonderland HM, Obdeijn IM, et al.
+        Efficacy of MRI and mammography for breast-cancer screening in women with
+        a familial or genetic predisposition. N. Engl J Med. 2004;351:427&#x2013;37.
+        doi: 10.1056/NEJMoa031759.</Citation><ArticleIdList><ArticleId IdType="doi">10.1056/NEJMoa031759</ArticleId><ArticleId
+        IdType="pubmed">15282350</ArticleId></ArticleIdList></Reference><Reference><Citation>Warner
+        E, Plewes DB, Shumak RS, Catzavelos GC, Di Prospero LS, Yaffe MJ, et al. Comparison
+        of breast magnetic resonance imaging, mammography, and ultrasound for surveillance
+        of women at high risk for hereditary breast cancer. J Clin Oncol. 2001;19:3524&#x2013;31.
+        doi: 10.1200/JCO.2001.19.15.3524.</Citation><ArticleIdList><ArticleId IdType="doi">10.1200/JCO.2001.19.15.3524</ArticleId><ArticleId
+        IdType="pubmed">11481359</ArticleId></ArticleIdList></Reference><Reference><Citation>Warner
+        E, Plewes DB, Hill KA, Causer PA, Zubovits JT, Jong RA, et al. Surveillance
+        of BRCA1 and BRCA2 mutation carriers with magnetic resonance imaging, ultrasound,
+        mammography, and clinical breast examination. JAMA. 2004;292:1317&#x2013;25.
+        doi: 10.1001/jama.292.11.1317.</Citation><ArticleIdList><ArticleId IdType="doi">10.1001/jama.292.11.1317</ArticleId><ArticleId
+        IdType="pubmed">15367553</ArticleId></ArticleIdList></Reference><Reference><Citation>Kuhl
+        CK, Schrading S, Leutner CC, Morakkabati-Spitz N, Wardelmann E, Fimmers R,
+        et al. Mammography, breast ultrasound, and magnetic resonance imaging for
+        surveillance of women at high familial risk for breast cancer. J Clin Oncol.
+        2005;23:8469&#x2013;76. doi: 10.1200/JCO.2004.00.4960.</Citation><ArticleIdList><ArticleId
+        IdType="doi">10.1200/JCO.2004.00.4960</ArticleId><ArticleId IdType="pubmed">16293877</ArticleId></ArticleIdList></Reference><Reference><Citation>Leach
+        MO, Boggis CR, Dixon AK, Easton DF, Eeles RA, Evans DG, et al. Screening with
+        magnetic resonance imaging and mammography of a UK population at high familial
+        risk of breast cancer: a prospective multicentre cohort study (MARIBS) Lancet.
+        2005;365:1769&#x2013;78. doi: 10.1016/S0140-6736(05)66481-1.</Citation><ArticleIdList><ArticleId
+        IdType="doi">10.1016/S0140-6736(05)66481-1</ArticleId><ArticleId IdType="pubmed">15910949</ArticleId></ArticleIdList></Reference><Reference><Citation>Heemskerk-Gerritsen
+        BAM, Jager A, Koppert LB, Obdeijn AI, Collee M, Meijers-Heijboer HEJ, et al.
+        Survival after bilateral risk-reducing mastectomy in healthy BRCA1 and BRCA2
+        mutation carriers. Breast Cancer Res Treat. 2019;177:723&#x2013;33. doi: 10.1007/s10549-019-05345-2.</Citation><ArticleIdList><ArticleId
+        IdType="doi">10.1007/s10549-019-05345-2</ArticleId><ArticleId IdType="pmc">PMC6745043</ArticleId><ArticleId
+        IdType="pubmed">31302855</ArticleId></ArticleIdList></Reference><Reference><Citation>Hartmann
+        LC, Sellers TA, Schaid DJ, Frank TS, Soderberg CL, Sitta DL, et al. Efficacy
+        of bilateral prophylactic mastectomy in BRCA1 and BRCA2 gene mutation carriers.
+        J Natl Cancer Inst. 2001;93:1633&#x2013;7. doi: 10.1093/jnci/93.21.1633.</Citation><ArticleIdList><ArticleId
+        IdType="doi">10.1093/jnci/93.21.1633</ArticleId><ArticleId IdType="pubmed">11698567</ArticleId></ArticleIdList></Reference><Reference><Citation>Rebbeck
+        TR, Friebel T, Lynch HT, Neuhausen SL, van &#x2018;t Veer L, Garber JE, et
+        al. Bilateral prophylactic mastectomy reduces breast cancer risk in BRCA1
+        and BRCA2 mutation carriers: the PROSE Study Group. J Clin Oncol. 2004;22:1055&#x2013;62.
+        doi: 10.1200/JCO.2004.04.188.</Citation><ArticleIdList><ArticleId IdType="doi">10.1200/JCO.2004.04.188</ArticleId><ArticleId
+        IdType="pubmed">14981104</ArticleId></ArticleIdList></Reference><Reference><Citation>Domchek
+        SM, Friebel TM, Singer CF, Evans DG, Lynch HT, Isaacs C, et al. Association
+        of risk-reducing surgery in BRCA1 or BRCA2 mutation carriers with cancer risk
+        and mortality. JAMA. 2010;304:967&#x2013;75. doi: 10.1001/jama.2010.1237.</Citation><ArticleIdList><ArticleId
+        IdType="doi">10.1001/jama.2010.1237</ArticleId><ArticleId IdType="pmc">PMC2948529</ArticleId><ArticleId
+        IdType="pubmed">20810374</ArticleId></ArticleIdList></Reference><Reference><Citation>National
+        Comprehensive Cancer Network (NCCN) Clinical Practice Guidelines in Oncology.
+        Genetic/Familal High-Risk Assessment: Breast, Ovarian, and Pancreatic; Version
+        2.2024; https://www.nccn.org/professionals/physician_gls/pdf/genetics_bop.pdf.</Citation><ArticleIdList><ArticleId
+        IdType="pubmed">33406487</ArticleId></ArticleIdList></Reference><Reference><Citation>Metcalfe
+        K, Eisen A, Senter L, Armel S, Bordeleau L, Meschino WS, et al. International
+        trends in the uptake of cancer risk reduction strategies in women with a BRCA1
+        or BRCA2 mutation. Br J Cancer. 2019;121:15&#x2013;21. doi: 10.1038/s41416-019-0446-1.</Citation><ArticleIdList><ArticleId
+        IdType="doi">10.1038/s41416-019-0446-1</ArticleId><ArticleId IdType="pmc">PMC6738089</ArticleId><ArticleId
+        IdType="pubmed">30971774</ArticleId></ArticleIdList></Reference><Reference><Citation>Giannakeas
+        V, Sopik V, Narod S. A Validation of Methods for the Evaluation of Observational
+        Studies of Screening Mammography: An Exploratory Analysis Based on Simulating
+        Screening Cohorts. Clin Epidemiol. 2020;12:1161&#x2013;9. doi: 10.2147/CLEP.S267584.</Citation><ArticleIdList><ArticleId
+        IdType="doi">10.2147/CLEP.S267584</ArticleId><ArticleId IdType="pmc">PMC7602915</ArticleId><ArticleId
+        IdType="pubmed">33149693</ArticleId></ArticleIdList></Reference><Reference><Citation>Krajewski
+        AC, Boughey JC, Degnim AC, Jakub JW, Jacobson SR, Hoskin TL, et al. Expanded
+        Indications and Improved Outcomes for Nipple-Sparing Mastectomy Over Time.
+        Ann Surg Oncol. 2015;22:3317&#x2013;23. doi: 10.1245/s10434-015-4737-3.</Citation><ArticleIdList><ArticleId
+        IdType="doi">10.1245/s10434-015-4737-3</ArticleId><ArticleId IdType="pubmed">26202567</ArticleId></ArticleIdList></Reference><Reference><Citation>Jakub
+        JW, Peled AW, Gray RJ, Greenup RA, Kiluk JV, Sacchini V, et al. Oncologic
+        Safety of Prophylactic Nipple-Sparing Mastectomy in a Population With BRCA
+        Mutations: A Multi-institutional Study. JAMA Surg. 2018;153:123&#x2013;9.
+        doi: 10.1001/jamasurg.2017.3422.</Citation><ArticleIdList><ArticleId IdType="doi">10.1001/jamasurg.2017.3422</ArticleId><ArticleId
+        IdType="pmc">PMC5838709</ArticleId><ArticleId IdType="pubmed">28903167</ArticleId></ArticleIdList></Reference><Reference><Citation>Metcalfe
+        K, Lynch HT, Foulkes WD, Tung N, Kim-Sing C, Olopade OI, et al. Effect of
+        Oophorectomy on Survival After Breast Cancer in BRCA1 and BRCA2 Mutation Carriers.
+        JAMA Oncol. 2015;1:306&#x2013;13. doi: 10.1001/jamaoncol.2015.0658.</Citation><ArticleIdList><ArticleId
+        IdType="doi">10.1001/jamaoncol.2015.0658</ArticleId><ArticleId IdType="pubmed">26181175</ArticleId></ArticleIdList></Reference></ReferenceList></PubmedData></PubmedArticle><PubmedArticle><MedlineCitation
+        Status="MEDLINE" Owner="NLM" IndexingMethod="Automated"><PMID Version="1">37824776</PMID><DateCompleted><Year>2023</Year><Month>10</Month><Day>23</Day></DateCompleted><DateRevised><Year>2023</Year><Month>10</Month><Day>23</Day></DateRevised><Article
+        PubModel="Electronic"><Journal><ISSN IssnType="Electronic">2312-8852</ISSN><JournalIssue
+        CitedMedium="Internet"><Volume>45</Volume><Issue>2</Issue><PubDate><Year>2023</Year><Month>Oct</Month><Day>11</Day></PubDate></JournalIssue><Title>Experimental
+        oncology</Title><ISOAbbreviation>Exp Oncol</ISOAbbreviation></Journal><ArticleTitle>CLINICAL
+        SIGNIFICANCE OF BRCA1 GENE SEQUENCING AND ITS PROMOTER METHYLATION TESTING
+        IN THE SEARCH STRATEGY FOR THERAPEUTIC TARGETS IN BREAST CANCER TREATMENT.</ArticleTitle><Pagination><StartPage>161</StartPage><EndPage>169</EndPage><MedlinePgn>161-169</MedlinePgn></Pagination><ELocationID
+        EIdType="doi" ValidYN="Y">10.15407/exp-oncology.2023.02.161</ELocationID><Abstract><AbstractText
+        Label="BACKGROUND">Currently, there is a great interest in the genetic testing
+        of BRCA1 and BRCA2 due to the fact that for patients with breast cancer (BC)
+        with pathogenic variants of these genes, the use of the PARP inhibitors could
+        be also provided in addition to implemented treatment protocols. The aim of
+        this study was to characterize the molecular genetic structure of the BRCA1
+        gene in BC patients without progenitor germline mutations taking into account
+        the methylation state of the promoter region.</AbstractText><AbstractText
+        Label="MATERIALS AND METHODS">The study involved 210 patients with newly diagnosed
+        BC. The most common germline pathogenic variants of the BRCA1 (185delAG, 5382insC,
+        4153delA, T300G) and BRCA2 (6174delT) genes were identified in the peripheral
+        blood. A subgroup of 14 patients without progenitor pathological variants
+        of the BRCA1 and BRCA2 genes and with a family history of cancer was randomly
+        selected. For them, BRCA1 gene sequencing by Sanger and hypermethylation of
+        the BRCA1 gene promoter region were analyzed.</AbstractText><AbstractText
+        Label="RESULTS">The following frequencies of BRCA1 mutations were determined
+        in the general group: 5382insC - 8.6%, 4153delA - 0.5%, T300G - 0.5%. The
+        analysis of the BRCA1 gene by Sanger sequencing revealed 11 BRCA1 gene variants
+        in 10 out of 14 BC patients. All of them, according to the currently available
+        data, were defined as "benign" and not clinically relevant. The frequency
+        of the detection of hypermethylation of the BRCA1 gene promoter region in
+        the randomly selected group of patients was 14.3%.</AbstractText><AbstractText
+        Label="CONCLUSIONS">In BC patients, not only common mutations but also the
+        methylation status of the BRCA1 gene promoter region in the peripheral blood
+        should be determined. The whole-genome sequencing of the BRCA1 gene may be
+        the last step in determining the genetic characteristics of BC patients carried
+        out to optimize the treatment and improve survival thanks to the higher prevalence
+        of the progenitor mutations and hypermethylation of the BRCA1 gene promoter.</AbstractText></Abstract><AuthorList
+        CompleteYN="Y"><Author ValidYN="Y"><LastName>Fishchuk</LastName><ForeName>L</ForeName><Initials>L</Initials><AffiliationInfo><Affiliation>State
+        Institute of Genetic and Regenerative Medicine of the National Academy of
+        Medical Sciences of Ukraine, Kyiv 04114, Ukraine.</Affiliation></AffiliationInfo></Author><Author
+        ValidYN="Y"><LastName>Lobanova</LastName><ForeName>O</ForeName><Initials>O</Initials><AffiliationInfo><Affiliation>Bogomolets
+        National Medical University, Kyiv 01601, Ukraine.</Affiliation></AffiliationInfo></Author><Author
+        ValidYN="Y"><LastName>Rossokha</LastName><ForeName>Z</ForeName><Initials>Z</Initials><AffiliationInfo><Affiliation>State
+        Institute of Genetic and Regenerative Medicine of the National Academy of
+        Medical Sciences of Ukraine, Kyiv 04114, Ukraine.</Affiliation></AffiliationInfo><AffiliationInfo><Affiliation>Institute
+        of Molecular Biology and Genetics, NAS of Ukraine, Kyiv 03143, Ukraine.</Affiliation></AffiliationInfo></Author><Author
+        ValidYN="Y"><LastName>Cheshuk</LastName><ForeName>V</ForeName><Initials>V</Initials><AffiliationInfo><Affiliation>Bogomolets
+        National Medical University, Kyiv 01601, Ukraine.</Affiliation></AffiliationInfo></Author><Author
+        ValidYN="Y"><LastName>Vereshchako</LastName><ForeName>R</ForeName><Initials>R</Initials><AffiliationInfo><Affiliation>Bogomolets
+        National Medical University, Kyiv 01601, Ukraine.</Affiliation></AffiliationInfo></Author><Author
+        ValidYN="Y"><LastName>Vagyn</LastName><ForeName>Yu</ForeName><Initials>Y</Initials><AffiliationInfo><Affiliation>Institute
+        of Molecular Biology and Genetics, NAS of Ukraine, Kyiv 03143, Ukraine.</Affiliation></AffiliationInfo></Author><Author
+        ValidYN="Y"><LastName>Kashuba</LastName><ForeName>V</ForeName><Initials>V</Initials><AffiliationInfo><Affiliation>Institute
+        of Molecular Biology and Genetics, NAS of Ukraine, Kyiv 03143, Ukraine.</Affiliation></AffiliationInfo></Author><Author
+        ValidYN="Y"><LastName>Vershyhora</LastName><ForeName>V</ForeName><Initials>V</Initials><AffiliationInfo><Affiliation>State
+        Institution &#xab;Reference-center for Molecular Diagnostic of Public Health
+        Ministry of Ukraine&#xbb;, Kyiv 04112, Ukraine.</Affiliation></AffiliationInfo></Author><Author
+        ValidYN="Y"><LastName>Popova</LastName><ForeName>O</ForeName><Initials>O</Initials><AffiliationInfo><Affiliation>State
+        Institution &#xab;Reference-center for Molecular Diagnostic of Public Health
+        Ministry of Ukraine&#xbb;, Kyiv 04112, Ukraine.</Affiliation></AffiliationInfo></Author><Author
+        ValidYN="Y"><LastName>Levkovich</LastName><ForeName>N</ForeName><Initials>N</Initials><AffiliationInfo><Affiliation>State
+        Institute of Genetic and Regenerative Medicine of the National Academy of
+        Medical Sciences of Ukraine, Kyiv 04114, Ukraine.</Affiliation></AffiliationInfo></Author><Author
+        ValidYN="Y"><LastName>Zemlianska</LastName><ForeName>O</ForeName><Initials>O</Initials><AffiliationInfo><Affiliation>State
+        Institute of Genetic and Regenerative Medicine of the National Academy of
+        Medical Sciences of Ukraine, Kyiv 04114, Ukraine.</Affiliation></AffiliationInfo></Author><Author
+        ValidYN="Y"><LastName>Ievseienkova</LastName><ForeName>O</ForeName><Initials>O</Initials><AffiliationInfo><Affiliation>State
+        Institute of Genetic and Regenerative Medicine of the National Academy of
+        Medical Sciences of Ukraine, Kyiv 04114, Ukraine.</Affiliation></AffiliationInfo></Author><Author
+        ValidYN="Y"><LastName>Podolska</LastName><ForeName>S</ForeName><Initials>S</Initials><AffiliationInfo><Affiliation>State
+        Institute of Genetic and Regenerative Medicine of the National Academy of
+        Medical Sciences of Ukraine, Kyiv 04114, Ukraine.</Affiliation></AffiliationInfo></Author><Author
+        ValidYN="Y"><LastName>Gorovenko</LastName><ForeName>N</ForeName><Initials>N</Initials><AffiliationInfo><Affiliation>State
+        Institute of Genetic and Regenerative Medicine of the National Academy of
+        Medical Sciences of Ukraine, Kyiv 04114, Ukraine.</Affiliation></AffiliationInfo></Author></AuthorList><Language>eng</Language><PublicationTypeList><PublicationType
+        UI="D016428">Journal Article</PublicationType></PublicationTypeList><ArticleDate
+        DateType="Electronic"><Year>2023</Year><Month>10</Month><Day>11</Day></ArticleDate></Article><MedlineJournalInfo><Country>Ukraine</Country><MedlineTA>Exp
+        Oncol</MedlineTA><NlmUniqueID>101230541</NlmUniqueID><ISSNLinking>1812-9269</ISSNLinking></MedlineJournalInfo><ChemicalList><Chemical><RegistryNumber>0</RegistryNumber><NameOfSubstance
+        UI="C492913">BRCA1 protein, human</NameOfSubstance></Chemical><Chemical><RegistryNumber>0</RegistryNumber><NameOfSubstance
+        UI="D019313">BRCA1 Protein</NameOfSubstance></Chemical></ChemicalList><CitationSubset>IM</CitationSubset><MeshHeadingList><MeshHeading><DescriptorName
+        UI="D006801" MajorTopicYN="N">Humans</DescriptorName></MeshHeading><MeshHeading><DescriptorName
+        UI="D005260" MajorTopicYN="N">Female</DescriptorName></MeshHeading><MeshHeading><DescriptorName
+        UI="D019398" MajorTopicYN="Y">Genes, BRCA1</DescriptorName></MeshHeading><MeshHeading><DescriptorName
+        UI="D001943" MajorTopicYN="Y">Breast Neoplasms</DescriptorName><QualifierName
+        UI="Q000188" MajorTopicYN="N">drug therapy</QualifierName><QualifierName UI="Q000235"
+        MajorTopicYN="N">genetics</QualifierName></MeshHeading><MeshHeading><DescriptorName
+        UI="D000092522" MajorTopicYN="N">Clinical Relevance</DescriptorName></MeshHeading><MeshHeading><DescriptorName
+        UI="D011401" MajorTopicYN="N">Promoter Regions, Genetic</DescriptorName><QualifierName
+        UI="Q000235" MajorTopicYN="N">genetics</QualifierName></MeshHeading><MeshHeading><DescriptorName
+        UI="D019175" MajorTopicYN="N">DNA Methylation</DescriptorName></MeshHeading><MeshHeading><DescriptorName
+        UI="D020022" MajorTopicYN="N">Genetic Predisposition to Disease</DescriptorName></MeshHeading><MeshHeading><DescriptorName
+        UI="D019313" MajorTopicYN="N">BRCA1 Protein</DescriptorName><QualifierName
+        UI="Q000235" MajorTopicYN="N">genetics</QualifierName></MeshHeading></MeshHeadingList><KeywordList
+        Owner="NOTNLM"><Keyword MajorTopicYN="N">breast cancer</Keyword><Keyword MajorTopicYN="N">BRCA1,
+        BRCA2</Keyword><Keyword MajorTopicYN="N">5382insC</Keyword><Keyword MajorTopicYN="N">sequencing</Keyword><Keyword
+        MajorTopicYN="N">hypermethylation</Keyword></KeywordList></MedlineCitation><PubmedData><History><PubMedPubDate
+        PubStatus="received"><Year>2023</Year><Month>10</Month><Day>9</Day></PubMedPubDate><PubMedPubDate
+        PubStatus="medline"><Year>2023</Year><Month>10</Month><Day>23</Day><Hour>1</Hour><Minute>18</Minute></PubMedPubDate><PubMedPubDate
+        PubStatus="pubmed"><Year>2023</Year><Month>10</Month><Day>12</Day><Hour>18</Hour><Minute>42</Minute></PubMedPubDate><PubMedPubDate
+        PubStatus="entrez"><Year>2023</Year><Month>10</Month><Day>12</Day><Hour>15</Hour><Minute>31</Minute></PubMedPubDate></History><PublicationStatus>epublish</PublicationStatus><ArticleIdList><ArticleId
+        IdType="pubmed">37824776</ArticleId><ArticleId IdType="doi">10.15407/exp-oncology.2023.02.161</ArticleId></ArticleIdList></PubmedData></PubmedArticle></PubmedArticleSet>'
+    headers:
+      Content-Type:
+      - text/xml; charset=UTF-8
+    status:
+      code: 200
+      message: OK
+version: 1

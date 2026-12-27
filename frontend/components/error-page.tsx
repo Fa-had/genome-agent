@@ -21,19 +21,23 @@ const COPY = {
     title: "We could not load the analysis",
     text: "The server returned an error. Try again in a moment.",
   },
+  crash: {
+    code: "PAGE_ERROR",
+    title: "Something went wrong on this page",
+    text: "Try again. If it keeps happening, reload the page.",
+  },
 } as const;
 
 export function ErrorPage({
   status = 404,
   onRetry,
 }: {
-  status?: number;
+  status?: number | "crash";
   onRetry?: () => void;
 }) {
-  const c =
-    COPY[
-      (status in COPY ? status : status >= 500 ? 500 : 0) as keyof typeof COPY
-    ];
+  const key =
+    status === "crash" || status in COPY ? status : status >= 500 ? 500 : 0;
+  const c = COPY[key as keyof typeof COPY];
   return (
     <main className="mx-auto flex w-full max-w-140 flex-1 flex-col items-start justify-center gap-4 px-8 py-20">
       <p className="m-0 font-mono text-[13px] font-medium text-slate-600">

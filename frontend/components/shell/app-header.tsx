@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
+import { Disclaimer } from "@/components/disclaimer";
 import { LogoMark } from "@/components/shell/logo";
 import { useSession } from "@/components/shell/session";
 import { cn } from "@/lib/utils";
@@ -83,9 +84,10 @@ export function AppHeader() {
         })}
       </nav>
       <div className="ml-auto flex items-center gap-3">
-        <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800">
-          Research use only
-        </span>
+        <Disclaimer
+          short
+          className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800"
+        />
         <div className="relative" ref={menuRef}>
           <button
             type="button"

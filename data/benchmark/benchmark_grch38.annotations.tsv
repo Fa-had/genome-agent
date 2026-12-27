@@ -1,0 +1,1032 @@
+# MyVariant.info hg38 snapshot, fetched 2026-12-17. Research use only.
+key	gene	consequence	hgvs	gnomad_af	sift	polyphen	cadd
+1:943678:T:A	NOC2L	downstream_gene_variant	c.*1016A>T	0.000161697			
+1:1048545:C:A	AGRN	intron_variant	c.4105+180C>A	0.057082			
+1:1340053:G:A	DVL1	synonymous_variant	c.894C>T	6.57661e-06			
+1:1793270:C:T	GNB1	missense_variant	c.472G>A	2.00144e-05	0.35	0.002	21.4
+1:2229234:C:T	SKI	structural_interaction_variant	c.468C>T	1.31363e-05			
+1:3412180:C:T	PRDM16	synonymous_variant	c.1983C>T	2.62833e-05			
+1:5907234:G:C	NPHP4	intron_variant	c.1504-12C>G	5.27408e-05			
+1:8361128:C:T	RERE	synonymous_variant	c.2379G>A	0.00164246			
+1:10258555:C:T	KIF1B	synonymous_variant	c.246C>T	2.6285e-05			
+1:10262095:A:G	KIF1B	intron_variant	c.429+125A>G	0.237567			
+1:10334631:C:A	KIF1B	synonymous_variant	c.2898C>A	3.97867e-06			
+1:10365477:C:T	KIF1B	synonymous_variant	c.4443C>T	0.0			
+1:10368469:C:T	KIF1B	splice_region_variant&synonymous_variant	c.4617C>T	4.6009e-05			
+1:10495338:T:C	PEX14	intron_variant	c.84+17T>C	0.000223405			
+1:11150187:C:T	MTOR	synonymous_variant	c.4509G>A	1.97169e-05			
+1:11675188:A:C	FBXO6	downstream_gene_variant	c.*1337A>C	0.0572578			
+1:11794761:G:A	MTHFR	synonymous_variant	c.1134C>T	3.28511e-05			
+1:11964178:C:T	PLOD1	synonymous_variant	c.1347C>T	0.331195			
+1:11970780:C:T	PLOD1	synonymous_variant	c.2007C>T	1.34775e-05			
+1:16988156:G:A	ATP13A2	synonymous_variant	c.2841C>T	3.58012e-05			
+1:17028735:G:A	SDHB	synonymous_variant	c.288C>T	7.96166e-06			
+1:17028749:C:T	SDHB	intron_variant	c.287-13G>A	3.98966e-06			
+1:21575878:C:T	ALPL	synonymous_variant	c.1143C>T	3.28502e-05			
+1:21824362:G:A	HSPG2	synonymous_variant	c.12762C>T	7.22771e-05			
+1:21874462:C:T	HSPG2	synonymous_variant	c.3603G>A	3.28541e-05			
+1:26773583:G:A	ARID1A	synonymous_variant	c.3870G>A	3.28614e-05			
+1:26794361:G:A	PIGV	synonymous_variant	c.327G>A	1.31366e-05			
+1:27548866:C:T	AHDC1	missense_variant	c.3250G>A	0.000118247	0.024	0.95	20.7
+1:27551026:G:A	AHDC1	missense_variant	c.1090C>T	1.31399e-05	0.0	0.987	26.5
+1:32797853:G:A	YARS	intron_variant	c.511-10C>T	2.62871e-05			
+1:36466627:G:A	CSF3R	synonymous_variant	c.2322C>T	6.57065e-06			
+1:40302646:A:C	COL9A2	synonymous_variant	c.1767T>G	1.31813e-05			
+1:43736343:G:A	ST3GAL3	synonymous_variant	c.81G>A	3.94462e-05			
+1:44827888:G:A	PTCH2	synonymous_variant	c.2013C>T	0.001097			
+1:45329412:G:A	MUTYH	missense_variant	c.1544C>T	0.00977351	0.014	0.143	18.93
+1:45331563:G:A	MUTYH	splice_region_variant&intron_variant	c.1187-7C>T	1.97075e-05			
+1:45334482:C:G	MUTYH	synonymous_variant	c.66G>C	1.19292e-05			
+1:45508256:G:A	MMACHC	synonymous_variant	c.321G>A	0.437484			
+1:47314021:C:T	STIL	intron_variant	c.-44+15G>A	0.0461791			
+1:55052419:C:T	PCSK9	splice_region_variant&intron_variant	c.657+8C>T	4.60145e-05			
+1:61406720:G:A	NFIA	sequence_feature	c.1548G>A	0.000203808			
+1:62648048:T:C	DOCK7	intron_variant	c.732+58A>G	0.585901			
+1:63415881:C:T	ALG6	missense_variant	c.911C>T	0.757308	0.213		13.44
+1:65411312:C:T	DNAJC6	synonymous_variant	c.2697C>T	7.88685e-05			
+1:65412950:C:T	DNAJC6	synonymous_variant	c.2838C>T	1.97283e-05			
+1:68431393:A:T	RPE65	intron_variant	c.1244-17T>A	5.91273e-05			
+1:75745851:T:A	ACADM	synonymous_variant	c.744T>A	0.000781969			
+1:77935984:A:G	NEXN	synonymous_variant	c.1413A>G	1.20454e-05			
+1:94037134:C:T	ABCA4	intron_variant	c.3813+11G>A	1.31372e-05			
+1:94078695:A:G	ABCA4	synonymous_variant	c.1251T>C	4.60096e-05			
+1:100017672:A:T	SLC35A3	intron_variant	c.880-10A>T	6.5716e-06			
+1:102878055:G:A	COL11A1	synonymous_variant	c.5421C>T	3.28904e-05			
+1:102978847:G:T	COL11A1	intron_variant	c.2745+13C>A	0.0			
+1:112695579:T:C	MOV10	splice_region_variant&intron_variant	c.1779+5T>C	0.055137			
+1:115693128:G:T	VANGL1	3_prime_UTR_variant	c.*1749G>T	0.0564715			
+1:116395298:C:T	ATP1A1-AS1	downstream_gene_variant	n.*3702G>A	3.94332e-05			
+1:119743981:C:T	PHGDH	synonymous_variant	c.1543C>T	9.19721e-05			12.24
+1:119937354:G:A	NOTCH2	synonymous_variant	c.3450C>T	1.97104e-05			
+1:120069429:G:T	NOTCH2	5_prime_UTR_variant	c.-23C>A	0.0418439			
+1:149926521:A:G	SF3B4	synonymous_variant	c.561T>C	0.00143878			
+1:151815049:G:C	RORC	synonymous_variant	c.675C>G	6.56987e-06			
+1:152305771:A:G	FLG	missense_variant	c.9115T>C	0.00557556	0.163	0.0	2.34
+1:152308083:T:C	FLG	missense_variant	c.6803A>G	0.0260009	0.223	0.0	0.292
+1:155015779:C:A	ZBTB7B	synonymous_variant	c.1221C>A	0.0108122			
+1:155291890:G:A	PKLR	structural_interaction_variant	c.1484C>T	5.25562e-05	0.098	0.992	27.4
+1:156880037:G:A	NTRK1	synonymous_variant	c.2085G>A	3.94794e-05			
+1:160124668:A:G	ATP1A2	intron_variant	c.630+238A>G	0.983128			
+1:161792120:C:T	ATF6	splice_region_variant&intron_variant	c.485-4C>T	6.57358e-05			
+1:171114397:T:C	FMO3	intron_variant	c.1183+35T>C	0.231209			
+1:179889314:G:A	TOR1AIP1	splice_region_variant&synonymous_variant	c.555G>A	7.98072e-06			
+1:180863951:C:T	XPR1	intron_variant	c.1668+77C>T	0.0428451			
+1:201366864:T:C	TNNT2	synonymous_variant	c.207A>G	1.97249e-05			
+1:201368190:C:T	TNNT2	synonymous_variant	c.135G>A	6.57039e-06			
+1:203229604:C:A	CHIT1	splice_region_variant&intron_variant	c.25+8G>T	0.000565128			
+1:207757171:A:G	CD46	synonymous_variant	c.255A>G	6.57255e-05			
+1:210674367:C:T	HHAT	synonymous_variant	c.1473C>T	8.53971e-05			
+1:214464539:A:G	PTPN14	intron_variant	c.174+91T>C	0.827134			
+1:214646637:C:T	CENPF	missense_variant	c.7067C>T	0.0736672	1.0		0.033
+1:215648608:A:G	USH2A	synonymous_variant	c.14502T>C	3.97855e-06			
+1:216086723:A:G	LOC102723833	splice_region_variant&non_coding_transcript_exon_variant	n.267A>G	1.3143e-05			
+1:218405191:C:T	TGFB2	synonymous_variant	c.453C>T	6.57142e-06			
+1:220139148:A:G	IARS2	intron_variant	c.2307+9A>G	3.94083e-05			
+1:222943581:A:T	DISP1	intron_variant	c.509+249A>T	0.422462			
+1:228350896:C:T	OBSCN	synonymous_variant	c.21243C>T	0.000334984			
+1:235109879:T:C	TOMM20	3_prime_UTR_variant	c.*2185A>G	0.173954			
+1:236394504:G:A	EDARADD	splice_region_variant&synonymous_variant	c.60G>A	0.0226155			
+1:237355960:C:G	RYR2	splice_region_variant&intron_variant	c.274-5C>G	4.29218e-06			
+1:237614645:G:A	RYR2	synonymous_variant	c.5517G>A	1.97143e-05			
+1:237794014:A:G	RYR2	intron_variant	c.13913+17A>G	4.59945e-05			
+1:237819095:C:T	RYR2	synonymous_variant	c.14493C>T	7.23294e-05			
+1:240208412:T:A	FMN2	synonymous_variant	c.3612T>A	0.000597105			
+1:241512123:A:G	FH	synonymous_variant	c.399T>C	4.59855e-05			
+1:244858777:T:C	HNRNPU	synonymous_variant	c.1182A>G	6.5684e-05			
+2:1649050:T:G	PXDN	synonymous_variant	c.2730A>C	0.897703			
+2:3643890:C:T	COLEC11	synonymous_variant	c.630C>T	0.000308853			
+2:15945795:C:G	MYCN	missense_variant	c.1093C>G	0.000446816	0.548	0.003	7.49
+2:17766626:A:G	GEN1	synonymous_variant	c.573A>G	3.98835e-06			
+2:21009398:G:A	APOB	synonymous_variant	c.7470C>T	3.97921e-06			
+2:21029973:G:A	APOB	synonymous_variant	c.1395C>T	6.56901e-06			
+2:21035661:G:A	APOB	synonymous_variant	c.741C>T	1.97052e-05			
+2:25234321:G:A	DNMT3A	synonymous_variant	c.2697C>T	0.000131384			
+2:26201251:A:G	HADHA	synonymous_variant	c.1290T>C	3.97795e-06			
+2:26473469:C:T	OTOF	synonymous_variant	c.3507G>A	3.19086e-05			
+2:27461368:T:C	IFT172	synonymous_variant	c.2343A>G	0.000105169			
+2:27465455:C:T	IFT172	synonymous_variant	c.1893G>A	2.62947e-05			
+2:29297037:A:G	ALK	synonymous_variant	c.1668T>C	3.98371e-06			
+2:29328390:G:A	ALK	synonymous_variant	c.1374C>T	7.96641e-06			
+2:31526225:G:A	SRD5A2	missense_variant	c.736C>T	3.28662e-05			26.3
+2:46375775:G:A	EPAS1	protein_protein_contact	c.972G>A	1.31392e-05			
+2:46382540:A:C	EPAS1	synonymous_variant	c.2403A>C	1.31377e-05			
+2:46975007:C:T	TTC7A	synonymous_variant	c.552C>T	3.9414e-05			
+2:47412461:C:T	MSH2	synonymous_variant	c.693C>T	6.57765e-06			
+2:47445585:T:C	MSH2	synonymous_variant	c.1314T>C	3.98613e-06			
+2:55334787:T:C	CCDC88A	synonymous_variant	c.2034A>G	0.000118362			
+2:73448222:T:C	ALMS1	synonymous_variant	c.1695T>C	4.59957e-05			
+2:73490920:T:A	ALMS1	synonymous_variant	c.8961T>A	1.31425e-05			
+2:74377992:G:A	DCTN1	splice_region_variant&intron_variant	c.279+8C>T	0.000440025			
+2:96290500:G:A	SNRNP200	synonymous_variant	c.2568C>T	4.60187e-05			
+2:112003147:T:C	MERTK	structural_interaction_variant	c.1746T>C	6.57056e-06			
+2:127050834:G:A	BIN1	missense_variant	c.1540C>T	0.00143975	0.025	0.014	25.7
+2:127070583:G:A	BIN1	synonymous_variant	c.285C>T	7.89079e-05			
+2:127428778:G:A	PROC	missense_variant	c.1218G>A	6.56789e-06		1.0	26.9
+2:135836514:G:A	MCM6	downstream_gene_variant	c.*4321C>T	3.99291e-06			
+2:144399174:G:A	ZEB2	synonymous_variant	c.2013C>T	6.57255e-06			
+2:151493948:T:C	NEB	intron_variant	c.24685-81A>G	0.650454			
+2:151563934:G:C	NEB	splice_region_variant&intron_variant	c.18472-4C>G	1.31515e-05			
+2:151633840:T:C	NEB	synonymous_variant	c.9228A>G	6.57082e-06			
+2:151666042:T:C	NEB	intron_variant	c.5031+48A>G	0.192831			
+2:151834090:A:G	CACNB4	3_prime_UTR_variant	c.*5029T>C	0.0594229			
+2:165137966:A:G	SCN3A	synonymous_variant	c.2304T>C	0.000703374			
+2:165377602:G:A	SCN2A	synonymous_variant	c.4260G>A	2.63525e-05			
+2:166293380:C:T	SCN9A	splice_region_variant&intron_variant	c.966-8G>A	4.60169e-05			
+2:169173228:A:C	LRP2	splice_region_variant&intron_variant	c.11015-4T>G	6.57237e-06			
+2:169187953:T:C	LRP2	intron_variant	c.9328+17A>G	5.91452e-05			
+2:174759614:G:A	CHRNA1	synonymous_variant	c.63C>T	4.60672e-05			
+2:177434321:C:CCT	AGPS	splice_region_variant&intron_variant	c.351-5_351-4dup	1.31499e-05			
+2:178532281:C:T	TTN	synonymous_variant	c.104334G>A	1.97267e-05			
+2:178535680:A:G	TTN	synonymous_variant	c.100935T>C	6.57289e-06			
+2:178539521:G:C	TTN	synonymous_variant	c.98544C>G	4.60308e-05			
+2:178544262:G:A	TTN	synonymous_variant	c.95967C>T	6.57488e-06			
+2:178547918:G:A	TTN	synonymous_variant	c.93708C>T	4.60375e-05			
+2:178549277:A:G	TTN	synonymous_variant	c.92349T>C	1.31415e-05			
+2:178559993:G:A	TTN	synonymous_variant	c.86139C>T	8.07578e-06			
+2:178562723:G:A	TTN	synonymous_variant	c.83409C>T	1.25189e-05			
+2:178567015:A:G	TTN	synonymous_variant	c.79117T>C	3.288e-05			
+2:178587432:A:G	TTN-AS1	intron_variant	n.3188+2439A>G	1.73593e-05			
+2:178592093:G:A	TTN	synonymous_variant	c.59811C>T	6.58077e-06			
+2:178597713:G:A	TTN	synonymous_variant	c.57369C>T	1.97379e-05			
+2:178611201:A:G	TTN	synonymous_variant	c.50928T>C	1.21032e-05			
+2:178611634:C:T	TTN	synonymous_variant	c.50595G>A	4.03177e-06			
+2:178613158:TA:T	TTN	splice_donor_variant&intron_variant	c.49648+2del	2.63283e-05			
+2:178632373:A:G	TTN	synonymous_variant	c.43521T>C	1.31543e-05			
+2:178636144:G:A	TTN	synonymous_variant	c.41427C>T	2.41896e-05			
+2:178746118:C:T	TTN	missense_variant	c.16282G>A	8.55207e-05	0.169	0.951	16.85
+2:178749026:A:G	TTN	synonymous_variant	c.13374T>C	2.40427e-05			
+2:178773992:G:A	TTN	synonymous_variant	c.7176C>T	1.1953e-05			
+2:178774121:T:C	TTN	sequence_feature	c.7058-11A>G	1.97145e-05			
+2:178778912:C:T	TTN	synonymous_variant	c.4170G>A	2.62867e-05			
+2:181558556:A:G	CERKL	intron_variant	c.898+10T>C	1.31631e-05			
+2:188997374:A:T	COL3A1	synonymous_variant	c.1854A>T	0.000118466			
+2:188997702:G:A	COL3A1	splice_region_variant&synonymous_variant	c.1872G>A	6.57436e-06			
+2:188999853:C:T	COL3A1	synonymous_variant	c.2241C>T	5.26067e-05			
+2:191010309:C:T	STAT1	intron_variant	c.-1-305G>A	0.141319			
+2:199381759:G:A	SATB2	synonymous_variant	c.408C>T	3.28584e-05			
+2:201638981:C:T	TMEM237	splice_region_variant&intron_variant	c.136+8G>A	0.00202426			
+2:206445446:A:G	ADAM23	missense_variant	c.354A>G	0.00177354	0.006	0.728	14.05
+2:210656639:A:G	CPS1	splice_region_variant&intron_variant	c.3684+7A>G	6.62348e-06			
+2:213147784:C:T	IKZF2	synonymous_variant	c.63G>A	0.258542			
+2:214780549:A:C	BARD1	intron_variant	c.1314+11T>G	0.000177382			
+2:215375323:C:T	FN1	synonymous_variant	c.6048G>A	1.97215e-05			
+2:215391770:C:T	FN1	structural_interaction_variant	c.4114G>A	0.000387765	0.597	0.994	23.9
+2:215408184:A:T	FN1	synonymous_variant	c.2442T>A	0.294237			
+2:218271478:C:T	PNKD	synonymous_variant	c.165C>T	0.0002365			
+2:219147673:C:G	NHEJ1	synonymous_variant	c.513G>C	1.59055e-05			
+2:219418555:T:C	DES	sequence_feature	c.93T>C	0.880573			
+2:219420587:C:T	DES	synonymous_variant	c.828C>T	0.363336			
+2:219558458:G:A	OBSL1	synonymous_variant	c.3228C>T	3.94089e-05			
+2:224502952:C:T	CUL3	intron_variant	c.1503+13G>A	0.185473			
+2:227008024:G:A	COL4A4	synonymous_variant	c.4803C>T	1.31384e-05			
+2:227042129:G:A	COL4A4	intron_variant	c.3505+19C>T	6.57419e-06			
+2:227282356:C:T	COL4A3	intron_variant	c.2489-9C>T	2.68666e-05			
+2:227685584:T:C	SLC19A3	3_prime_UTR_variant	c.*1813A>G	0.073705			
+2:232263419:C:T	DIS3L2	synonymous_variant	c.1638C>T	5.91545e-05			
+2:232300066:C:T	DIS3L2	synonymous_variant	c.1686C>T	4.5997e-05			
+2:237361191:G:A	COL6A3	intron_variant	c.6157-17C>T	2.62957e-05			
+2:239126872:C:T	HDAC4	intron_variant	c.1295-193G>A	0.130963			
+2:240014662:G:A	NDUFA10	intron_variant	c.669+77C>T	0.118375			
+2:240737134:G:T	KIF1A	synonymous_variant	c.3936C>A	6.57419e-06			
+2:240745834:T:C	KIF1A	missense_variant	c.3278A>G	1.31503e-05	0.058	0.0	23.5
+2:240758434:G:A	KIF1A	synonymous_variant	c.2508C>T	1.97148e-05			
+2:240761129:G:A	KIF1A	intron_variant	c.2265+100C>T	0.0511129			
+2:240771043:C:T	KIF1A	synonymous_variant	c.1269G>A	2.41396e-05			
+2:241767686:A:G	D2HGDH	intron_variant	c.1307-24A>G	0.603711			
+3:3147376:G:A	CRBN	downstream_gene_variant	c.*3489C>T	0.165066			
+3:4516557:G:A	ITPR1	synonymous_variant	c.66G>A	0.000446916			
+3:4685161:C:T	ITPR1	synonymous_variant	c.3612C>T	0.000335037			
+3:10142207:G:A	VHL	intron_variant	c.340+20G>A	2.62854e-05			
+3:10358569:C:T	ATP2B2	intron_variant	c.2136+122G>A	0.133473			
+3:11026305:G:A	SLC6A1	missense_variant	c.1024G>A	6.58371e-06	0.001	0.999	32.0
+3:14132943:C:A	TMEM43	splice_region_variant&intron_variant	c.512+8C>A	6.57004e-06			
+3:14139313:G:A	TMEM43	intron_variant	c.1000+16G>A	1.97101e-05			
+3:15477334:G:A	COLQ	intron_variant	c.394-137C>T	0.471218			
+3:33021348:G:A	GLB1	intron_variant	c.1377+218C>T	0.0697286			
+3:37053579:C:T	LRRFIP2	3_prime_UTR_variant	c.*272G>A	0.503445			
+3:38698033:C:T	SCN10A	synonymous_variant	c.5187G>A	6.57428e-06			
+3:38707342:T:C	SCN10A	synonymous_variant	c.4323A>G	0.205026			
+3:42184708:C:T	TRAK1	synonymous_variant	c.387C>T	2.6286e-05			
+3:45959571:G:A	FYCO1	intron_variant	c.3438-29C>T	0.471573			
+3:46859479:C:A	MYL3	synonymous_variant	c.477G>T	1.31387e-05			
+3:46859563:C:T	MYL3	synonymous_variant	c.393G>A	1.31389e-05			
+3:47084131:A:G	SETD2	synonymous_variant	c.5649T>C	0.000203821			
+3:48459795:T:C	ATRIP	synonymous_variant	c.934T>C	1.21081e-05			
+3:48467549:C:T	TREX1	synonymous_variant	c.1059C>T	1.97086e-05			
+3:49022332:C:G	DALRD3	upstream_gene_variant	c.-3768G>C	4.21159e-06			
+3:49101838:G:A	QARS	synonymous_variant	c.693C>T	2.82611e-05			
+3:49122019:C:T	LAMB2	synonymous_variant	c.4848G>A	7.88353e-05			
+3:49419404:G:A	AMT	splice_region_variant&synonymous_variant	c.552C>T	4.0257e-06			
+3:50366098:G:A	CACNA2D2	synonymous_variant	c.2796C>T	6.57073e-06			
+3:51275087:C:T	DOCK3	missense_variant	c.2557C>T	0.00209675	0.226	0.01	27.9
+3:52370560:C:T	DNAH1	synonymous_variant	c.6342C>T	1.97109e-05			
+3:52406245:G:T	BAP1	splice_region_variant&intron_variant	c.783+8C>A	3.98054e-06			
+3:52407328:C:G	PHF7	upstream_gene_variant	c.-5552C>G	6.57082e-06			
+3:52453998:C:T	TNNC1	synonymous_variant	c.18G>A	4.77409e-06			
+3:57917039:A:T	SLMAP	missense_variant	c.2221A>T	0.00124832	0.01	0.99	22.1
+3:69937986:G:A	MITF	synonymous_variant	c.519G>A	1.31415e-05			
+3:71359168:C:T	FOXP1	5_prime_UTR_variant	c.-91G>A	0.150372			
+3:101319606:A:G	IMPG2	synonymous_variant	c.312T>C	1.3143e-05			
+3:108218561:C:T	IFT57	synonymous_variant	c.468G>A	0.0899013			
+3:120001977:A:G	GSK3B	intron_variant	c.282+69T>C	0.0616519			
+3:122284282:G:A	CASR	synonymous_variant	c.2358G>A	6.57091e-06			
+3:126988776:C:T	PLXNA1	synonymous_variant	c.183C>T	8.53949e-05			
+3:128879721:C:T	ACAD9	synonymous_variant	c.30C>T	7.88343e-05			
+3:128904078:C:T	ACAD9	synonymous_variant	c.975C>T	3.28519e-05			
+3:129062126:C:T	GP9	synonymous_variant	c.387C>T	0.000170772			
+3:129532425:C:T	RHO	intron_variant	c.696+9C>T	7.24752e-05			
+3:130932252:T:C	ATP2C1	intron_variant	c.336+114T>C	0.175485			
+3:132687230:A:T	NPHP3-ACAD11	splice_region_variant&intron_variant	n.3132-4T>A	4.62529e-05			
+3:141574033:T:C	RASA2	synonymous_variant	c.1449T>C	8.2861e-06			
+3:147410217:G:T	ZIC1	synonymous_variant	c.105G>T	3.94166e-05			
+3:148740058:T:C	AGTR1	intron_variant	c.59-931T>C	0.0789027			
+3:155180618:C:T	MME	3_prime_UTR_variant	c.*159C>T	0.421254			
+3:179401210:C:T	GNB4	3_prime_UTR_variant	c.*3G>A	0.168305			
+3:190410830:T:C	CLDN16	3_prime_UTR_variant	c.*794T>C	0.193493			
+3:193638080:C:T	OPA1	intron_variant	c.1149+15C>T	2.62985e-05			
+3:193647197:A:G	OPA1	intron_variant	c.1870+17A>G	5.91172e-05			
+4:1214381:G:A	CTBP1	synonymous_variant	c.855C>T	0.00192523			
+4:1793606:C:T	FGFR3	intron_variant	c.-103+141C>T	0.137264			
+4:1959584:G:C	WHSC1	synonymous_variant	c.3099G>C	1.31413e-05			
+4:3485648:G:A	DOK7	missense_variant	c.631G>A	6.56978e-06	0.0		3.929
+4:5689275:C:T	EVC2	synonymous_variant	c.588G>A	0.000157708			
+4:6301289:C:T	WFS1	synonymous_variant	c.1494C>T	7.88353e-05			
+4:6301556:G:C	WFS1	synonymous_variant	c.1761G>C	2.62719e-05			
+4:9887445:C:T	SLC2A9	intron_variant	c.1291+122G>A	0.460132			
+4:10081463:G:A	MIR3138	upstream_gene_variant	n.-2771C>T	1.31467e-05			
+4:10103918:G:A	WDR1	synonymous_variant	c.207C>T	1.97259e-05			
+4:15537931:A:G	CC2D2A	synonymous_variant	c.1797A>G	6.57039e-06			
+4:15586169:C:T	CC2D2A	stop_gained	c.3988C>T	6.5735e-06			38.0
+4:16016275:T:G	PROM1	intron_variant	c.1003-35A>C	0.103212			
+4:41747511:G:A	PHOX2B	synonymous_variant	c.267C>T	4.04482e-06			
+4:54699652:G:A	KIT	synonymous_variant	c.642G>A	3.97871e-06			
+4:54728129:C:T	KIT	splice_region_variant&intron_variant	c.1990+8C>T	1.31511e-05			
+4:54736486:C:T	KIT	intron_variant	c.2485-12C>T	6.57298e-06			
+4:82428081:C:A	HNRNPDL	synonymous_variant	c.711G>T	4.77722e-05			
+4:88068047:C:T	PKD2	synonymous_variant	c.2508C>T	3.94368e-05			
+4:108034229:C:T	HADH	intron_variant	c.878-10C>T	0.000111673			
+4:113317752:C:G	ANK2	synonymous_variant	c.2739C>G	2.62767e-05			
+4:113356583:G:A	ANK2	synonymous_variant	c.7965G>A	1.97213e-05			
+4:118815121:C:A	SEC24D	synonymous_variant	c.711G>T	3.9769e-06			
+4:120799716:AC:A	PRDM5	frameshift_variant	c.974del	6.5697e-06			
+4:121847510:T:C	BBS7	splice_region_variant&intron_variant	c.935-4A>G	3.98051e-06			
+4:127944003:A:G	MFSD8	intron_variant	c.199-11T>C	0.000144507			
+4:143880518:A:C	GYPE	intron_variant	c.38-9T>G	0.228929			
+4:150851876:T:C	LRBA	intron_variant	c.3825+9A>G	9.19842e-05			
+4:185145268:G:C	SLC25A4	intron_variant	c.598+18G>C	8.04777e-06			
+5:477349:G:C	SLC9A3	synonymous_variant	c.1743C>G	0.000328368			
+5:1258603:C:T	TERT	synonymous_variant	c.3027G>A	6.56771e-06			
+5:1293392:C:T	TERT	synonymous_variant	c.1494G>A	1.97013e-05			
+5:1293854:G:C	TERT	synonymous_variant	c.1032C>G	6.57073e-06			
+5:6633666:C:G	SRD5A1	missense_variant	c.116C>G	0.573686			
+5:13758864:C:T	DNAH5	synonymous_variant	c.10401G>A	6.56953e-06			
+5:13758935:G:A	DNAH5	synonymous_variant	c.10330C>T	7.88281e-05			
+5:13871718:C:T	DNAH5	stop_gained	c.3444G>A	6.57566e-06			42.0
+5:14369415:A:G	TRIO	synonymous_variant	c.3108A>G	1.9707e-05			
+5:36201209:C:G	NADK2	intron_variant	c.957-48G>C	0.012145			
+5:36219625:G:T	NADK2	synonymous_variant	c.615C>A	0.000269489			
+5:45303843:A:G	HCN1	splice_region_variant&intron_variant	c.1378-4T>C	6.57393e-06			
+5:64786646:T:C	CWC27	intron_variant	c.599+19T>C	6.57549e-06			
+5:68279516:A:G	PIK3R1	intron_variant	c.503-86A>G	0.226046			
+5:78141123:G:C	AP3B1	intron_variant	c.1650+20C>G	0.000111701			
+5:80725477:C:T	MSH3	synonymous_variant	c.1365C>T	2.64037e-05			
+5:88823762:C:T	MEF2C	synonymous_variant	c.27G>A	0.000190958			
+5:95506927:C:T	TTC37	splice_region_variant&intron_variant	c.3092+7G>A	5.26427e-05			
+5:112834972:T:C	APC	synonymous_variant	c.1765T>C	3.98042e-06			
+5:112838162:C:T	APC	synonymous_variant	c.2568C>T	1.31477e-05			
+5:112841960:A:T	APC	synonymous_variant	c.6366A>T	7.96984e-06			
+5:112842461:A:T	APC	synonymous_variant	c.6867A>T	7.9701e-06			
+5:128464905:C:T	FBN2	synonymous_variant	c.645G>A	3.28524e-05			
+5:128537418:C:T	FBN2	synonymous_variant	c.186G>A	2.62829e-05			
+5:132595716:C:T	RAD50	synonymous_variant	c.2113C>T	1.97213e-05			
+5:138933885:C:T	CTNNA1	synonymous_variant	c.2517C>T	2.62822e-05			
+5:139307706:A:G	MATR3	synonymous_variant	c.291A>G	0.000348313			
+5:148116415:G:A	SPINK5	synonymous_variant	c.2061G>A	0.00300255			
+5:148120107:C:T	SPINK5	synonymous_variant	c.2412C>T	0.54245			
+5:148416996:T:A	FBXO38	synonymous_variant	c.1410T>A	4.59951e-05			
+5:149867746:C:T	PDE6A	synonymous_variant	c.2253G>A	2.63009e-05			
+5:150375570:G:A	TCOF1	intron_variant	c.1704+16G>A	0.000913188			
+5:151253271:G:A	GM2A	missense_variant	c.55G>A	0.0398943	0.22	0.017	9.446
+5:151568158:C:T	FAT2	synonymous_variant	c.774G>A	0.48512			
+5:159316799:C:T	IL12B	synonymous_variant	c.873G>A	2.02102e-05			
+5:169747384:A:G	DOCK2	intron_variant	c.2268-12A>G	0.00010511			
+5:177211343:G:C	NSD1	missense_variant	c.2944G>C	1.31456e-05	0.001	0.998	14.81
+5:179130013:G:A	ADAMTS2	synonymous_variant	c.2376C>T	1.31491e-05			
+6:7569260:G:A	DSP	synonymous_variant	c.1494G>A	5.91428e-05			
+6:18122137:CCT:C	NHLRC1	frameshift_variant	c.468_469del	4.59891e-05			
+6:31116036:T:C	CDSN	missense_variant	c.1579A>G	0.782367	1.0		1.407
+6:32095669:C:T	TNXB	synonymous_variant	c.2184G>A	9.85183e-05			
+6:33171818:G:A	COL11A2	synonymous_variant	c.3045C>T	1.31453e-05			
+6:33179412:G:A	COL11A2	intron_variant	c.1503+19C>T	3.28934e-05			
+6:33202384:C:T	SLC39A7	synonymous_variant	c.756C>T	1.97291e-05			
+6:33441721:G:A	SYNGAP1	sequence_feature	c.2256G>A	1.97099e-05			
+6:33442946:G:A	SYNGAP1	synonymous_variant	c.2394G>A	2.63651e-05			
+6:38722911:G:A	DNAH8	synonymous_variant	c.102G>A	1.31486e-05			
+6:41161557:G:A	TREM2	stop_gained	c.97C>T	1.97057e-05			34.0
+6:43006549:G:A	PPP2R5D	synonymous_variant	c.192G>A	3.9481e-05			
+6:43008210:C:T	PPP2R5D	synonymous_variant	c.867C>T	4.6023e-05			
+6:43038666:C:T	CUL7	synonymous_variant	c.4719G>A	0.000118306			
+6:49447699:G:A	MUT	stop_gained	c.1531C>T	2.01559e-05			45.0
+6:49459344:T:C	MUT	synonymous_variant	c.123A>G	2.6285e-05			
+6:56616795:T:C	DST	synonymous_variant	c.6672A>G	1.97112e-05			
+6:64945863:C:A	EYS	stop_gained	c.2311G>T	6.58042e-06			37.0
+6:70294242:C:T	COL9A1	synonymous_variant	c.621G>A	1.31449e-05			
+6:75835969:T:A	MYO6	intron_variant	c.553+13T>A	0.000124808			
+6:79518818:T:G	LCA5	missense_variant	c.77A>C	0.152455	0.0	0.047	23.6
+6:104811355:G:A	HACE1	synonymous_variant	c.573C>T	7.29666e-05			
+6:112144866:A:T	LAMA4	synonymous_variant	c.2421T>A	7.96267e-06			
+6:123512312:G:C	TRDN	missense_variant	c.601C>G	0.848028	1.0	0.0	1.276
+6:129300842:C:T	LAMA2	synonymous_variant	c.3144C>T	2.62898e-05			
+6:133515359:T:C	EYA4	synonymous_variant	c.1558T>C	1.97135e-05			
+6:133523074:C:T	EYA4	synonymous_variant	c.1653C>T	1.31503e-05			
+6:135465954:C:T	AHI1	synonymous_variant	c.609G>A	3.28645e-05			
+6:136898213:T:A	PEX7	stop_gained	c.875T>A	0.00044681			38.0
+6:142774148:C:T	HIVEP2	synonymous_variant	c.591G>A	3.94218e-05			
+6:152325144:G:C	SYNE1	synonymous_variant	c.15597C>G	0.0412392			
+6:152455615:G:A	SYNE1	intron_variant	c.2728-25C>T	0.271012			
+6:157181019:G:A	ARID1B	synonymous_variant	c.3186G>A	6.57056e-06			
+6:157206317:G:A	ARID1B	missense_variant	c.5176G>A	3.28498e-05	0.085	0.651	20.5
+6:160731806:G:A	PLG	synonymous_variant	c.1500G>A	2.62888e-05			
+7:208986:G:A	FAM20C	intron_variant	c.863+10G>A	0.000295757			
+7:729689:C:T	DNAAF5	synonymous_variant	c.622C>T	1.97091e-05			
+7:741423:C:T	DNAAF5	synonymous_variant	c.982C>T	7.88115e-05			
+7:2541455:C:T	BRAT1	synonymous_variant	c.1164G>A	0.000105141			
+7:5987598:T:C	PMS2	synonymous_variant	c.1167A>G	1.31451e-05			
+7:6002516:G:A	PMS2	synonymous_variant	c.474C>T	1.31451e-05			
+7:21558861:A:G	DNAH11	synonymous_variant	c.555A>G	0.00234581			
+7:21559799:A:G	DNAH11	splice_region_variant&intron_variant	c.882+7A>G	8.53971e-05			
+7:21619095:A:T	DNAH11	splice_region_variant&intron_variant	c.4255-5A>T	2.62957e-05			
+7:26364585:T:C	SNX10	structural_interaction_variant	c.162T>C	3.94254e-05			
+7:30632227:AC:A	GARS	intron_variant	c.1904-19del	4.6006e-05			
+7:36399173:G:A	ANLN	synonymous_variant	c.267G>A	0.000230066			
+7:39999386:A:G	CDK13	missense_variant	c.2068A>G	1.97083e-05	0.419	0.286	23.6
+7:42025300:A:G	GLI3	synonymous_variant	c.1320T>C	2.78392e-05			
+7:42223224:G:A	GLI3	synonymous_variant	c.30C>T	0.000223814			
+7:44110341:C:T	AEBP1	synonymous_variant	c.1395C>T	3.94146e-05			
+7:44220125:G:A	CAMK2B	synonymous_variant	c.1938C>T	5.25458e-05			
+7:44220683:C:T	CAMK2B	synonymous_variant	c.1701G>A	3.28485e-05			
+7:44676131:C:T	OGDH	synonymous_variant	c.1188C>T	0.0018818			
+7:50382568:C:T	IKZF1	synonymous_variant	c.450C>T	7.88457e-05			
+7:55142290:C:T	EGFR	sequence_feature	c.93C>T	1.31463e-05			
+7:55160253:T:C	EGFR	synonymous_variant	c.1413T>C	6.56849e-06			
+7:69899331:A:T	AUTS2	missense_variant	c.355A>T	1.97158e-05	0.375	0.01	19.85
+7:70790627:G:A	AUTS2	synonymous_variant	c.3411G>A	0.000118335			
+7:74043122:G:A	ELN	synonymous_variant	c.381G>A	0.000170846			
+7:74538770:G:A	GTF2IRD1	intron_variant	c.1624+10G>A	0.000151135			
+7:82902679:T:G	PCLO	synonymous_variant	c.13500A>C	5.26198e-05			
+7:83155516:C:G	PCLO	missense_variant	c.1125G>C	0.000188093	0.06	0.001	12.73
+7:88210948:T:C	SRI	intron_variant	c.206-23A>G	0.403797			
+7:92001258:A:G	AKAP9	synonymous_variant	c.1341A>G	6.57108e-06			
+7:92002983:A:G	AKAP9	synonymous_variant	c.3066A>G	7.23085e-05			
+7:92499848:A:G	PEX1	intron_variant	c.2584-10T>C	0.0			
+7:93101982:G:A	SAMD9	synonymous_variant	c.4116C>T	6.57696e-06			
+7:93105204:A:G	SAMD9	synonymous_variant	c.894T>C	1.31477e-05			
+7:93105738:T:G	SAMD9	synonymous_variant	c.360A>C	3.97864e-06			
+7:93131757:C:T	SAMD9L	synonymous_variant	c.4215G>A	3.29095e-05			
+7:94400302:C:T	COL1A2	intron_variant	c.225+14C>T	6.62041e-06			
+7:94400303:G:A	COL1A2	intron_variant	c.225+15G>A	3.30509e-05			
+7:98976510:C:T	TRRAP	synonymous_variant	c.7966C>T	0.000137971			
+7:99005233:C:T	TRRAP	synonymous_variant	c.10596C>T	7.95634e-06			
+7:105550099:T:C	RINT1	synonymous_variant	c.1041T>C	6.5703e-06			
+7:107690220:A:C	SLC26A4	missense_variant	c.1246A>C	0.000197195	0.001	1.0	30.0
+7:107919746:C:T	DLD	3_prime_UTR_variant	c.*487C>T	0.663658			
+7:107986232:G:C	LAMB1	synonymous_variant	c.555C>G	3.94342e-05			
+7:117603801:G:C	CFTR	intron_variant	c.2908+19G>C	1.97101e-05			
+7:117610563:A:G	CFTR	synonymous_variant	c.3033A>G	1.97176e-05			
+7:124825322:C:T	POT1	synonymous_variant	c.1722G>A	2.63217e-05			
+7:128830721:G:A	FLNC	synonymous_variant	c.84G>A	6.56814e-06			
+7:128841180:C:T	FLNC	synonymous_variant	c.1824C>T	1.31473e-05			
+7:128845065:C:T	FLNC	synonymous_variant	c.3600C>T	6.57358e-06			
+7:128849371:G:A	FLNC	synonymous_variant	c.4992G>A	1.97031e-05			
+7:130396960:G:A	CEP41	3_prime_UTR_variant	c.*1931C>T	0.163951			
+7:131505723:G:A	PODXL	intron_variant	c.1479+145C>T	0.0687237			
+7:135626372:G:A	NUP205	intron_variant	c.4793+11G>A	0.454108			
+7:140800366:T:C	BRAF	missense_variant	c.976A>G	2.6303e-05	0.693	0.0	0.077
+7:143342131:G:A	CLCN1	stop_gained	c.1785G>A	6.56935e-06			51.0
+7:148420550:C:T	CNTNAP2	3_prime_UTR_variant	c.*4934C>T	0.350852			
+7:150955198:C:G	KCNH2	intron_variant	c.1128+2093G>C	0.678778			
+7:151565838:C:T	PRKAG2	synonymous_variant	c.1281G>A	1.19301e-05			
+7:152152798:G:A	KMT2C	missense_variant	c.12433C>T	9.85934e-05	0.0	0.997	27.0
+7:158856682:A:G	WDR60	5_prime_UTR_variant	c.-54A>G	0.423816			
+8:6519912:C:T	ANGPT2	synonymous_variant	c.882G>A	0.232481			
+8:11548143:C:A	BLK	intron_variant	c.269+18C>A	4.60375e-05			
+8:11564621:T:C	BLK	downstream_gene_variant	c.*513T>C	0.345464			
+8:13094937:C:T	DLC1	synonymous_variant	c.3348G>A	3.94254e-05			
+8:18075590:G:A	ASAH1	splice_region_variant&intron_variant	c.127-3C>T	0.106377			
+8:23004614:T:C	RHOBTB2	synonymous_variant	c.246T>C	3.28844e-05			
+8:23007283:C:T	RHOBTB2	synonymous_variant	c.1104C>T	6.56935e-06			
+8:27459928:G:T	CHRNA2	3_prime_UTR_variant	c.*1701C>A	0.422194			
+8:27460470:A:G	CHRNA2	3_prime_UTR_variant	c.*1159T>C	0.411696			
+8:28750755:C:T	EXTL3	synonymous_variant	c.2649C>T	0.000821158			
+8:41655934:C:T	MIR486-2	upstream_gene_variant	n.-4510C>T	0.0508849			
+8:41934017:G:T	KAT6A	missense_variant	c.4203C>A	6.57471e-06	0.374	0.006	9.521
+8:42428790:T:C	SLC20A2	missense_variant	c.1762A>G	1.31442e-05	0.245	0.0	5.997
+8:47900416:G:A	PRKDC	synonymous_variant	c.3321C>T	1.31425e-05			
+8:47936515:C:T	PRKDC	splice_region_variant&synonymous_variant	c.1116G>A	2.62923e-05			
+8:47939578:A:G	PRKDC	synonymous_variant	c.1086T>C	1.97021e-05			
+8:54626838:C:T	RP1	synonymous_variant	c.2956C>T	1.97283e-05			
+8:60741640:G:C	CHD7	missense_variant	c.208G>C	1.97125e-05	0.001	0.995	26.5
+8:60842063:C:T	CHD7	intron_variant	c.4850+11C>T	6.57013e-06			
+8:61714951:C:G	ASPH	upstream_gene_variant	c.-580G>C	0.52777			
+8:64624475:G:A	CYP7B1	stop_gained	c.187C>T	1.32357e-05			29.6
+8:67153929:T:A	CSPP1	intron_variant	c.2114-95T>A	0.375351			
+8:71199475:C:T	EYA1	intron_variant	c.1699-55G>A	0.204417			
+8:89964438:G:A	NBN	synonymous_variant	c.966C>T	6.57229e-06			
+8:89981497:C:T	NBN	synonymous_variant	c.198G>A	3.97962e-06			
+8:91080671:G:T	OTUD6B	stop_gained&splice_region_variant	c.721G>T	1.72378e-05			39.0
+8:99096365:C:T	VPS13B	synonymous_variant	c.345C>T	3.28779e-05			
+8:99442523:G:A	VPS13B	synonymous_variant	c.3333G>A	1.97293e-05			
+8:99819915:G:T	VPS13B	splice_region_variant&intron_variant	c.8868-6G>T	1.3146e-05			
+8:99848808:T:C	VPS13B	synonymous_variant	c.10050T>C	7.95342e-06			
+8:99859317:G:A	VPS13B	synonymous_variant	c.10956G>A	6.57194e-06			
+8:132123543:G:A	KCNQ3	3_prime_UTR_variant	c.*5719C>T	0.143135			
+8:132129343:C:T	KCNQ3	synonymous_variant	c.2538G>A	3.28567e-05			
+8:132129643:C:T	KCNQ3	synonymous_variant	c.2238G>A	1.19486e-05			
+8:132908166:T:C	TG	intron_variant	c.3848-20T>C	0.481141			
+8:140360108:G:C	TRAPPC9	synonymous_variant	c.1731C>G	1.5905e-05			
+8:142875233:C:T	CYP11B1	splice_donor_variant&intron_variant	c.1200+1G>A	3.9821e-06			29.3
+8:142912625:C:T	CYP11B2	missense_variant	c.1303G>A	0.0540997	0.43	0.104	0.967
+8:143919144:A:G	PLEC	synonymous_variant	c.11088T>C	1.31895e-05			
+8:143920749:G:A	PLEC	synonymous_variant	c.9483C>T	1.31406e-05			
+8:143933991:C:CTCACCGACTG	PLEC	splice_region_variant&intron_variant	c.1674+6_1674+7ins	0.0154388			
+8:143935116:G:A	PLEC	synonymous_variant	c.1131C>T	4.03067e-05			
+8:144514948:G:A	RECQL4	synonymous_variant	c.1608C>T	2.44351e-05			
+8:144516210:T:C	RECQL4	synonymous_variant	c.909A>G	2.6286e-05			
+8:144516264:T:C	RECQL4	synonymous_variant	c.855A>G	6.57168e-06			
+9:371412:T:C	DOCK8	intron_variant	c.1869-16T>C	2.62757e-05			
+9:380035:G:T	DOCK8	intron_variant	c.2605+100G>T	0.291605			
+9:449786:T:C	DOCK8	synonymous_variant	c.5820T>C	3.94234e-05			
+9:841971:T:A	DMRT1	missense_variant	c.133T>A	0.146926	0.474	0.016	5.303
+9:2104068:C:T	SMARCA2	missense_variant	c.3191C>T	1.97275e-05	0.051	0.999	25.2
+9:2718411:G:C	KCNV2	synonymous_variant	c.672G>C	9.07828e-06			
+9:3825540:C:T	GLIS3	3_prime_UTR_variant	c.*2732G>A	0.843843			
+9:4286153:G:A	GLIS3	synonymous_variant	c.273C>T	1.31397e-05			
+9:5050706:C:T	JAK2	synonymous_variant	c.489C>T	0.352768			
+9:14806797:G:A	FREM1	synonymous_variant	c.3138C>T	3.94317e-05			
+9:27206827:G:T	TEK	intron_variant	c.2575+35G>T	0.10278			
+9:34648836:G:A	GALT	synonymous_variant	c.762G>A	6.57212e-06			
+9:35091466:C:T	PIGO	synonymous_variant	c.2421G>A	5.25576e-05			
+9:35092567:G:A	PIGO	synonymous_variant	c.1320C>T	6.56883e-05			
+9:36249275:C:T	GNE	synonymous_variant	c.174G>A	3.97649e-06			
+9:36846831:G:A	PAX5	intron_variant	c.1099+12C>T	0.000144516			
+9:69073008:C:T	FXN	3_prime_UTR_variant	c.*246C>T	0.493687			
+9:77295640:A:G	VPS13A	synonymous_variant	c.3606A>G	2.6284e-05			
+9:77370397:A:G	VPS13A	intron_variant	c.8744-18A>G	7.95444e-06			
+9:91724631:C:T	ROR2	synonymous_variant	c.1863G>A	5.91211e-05			
+9:95111057:G:A	FANCC	3_prime_UTR_variant	c.*139C>T	0.378408			
+9:95135373:G:A	FANCC	synonymous_variant	c.816C>T	0.000940604			
+9:95249255:G:A	FANCC	stop_gained	c.37C>T	6.57125e-06			35.0
+9:95447194:G:A	PTCH1	synonymous_variant	c.4062C>T	1.31363e-05			
+9:95459750:T:C	PTCH1	missense_variant	c.2737A>G	6.57004e-06	0.154	0.592	23.7
+9:95485886:G:A	PTCH1	intron_variant	c.395-12C>T	2.62892e-05			
+9:95881233:C:T	ERCC6L2	synonymous_variant	c.444C>T	4.60169e-05			
+9:95897851:T:C	ERCC6L2	synonymous_variant	c.507T>C	9.20302e-05			
+9:98770921:G:A	ANKS6	synonymous_variant	c.1947C>T	6.57056e-05			
+9:98823400:C:T	GALNT12	synonymous_variant	c.516C>T	1.59052e-05			
+9:99142660:G:A	TGFBR1	synonymous_variant	c.942G>A	2.62878e-05			
+9:104793245:G:A	ABCA1	synonymous_variant	c.5562C>T	1.97233e-05			
+9:114168437:C:T	COL27A1	synonymous_variant	c.882C>T	5.25714e-05			
+9:114309464:A:G	COL27A1	missense_variant	c.5422A>G	0.050593	0.354	0.0	0.512
+9:126696275:C:T	LMX1B	intron_variant	c.1064-19C>T	6.5741e-06			
+9:126697924:G:A	LMX1B	3_prime_UTR_variant	c.*1473G>A	0.109262			
+9:127682406:C:T	STXBP1	sequence_feature	c.1548C>T	0.00148485			
+9:128578106:C:G	SPTAN1	splice_region_variant&intron_variant	c.1086-4C>G	0.00012487			
+9:128593004:C:T	SPTAN1	synonymous_variant	c.3177C>T	3.28658e-05			
+9:128627463:C:T	SPTAN1	synonymous_variant	c.6654C>T	9.19806e-05			
+9:128633302:G:A	SPTAN1	missense_variant	c.7402G>A	8.54061e-05	0.036	0.007	20.2
+9:128634889:C:T	WDR34	synonymous_variant	c.1014G>A	6.57091e-06			
+9:128946869:G:A	DOLK	synonymous_variant	c.435C>T	5.91716e-05			
+9:130668178:G:A	PRDM12	synonymous_variant	c.435G>A	4.59891e-05			
+9:132326985:C:T	SETX	missense_variant	c.4613G>A	1.31454e-05	0.413	0.0	1.38
+9:133439421:C:T	ADAMTS13	structural_interaction_variant	c.1761C>T	6.56806e-06			
+9:134768529:A:G	COL5A1	intron_variant	c.2286+66A>G	0.378539			
+9:134780096:G:A	COL5A1	splice_region_variant&intron_variant	c.2386-6G>A	4.60042e-05			
+9:134786003:C:T	COL5A1	synonymous_variant	c.2601C>T	1.97083e-05			
+9:135779368:C:T	KCNT1	synonymous_variant	c.2739C>T	3.98562e-06			
+9:136199055:G:A	LHX3	synonymous_variant	c.474C>T	5.92823e-05			
+9:136369852:G:A	CARD9	synonymous_variant	c.975C>T	4.59897e-05			
+9:136439162:C:A	INPP5E	synonymous_variant	c.258G>T	1.3147e-05			
+9:136509979:G:A	NOTCH1	intron_variant	c.2741-18C>T	2.03166e-05			
+9:136513073:C:T	NOTCH1	synonymous_variant	c.2415G>A	4.82975e-05			
+9:136518156:G:A	NOTCH1	synonymous_variant	c.1236C>T	1.31413e-05			
+9:137813539:C:T	EHMT1	intron_variant	c.3180+9C>T	6.57281e-05			
+10:12084676:G:T	DHTKD1	synonymous_variant	c.447G>T	6.5716e-06			
+10:17115403:G:A	CUBN	intron_variant	c.720+68C>T	0.0729334			
+10:17129266:G:C	CUBN	intron_variant	c.123-16C>G	0.878939			
+10:27077362:C:T	ANKRD26	synonymous_variant	c.1053G>A	1.31513e-05			
+10:27079165:T:C	ANKRD26	splice_region_variant&intron_variant	c.741-4A>G	1.97215e-05			
+10:27170169:C:T	MASTL	synonymous_variant	c.1210C>T	5.91444e-05			
+10:29532546:G:A	SVIL	synonymous_variant	c.1821C>T	0.0751672			
+10:30326480:G:A	MTPAP	synonymous_variant	c.936C>T	1.97223e-05			
+10:30336926:G:A	MTPAP	synonymous_variant	c.657C>T	1.97226e-05			
+10:43111314:A:T	RET	synonymous_variant	c.1371A>T	6.56866e-05			
+10:44384833:C:T	CXCL12	intron_variant	c.61+112G>A	0.0754816			
+10:47325606:C:T	GDF2	missense_variant	c.1112C>T	7.22686e-05			25.8
+10:49655101:T:C	CHAT	structural_interaction_variant	c.1287T>C	0.825413			
+10:54329463:A:G	PCDH15	intron_variant	c.720+133T>C	0.675902			
+10:68121720:T:C	MYPN	synonymous_variant	c.282T>C	4.60012e-05			
+10:68199382:G:A	MYPN	synonymous_variant	c.3300G>A	1.31548e-05			
+10:69369227:C:T	HK1	intron_variant	c.697-10C>T	4.37675e-05			
+10:69572459:C:T	NEUROG3	synonymous_variant	c.585G>A	1.31428e-05			
+10:70598752:C:T	PRF1	synonymous_variant	c.969G>A	7.88239e-05			
+10:71362278:C:T	SLC29A3	synonymous_variant	c.1098C>T	5.25666e-05			
+10:71566951:T:C	CDH23	intron_variant	c.624+15T>C	2.62843e-05			
+10:71687798:C:T	CDH23	intron_variant	c.2059+79C>T	0.260718			
+10:71702043:C:T	CDH23	synonymous_variant	c.2419C>T	5.25617e-05			
+10:71777787:C:T	CDH23	synonymous_variant	c.4953C>T	2.00702e-05			
+10:71785708:C:T	CDH23	synonymous_variant	c.5790C>T	2.62816e-05			
+10:71817510:G:A	CDH23	downstream_gene_variant	c.*2232G>A	0.139849			
+10:74095738:C:T	VCL	synonymous_variant	c.1626C>T	0.000321996			
+10:77079523:C:T	KCNMA1	synonymous_variant	c.1551G>A	1.97332e-05			
+10:77084660:C:T	KCNMA1	synonymous_variant	c.1500G>A	8.54218e-05			
+10:84212233:G:A	CDHR1	synonymous_variant	c.1608G>A	6.56814e-06			
+10:87709289:C:T	PAPSS2	stop_gained	c.121C>T	5.28863e-05			38.0
+10:87894137:A:G	PTEN	intron_variant	c.683+28A>G	1.31453e-05			
+10:87932973:A:G	PTEN	sequence_feature	c.254-40A>G	6.58181e-06			
+10:93068529:C:G	CYP26C1	synonymous_variant	c.1401C>G	0.00208853			
+10:94030912:G:A	PLCE1	5_prime_UTR_variant	c.-135G>A	0.314489			
+10:94254821:C:A	PLCE1	intron_variant	c.3398-72C>A	0.0131396			
+10:98429485:G:A	HPS1	missense_variant	c.907C>T	0.136899			
+10:99792368:T:C	ABCC2	intron_variant	c.333+9T>C	6.56892e-06			
+10:102066557:C:T	HPS6	synonymous_variant	c.1083C>T	5.25541e-05			
+10:102396297:C:T	NFKB2	synonymous_variant	c.66C>T	3.28593e-05			
+10:103077214:C:T	CNNM2	3_prime_UTR_variant	c.*34C>T	0.000151113			
+10:103090653:C:T	NT5C2	synonymous_variant	c.1407G>A	6.57203e-06			
+10:110130461:C:T	ADD3	synonymous_variant	c.1707C>T	1.97208e-05			
+10:111007650:T:C	SHOC2	synonymous_variant	c.1281T>C	3.97823e-06			
+10:111009698:T:C	SHOC2	intron_variant	c.1423-15T>C	4.5997e-05			
+10:113576084:A:G	HABP2	sequence_feature	c.331+80A>G	0.984945			
+10:117254436:T:C	SLC18A2	synonymous_variant	c.639T>C	7.23361e-05			
+10:119162563:T:C	SFXN4	intron_variant	c.178-149A>G	0.136389			
+10:121520015:G:A	FGFR2	synonymous_variant	c.903C>T	3.97646e-06			
+11:653953:GA:G	DEAF1	splice_region_variant&intron_variant	c.1593+8del	3.98076e-06			
+11:726676:G:A	EPS8L2	synonymous_variant	c.1992G>A	5.25452e-05			
+11:2445353:G:A	KCNQ1	synonymous_variant	c.255G>A	1.31673e-05			
+11:2884814:G:C	CDKN1C	missense_variant	c.676C>G	4.01236e-05	0.0	0.208	14.89
+11:6608499:C:T	RRP8	upstream_gene_variant	c.-4997G>A	2.62746e-05			
+11:6610548:C:T	ILK	synonymous_variant	c.1296C>T	7.95279e-05			
+11:8101595:C:T	TUB	synonymous_variant	c.1662C>T	1.9707e-05			
+11:10293930:T:G	SBF2	intron_variant	c.55+85A>C	0.0992398			
+11:17387084:G:A	KCNJ11	synonymous_variant	c.1008C>T	6.56935e-06			
+11:17430800:G:A	ABCC8	sequence_feature	c.1817+14C>T	7.95444e-06			
+11:17501742:C:T	USH1C	intron_variant	c.2226+197G>A	0.0948478			
+11:17521006:C:T	USH1C	intron_variant	c.1086-12G>A	0.086071			
+11:20601610:C:G	SLC6A5	missense_variant	c.485C>G	0.994562	1.0	0.0	20.9
+11:32434851:G:A	WT1	synonymous_variant	c.495C>T	4.50192e-05			
+11:36575941:C:T	RAG1	synonymous_variant	c.2637C>T	1.97184e-05			
+11:44171754:C:G	EXT2	intron_variant	c.1404+12C>G	7.96749e-06			
+11:46875702:G:C	LRP4-AS1	downstream_gene_variant	n.*1286G>C	0.514483			
+11:46902805:G:A	LRP4	synonymous_variant	c.177C>T	5.91389e-05			
+11:47332890:G:A	MYBPC3	synonymous_variant	c.3414C>T	1.97122e-05			
+11:47347064:C:A	MYBPC3	intron_variant	c.908+358G>T	1.31511e-05			
+11:47348490:T:C	MYBPC3	structural_interaction_variant	c.706A>G	0.0946822	1.0	0.0	15.72
+11:47349757:G:A	MYBPC3	intron_variant	c.654+17C>T	0.000124849			
+11:47351261:G:A	MYBPC3	synonymous_variant	c.270C>T	3.94239e-05			
+11:62575346:C:T	TUT1	synonymous_variant	c.2487G>A	0.00842169			
+11:62613638:C:T	ROM1	synonymous_variant	c.357C>T	2.6293e-05			
+11:62671347:G:T	UQCC3	upstream_gene_variant	c.-399G>T	0.692641			
+11:62702457:C:A	BSCL2	intron_variant	c.486+11G>T	0.168351			
+11:64207534:C:T	STIP1	downstream_gene_variant	c.*3408C>T	5.91732e-05			
+11:65204693:G:A	CAPN1	stop_gained	c.1176G>A	6.56918e-06			43.0
+11:65351500:T:C	TIGD3	upstream_gene_variant	c.-4309T>C	0.990232			
+11:66216051:A:G	PACS1	intron_variant	c.661-68A>G	0.972785			
+11:66515535:C:T	BBS1	splice_region_variant&intron_variant	c.433-5C>T	0.000216911			
+11:66565744:C:T	CTSF	synonymous_variant	c.972G>A	7.9545e-06			
+11:68050602:C:T	TCIRG1	synonymous_variant	c.2352C>T	7.9694e-06			
+11:68416473:C:T	LRP5	synonymous_variant	c.2973C>T	6.57272e-06			
+11:68425156:C:T	LRP5	synonymous_variant	c.3291C>T	3.94197e-05			
+11:77115493:C:T	CAPN5	synonymous_variant	c.798C>T	3.28347e-05			
+11:94490819:C:G	ANKRD49	upstream_gene_variant	c.-5875C>G	7.95697e-06			
+11:102724761:G:A	MMP8	missense_variant	c.95C>T	0.62626	0.271	0.0	3.988
+11:103358546:T:C	DYNC2H1	intron_variant	c.12177+187T>C	0.330928			
+11:108138942:A:G	ACAT1	synonymous_variant	c.480A>G	0.000887084			
+11:108245038:A:G	ATM	intron_variant	c.901+12A>G	1.31389e-05			
+11:108247100:T:A	ATM	synonymous_variant	c.1038T>A	6.57013e-06			
+11:112087963:G:A	SDHD	synonymous_variant	c.159G>A	7.95431e-06			
+11:118152641:C:G	SCN4B	synonymous_variant	c.33G>C	1.97099e-05			
+11:118481702:G:A	KMT2A	intron_variant	c.3635-13G>A	3.28671e-05			
+11:118490224:T:C	KMT2A	synonymous_variant	c.4671T>C	6.56978e-06			
+11:119027656:C:T	SLC37A4	synonymous_variant	c.597G>A	4.01523e-06			
+11:121130009:C:T	TECTA	synonymous_variant	c.2739C>T	1.31389e-05			
+11:126003727:G:A	CDON	intron_variant	c.2026+175C>T	0.244107			
+12:897548:G:C	WNK1	synonymous_variant	c.7095G>C	1.31415e-05			
+12:1860168:C:T	CACNA2D4	synonymous_variant	c.1917G>A	5.25659e-05			
+12:2567603:G:A	CACNA1C	synonymous_variant	c.1704G>A	1.31482e-05			
+12:2567648:C:T	CACNA1C	synonymous_variant	c.1749C>T	6.56866e-06			
+12:2585418:G:A	CACNA1C	synonymous_variant	c.2382G>A	1.9713e-05			
+12:2611971:C:T	CACNA1C	synonymous_variant	c.3846C>T	0.210359			
+12:4912425:G:A	KCNA1	synonymous_variant	c.1047G>A	1.97673e-05			
+12:7069958:A:G	C1S	synonymous_variant	c.1374A>G	4.6009e-05			
+12:8090250:G:A	NECAP1	synonymous_variant	c.252G>A	8.5442e-05			
+12:8823224:C:T	A2ML1	synonymous_variant	c.105C>T	0.000427317			
+12:12718103:C:T	CDKN1B	protein_protein_contact	c.264C>T	6.57022e-06			
+12:13866158:G:A	GRIN2B	synonymous_variant	c.51C>T	2.62912e-05			
+12:15647213:A:G	EPS8	synonymous_variant	c.1482T>C	0.0057475			
+12:21456246:T:G	PYROXD1	intron_variant	c.750+151T>G	0.111513			
+12:21910226:G:A	ABCC9	synonymous_variant	c.1251C>T	1.32744e-05			
+12:39330250:A:G	KIF21A	missense_variant	c.3332T>C	0.00175399	0.379	0.0	21.7
+12:40922579:A:C	CNTN1	intron_variant	c.400+151A>C	0.0558062			
+12:48142024:C:T	PFKM	synonymous_variant	c.1824C>T	0.000295636			
+12:49026471:G:A	KMT2D	synonymous_variant	c.15495C>T	2.62854e-05			
+12:49296554:T:C	PRPH	intron_variant	c.702+27T>C	0.294691			
+12:52520258:G:A	KRT5	synonymous_variant	c.39C>T	0.000440239			
+12:57489890:AC:A	MARS	splice_region_variant&intron_variant	c.415-5del	3.94265e-05			
+12:88059891:G:A	CEP290	splice_region_variant&intron_variant	c.6645+7C>T	6.57462e-06			
+12:88077709:G:A	CEP290	synonymous_variant	c.5574C>T	6.59561e-06			
+12:88126346:A:G	CEP290	synonymous_variant	c.1035T>C	1.31486e-05			
+12:88131237:A:AT	CEP290	intron_variant	c.442-20_442-19ins	4.65252e-05			
+12:94367877:T:C	CEP83	synonymous_variant	c.1260A>G	2.62826e-05			
+12:98531477:T:C	TMPO	sequence_feature	c.407-203T>C	0.56576			
+12:109521509:C:G	UBE3B	synonymous_variant	c.2322C>G	1.31425e-05			
+12:109792397:G:A	TRPV4	synonymous_variant	c.1857C>T	6.57393e-06			
+12:109794504:G:T	TRPV4	intron_variant	c.1333-17C>A	3.94311e-05			
+12:112486552:C:T	PTPN11	synonymous_variant	c.1302C>T	3.98019e-06			
+12:114355435:C:T	TBX5	3_prime_UTR_variant	c.*97G>A	0.666322			
+12:115991885:C:T	MED13L	synonymous_variant	c.3069G>A	1.97392e-05			
+12:120997505:G:A	HNF1A	synonymous_variant	c.1341G>A	1.97151e-05			
+12:121822968:C:T	SETD1B	synonymous_variant	c.4260C>T	6.57774e-05			
+12:124953884:G:A	DHX37	synonymous_variant	c.2691C>T	0.000105137			
+12:132618725:A:C	P2RX2	upstream_gene_variant	c.-92A>C	0.685146			
+12:132625637:C:T	POLE	splice_region_variant&intron_variant	c.6657+8G>A	1.31387e-05			
+12:132632731:G:T	POLE	sequence_feature	c.6069C>A	4.00869e-06			
+12:132642631:C:T	POLE	synonymous_variant	c.4827G>A	7.97512e-06			
+12:132643882:G:A	POLE	synonymous_variant	c.4245C>T	1.31389e-05			
+12:132672696:G:A	POLE	synonymous_variant	c.1617C>T	1.31411e-05			
+13:20223475:A:G	GJB6	synonymous_variant	c.6T>C	0.000407514			
+13:23320609:T:G	SGCG	intron_variant	c.579-28T>G	0.432754			
+13:31247103:C:T	B3GLCT	splice_region_variant&intron_variant	c.347+4C>T	0.36312			
+13:32336272:G:A	BRCA2	synonymous_variant	c.1917G>A	2.91111e-05			
+13:32340575:C:A	BRCA2	missense_variant	c.6220C>A	0.00242514	0.195		6.506
+13:32344830:G:A	BRCA2	intron_variant	c.6937+177G>A	0.204806			
+13:32378219:T:C	BRCA2	intron_variant	c.8755-1098T>C	0.00708199			
+13:48459749:A:C	RB1	synonymous_variant	c.2022A>C	3.97627e-06			
+13:48465369:G:A	RB1	splice_donor_variant&intron_variant	c.2489+1G>A	0.0			33.0
+13:110641543:C:T	CARS2	synonymous_variant	c.1689G>A	1.97117e-05			
+14:23396334:T:C	MYH6	synonymous_variant	c.2379A>G				
+14:23413911:A:T	MHRT	upstream_gene_variant	n.-1539A>T	1.31394e-05			
+14:23413975:C:T	MHRT	upstream_gene_variant	n.-1475C>T	0.185462			
+14:23414108:G:A	MYH7	splice_region_variant&intron_variant	c.5560-6C>T	1.31425e-05			
+14:23427793:G:A	MYH7	synonymous_variant	c.1680C>T	1.59053e-05			
+14:24261864:G:A	TGM1	synonymous_variant	c.339C>T	0.000571977			
+14:28768592:C:T	FOXG1	missense_variant	c.1313C>T	3.28541e-05	0.002	0.999	26.3
+14:45155469:A:G	FANCM	intron_variant	c.1396+10A>G	7.22724e-05			
+14:45181452:C:T	FANCM	synonymous_variant	c.4245C>T	6.58337e-06			
+14:50118848:A:G	SOS2	synonymous_variant	c.3495T>C	2.16053e-05			
+14:50145233:G:A	SOS2	synonymous_variant	c.2604C>T	2.63484e-05			
+14:50312098:A:C	L2HGDH	missense_variant	c.53T>G	0.571789	0.692	0.0	0.041
+14:58442871:G:A	KIAA0586	synonymous_variant	c.735G>A	4.60054e-05			
+14:63954674:G:A	SYNE2	intron_variant	c.591-45G>A	0.67801			
+14:64051578:G:A	SYNE2	synonymous_variant	c.7665G>A	6.57877e-06			
+14:75047490:G:A	MLH3	synonymous_variant	c.2166C>T	2.62864e-05			
+14:75047673:A:G	MLH3	synonymous_variant	c.1983T>C	6.57013e-06			
+14:75047895:A:G	MLH3	synonymous_variant	c.1761T>C	6.57125e-06			
+14:75764714:G:A	TTLL5	synonymous_variant	c.1650G>A	5.91374e-05			
+14:75961095:A:G	TGFB3	downstream_gene_variant	c.*2217T>C	6.56875e-06			
+14:77027451:T:C	IRF2BPL	synonymous_variant	c.342A>G	0.0649344			
+14:77576786:G:A	SPTLC2	synonymous_variant	c.612C>T	0.000591483			
+14:91359624:G:C	CCDC88C	intron_variant	c.340+18C>G	4.59891e-05			
+14:91894968:G:A	FBLN5	synonymous_variant	c.484C>T	6.57272e-05			
+14:94378587:C:T	SERPINA1	synonymous_variant	c.1119G>A	3.97728e-06			
+14:95132686:A:G	DICER1	intron_variant	c.145-9T>C	7.97003e-06			
+14:102033472:T:A	DYNC1H1	synonymous_variant	c.10401T>A	4.59855e-05			
+14:102042462:G:A	DYNC1H1	synonymous_variant	c.12354G>A	1.31442e-05			
+14:102452710:C:T	TECPR2	intron_variant	c.3640+83C>T	0.217762			
+14:102498339:G:A	TECPR2	3_prime_UTR_variant	c.*82G>A	0.00784198			
+14:104709380:C:T	INF2	synonymous_variant	c.2049C>T	2.42076e-05			
+14:104773269:A:G	AKT1	synonymous_variant	c.939T>C	7.96242e-06			
+14:104775700:T:C	AKT1	sequence_feature	c.387A>G	1.31492e-05			
+14:105348541:G:A	PACS2	synonymous_variant	c.168G>A	5.25424e-05			
+15:25354441:A:G	UBE3A	intron_variant	c.2290-15T>C	1.97688e-05			
+15:27845021:G:A	OCA2	synonymous_variant	c.2370C>T	9.87089e-05			
+15:27851449:G:A	OCA2	synonymous_variant	c.2271C>T	6.57047e-05			
+15:31002971:T:C	TRPM1	synonymous_variant	c.3780A>G	1.31385e-05			
+15:32163278:A:G	CHRNA7	synonymous_variant	c.1020A>G	0.00211895			
+15:34793300:G:A	ACTC1	synonymous_variant	c.399C>T	2.62854e-05			
+15:34793584:A:C	LOC101928174	intron_variant	n.299+16153A>C				
+15:36645405:A:C	C15orf41	intron_variant	c.212+118A>C	0.954143			
+15:40701140:C:T	RAD51	missense_variant	c.164C>T	0.00044039	0.13	0.595	24.3
+15:40936313:C:T	DLL4	synonymous_variant	c.1326C>T	4.5974e-05			
+15:42392720:G:T	CAPN3	stop_gained	c.1027G>T	7.97181e-06			57.0
+15:42401708:G:A	CAPN3	synonymous_variant	c.1422G>A	1.9714e-05			
+15:45095701:T:C	DUOX2	intron_variant	c.4081-106A>G	0.0675747			
+15:48421580:A:G	FBN1	synonymous_variant	c.7677T>C	2.80002e-05			
+15:48425839:G:A	FBN1	synonymous_variant	c.7230C>T	3.28874e-05			
+15:48441755:C:G	FBN1	synonymous_variant	c.6129G>C	1.59336e-05			
+15:51576176:A:G	DMXL2	synonymous_variant	c.93T>C	0.458264			
+15:63694467:G:A	HERC1	synonymous_variant	c.5325C>T	0.000289204			
+15:65077736:C:T	KBTBD13	synonymous_variant	c.921C>T	4.59909e-05			
+15:66481742:C:T	MAP2K1	sequence_feature	c.569-13C>T	3.28494e-05			
+15:66485088:T:G	MAP2K1	synonymous_variant	c.792T>G	6.57609e-06			
+15:75392834:A:C	SIN3A	intron_variant	c.2278-19T>G	0.0579266			
+15:78105688:C:T	SH2D7	downstream_gene_variant	c.*2173C>T	0.000506	0.34		0.405
+15:84839870:G:A	ALPK3	synonymous_variant	c.1197G>A	1.3138e-05			
+15:84856424:C:T	ALPK3	synonymous_variant	c.2292C>T	8.13306e-06			
+15:89215119:G:A	RLBP1	stop_gained	c.466C>T	1.97119e-05			39.0
+15:89324236:A:G	MIR6766	downstream_gene_variant	n.*2503T>C	5.25369e-05			
+15:89328933:G:A	MIR6766	upstream_gene_variant	n.-2123C>T	3.98108e-06			
+15:89333083:T:C	POLG	intron_variant	c.659+13A>G	6.57091e-06			
+15:90794327:T:C	BLM	synonymous_variant	c.3180T>C	4.05874e-06			
+15:92997262:A:G	CHD2	synonymous_variant	c.3744A>G	1.97112e-05			
+15:100051588:A:G	ADAMTS17	synonymous_variant	c.2439T>C	8.54566e-05			
+15:100331124:G:A	ADAMTS17	intron_variant	c.451-70C>T	0.247802			
+15:100569613:G:A	LINS1	synonymous_variant	c.1899C>T	0.492226			
+16:110509:C:G	NPRL3	intron_variant	c.629+16G>C	6.57186e-05			
+16:1200802:C:G	CACNA1H	synonymous_variant	c.1206C>G	1.97182e-05			
+16:1361760:C:T	GNPTG	stop_gained	c.196C>T	1.31456e-05			35.0
+16:1474849:A:G	CLCN7	synonymous_variant	c.126T>C	0.598074			
+16:1526652:G:A	IFT140	synonymous_variant	c.2544C>T	6.58631e-05			
+16:1583365:CG:C	IFT140	frameshift_variant	c.1380del	3.98057e-06			
+16:2064277:G:A	TSC2	synonymous_variant	c.1449G>A	1.31344e-05			
+16:2072336:C:T	TSC2	synonymous_variant	c.2193C>T	3.9813e-06			
+16:2076502:C:T	TSC2	synonymous_variant	c.2754C>T	1.1957e-05			
+16:2083780:G:A	TSC2	synonymous_variant	c.3969G>A	3.28459e-05			
+16:2087860:C:T	TSC2	splice_region_variant&intron_variant	c.4990-3C>T	3.61002e-05			
+16:2496934:G:A	TBC1D24	synonymous_variant	c.786G>A	2.62774e-05			
+16:3591280:G:A	SLX4	synonymous_variant	c.2358C>T	4.00567e-06			
+16:3749635:G:A	CREBBP	synonymous_variant	c.3828C>T	8.02446e-06			
+16:3757842:G:C	CREBBP	synonymous_variant	c.3576C>G	1.31461e-05			
+16:4336640:G:A	PAM16	downstream_gene_variant	c.*3679C>T	0.16946			
+16:8768958:C:T	ABAT	synonymous_variant	c.801C>T	3.28589e-05			
+16:9763269:C:T	GRIN2A	synonymous_variant	c.4275G>A	1.3148e-05			
+16:15747617:A:G	MYH11	synonymous_variant	c.2385T>C	1.31517e-05			
+16:15782445:G:A	MYH11	synonymous_variant	c.687C>T	3.98083e-06			
+16:15823277:C:T	MYH11	synonymous_variant	c.480G>A	5.25693e-05			
+16:16173283:C:A	ABCC6	splice_donor_variant&intron_variant	c.2787+1G>T	0.00016448			35.0
+16:16190213:C:T	ABCC6	missense_variant	c.1586G>A	0.000124919	0.004	0.43	18.22
+16:28488594:C:T	CLN3	missense_variant	c.71G>A	6.57298e-05			
+16:28932621:C:T	CD19	intron_variant	c.355+9C>T	3.94638e-05			
+16:31297564:C:T	ITGAM	sequence_feature	c.1407C>T	3.94228e-05			
+16:46729128:G:A	MYLK3	synonymous_variant	c.1668C>T	1.97345e-05			
+16:49635813:G:A	ZNF423	synonymous_variant	c.3339C>T	3.28524e-05			
+16:50712125:G:C	NOD2	synonymous_variant	c.2214G>C	1.97011e-05			
+16:51139786:G:T	SALL1	synonymous_variant	c.2436C>A	5.96469e-05			
+16:56899308:A:G	MIR6863	upstream_gene_variant	n.-4956A>G	0.251718			
+16:57657405:G:A	ADGRG1	synonymous_variant	c.1200G>A	1.31409e-05			
+16:57751901:T:C	KATNB1	intron_variant	c.517-39T>C	0.098836			
+16:57897525:G:A	CNGB1	synonymous_variant	c.3114C>T	0.000348386			
+16:58165848:G:T	CSNK2A2	intron_variant	c.828-140C>A	0.581759			
+16:64988211:C:T	CDH11	synonymous_variant	c.945G>A	0.30985			
+16:67659424:G:T	ACD	splice_region_variant&intron_variant	c.672-5C>A	1.97132e-05			
+16:68815565:G:A	CDH1	synonymous_variant	c.1371G>A	2.62805e-05			
+16:70269515:C:T	AARS	intron_variant	c.962+103G>A	0.0775531			
+16:70269731:A:G	AARS	synonymous_variant	c.849T>C	3.94337e-05			
+16:70475638:C:T	COG4	downstream_gene_variant	c.*5372G>A	0.000105074			
+16:72103620:C:T	DHX38	synonymous_variant	c.1656C>T	5.25735e-05			
+16:72105643:G:T	DHX38	intron_variant	c.2487+19G>T	4.60012e-05			
+16:72111093:C:T	DHX38	intron_variant	c.3599+16C>T	0.000111667			
+16:75555867:G:T	TMEM231	synonymous_variant	c.405C>A	9.44037e-06			
+16:77325882:G:C	ADAMTS18	synonymous_variant	c.2016C>G	7.2338e-05			
+16:88719876:G:A	PIEZO1	synonymous_variant	c.6249C>T	5.25541e-05			
+16:89183577:A:G	CDH15	synonymous_variant	c.387A>G	0.00346337			
+16:89280149:C:A	ANKRD11	synonymous_variant	c.6393G>T	1.31744e-05			
+16:89532608:G:A	SPG7	synonymous_variant	c.1296G>A	2.62864e-05			
+16:89553915:C:T	SPG7	synonymous_variant	c.2058C>T	7.88115e-05			
+16:89746370:G:A	FANCA	intron_variant	c.3513+214C>T	0.119348			
+16:89799635:T:C	FANCA	missense_variant	c.796A>G	0.530927	1.0	0.0	7.195
+16:89799648:T:A	FANCA	intron_variant	c.793-10A>T	2.62778e-05			
+16:89919507:G:A	MC1R	synonymous_variant	c.249G>A	3.94187e-05			
+16:89919717:C:T	MC1R	synonymous_variant	c.459C>T	3.28351e-05			
+17:744946:G:A	GEMIN4	missense_variant	c.3097C>T	0.657915	0.005	0.995	24.1
+17:823954:G:A	NXN	intron_variant	c.479-189C>T	0.167727			
+17:1754605:G:T	SERPINF2	3_prime_UTR_variant	c.*71G>T	0.473402			
+17:4899460:G:A	CHRNE	splice_region_variant&intron_variant	c.1032+8C>T	6.5767e-06			
+17:5002568:G:T	KIF1C	synonymous_variant	c.534G>T	6.57203e-06			
+17:6464219:G:A	PITPNM3	missense_variant	c.2107C>T	0.000565261	0.005	0.997	24.8
+17:7001742:T:G	ALOX12	synonymous_variant	c.1092T>G	0.585367			
+17:7701680:G:A	WRAP53	synonymous_variant	c.846G>A	0.000118245			
+17:7908680:T:C	SCARNA21	downstream_gene_variant	n.*2420T>C	0.889346			
+17:8009597:G:A	GUCY2D	intron_variant	c.1749+11G>A	7.95482e-06			
+17:8238020:G:A	CTC1	intron_variant	c.647+11C>T	7.88934e-05			
+17:10533502:A:C	MYH2	splice_region_variant&intron_variant	c.2304+7T>G	0.000321936			
+17:10547499:T:C	MYH2	synonymous_variant	c.324A>G	0.438332			
+17:10637915:G:A	MYH3	synonymous_variant	c.3750C>T	3.28658e-05			
+17:11598873:G:T	DNAH9	synonymous_variant	c.375G>T	7.90108e-05			
+17:11742469:T:A	DNAH9	intron_variant	c.6111+156T>A	0.949449			
+17:12992896:G:A	ELAC2	synonymous_variant	c.2403C>T	4.60169e-05			
+17:13005901:G:A	ELAC2	intron_variant	c.797+20C>T	5.2588e-05			
+17:15259172:G:A	PMP22	missense_variant	c.100C>T	6.57134e-06	1.0	0.0	13.99
+17:17794451:G:A	RAI1	synonymous_variant	c.1503G>A	5.91156e-05			
+17:28357847:C:T	TMEM199	synonymous_variant	c.177C>T	6.56875e-06			
+17:31201471:C:T	NF1	stop_gained	c.1246C>T	3.99811e-06			37.0
+17:31201504:G:C	NF1	intron_variant	c.1260+19G>C	8.21274e-06			
+17:31265216:A:G	NF1	intron_variant	c.4725-13A>G	6.57531e-06			
+17:31327804:A:G	NF1	synonymous_variant	c.5574A>G	1.59128e-05			
+17:31352332:C:T	NF1	synonymous_variant	c.7533C>T	6.57177e-06			
+17:31360480:A:G	NF1	splice_region_variant&intron_variant	c.8161-7A>G	3.98e-06			
+17:37699418:A:AG	HNF1B	intron_variant	c.1535-225_1535-224ins	0.336225			
+17:39204146:C:T	RPL19	synonymous_variant	c.426C>T	0.000315399			
+17:40635947:A:G	SMARCE1	synonymous_variant	c.525T>C	4.39024e-06			
+17:42345810:C:T	STAT3	intron_variant	c.274-153G>A	0.290907			
+17:42911156:C:T	G6PC	synonymous_variant	c.804C>T	1.31437e-05			
+17:43091679:G:A	BRCA1	synonymous_variant	c.3852C>T	3.98219e-06			
+17:43093809:G:A	BRCA1	synonymous_variant	c.1722C>T	6.58163e-06			
+17:43094112:G:A	BRCA1	synonymous_variant	c.1419C>T	3.94265e-05			
+17:48728270:C:T	HOXB13	synonymous_variant	c.324G>A	1.59374e-05			
+17:48728384:G:A	HOXB13	synonymous_variant	c.210C>T	2.62878e-05			
+17:50068286:C:T	ITGA3	synonymous_variant	c.645C>T	9.85558e-05			
+17:50187356:C:T	COL1A1	intron_variant	c.3423+128G>A	0.970475			
+17:50578473:G:A	CACNA1G	missense_variant	c.2210G>A	0.000433725	0.161	0.001	23.5
+17:58206182:G:A	EPX	downstream_gene_variant	c.*1759G>A	1.31446e-05			
+17:59015809:A:G	TRIM37	intron_variant	c.2387-10T>C	6.58814e-06			
+17:61686143:C:T	BRIP1	synonymous_variant	c.2598G>A	1.19732e-05			
+17:61744613:A:G	BRIP1	intron_variant	c.2098-22T>C	0.00634167			
+17:63237848:C:T	TANC2	synonymous_variant	c.582C>T	0.00965121			
+17:63479925:C:T	ACE	upstream_gene_variant	c.-4943C>T	0.0550766			
+17:63918839:T:A	GH1	5_prime_UTR_variant	c.-63A>T	0.105403			
+17:63948773:G:A	SCN4A	splice_region_variant&intron_variant	c.2990-8C>T	3.94172e-05			
+17:65535718:G:A	AXIN2	synonymous_variant	c.2145C>T	6.57082e-06			
+17:65537078:G:A	AXIN2	intron_variant	c.1713-15C>T	6.57142e-06			
+17:65558365:A:G	AXIN2	synonymous_variant	c.256T>C	6.57065e-06			
+17:67911934:G:A	BPTF	synonymous_variant	c.4050G>A	1.97223e-05			
+17:67946029:C:G	BPTF	missense_variant	c.7321C>G	9.19891e-05	0.007	0.852	23.4
+17:70175429:G:A	KCNJ2	synonymous_variant	c.390G>A	1.31487e-05			
+17:75232957:C:T	NUP85	synonymous_variant	c.1503C>T	9.1977e-05			
+17:75286218:C:T	SLC25A19	intron_variant	c.288+86G>A	0.55996			
+17:75830039:C:T	UNC13D	synonymous_variant	c.2943G>A	0.0712755			
+17:80038204:C:A	TBC1D16	upstream_gene_variant	c.-24657G>T	0.0580068			
+17:80112704:C:T	GAA	synonymous_variant	c.1881C>T	2.14862e-05			
+17:81511333:G:A	ACTG1	synonymous_variant	c.657C>T	4.59788e-05			
+17:81847249:G:A	P4HB	synonymous_variant	c.723C>T	3.28662e-05			
+17:82088787:G:A	FASN	synonymous_variant	c.2394C>T	2.62816e-05			
+17:82781708:C:T	TBCD	missense_variant	c.758C>T	1.31515e-05	0.325	0.013	0.026
+18:3119879:G:A	MYOM1	synonymous_variant	c.3108C>T	8.54308e-05			
+18:3134557:T:A	MYOM1	intron_variant	c.2384+93A>T	0.58991			
+18:13884514:C:T	MC2R	3_prime_UTR_variant	c.*111G>A	0.276791			
+18:23895076:G:A	LAMA3	intron_variant	c.5613+18G>A	6.56953e-06			
+18:27952210:G:A	CDH2	synonymous_variant	c.2664C>T	4.60478e-05			
+18:31082295:G:T	DSC2	synonymous_variant	c.1206C>A	3.98371e-06			
+18:31355109:C:T	DSG1	synonymous_variant	c.2913C>T	0.000230021			
+18:33646349:T:C	ASXL3	synonymous_variant	c.351T>C	0.000250207			
+18:36256978:T:G	MOCOS	synonymous_variant	c.2175T>G	0.000164236			
+18:36652989:T:C	FHOD3	intron_variant	c.1646+60T>C	0.285173			
+18:44950460:G:A	SETBP1	missense_variant	c.1120G>A	2.62833e-05	0.437	0.0	5.115
+18:45865851:G:C	EPG5	intron_variant	c.6622-92C>G	0.140789			
+18:46545375:C:T	LOXHD1	synonymous_variant	c.3561G>A	0.000223531			
+18:51059935:T:C	SMAD4	intron_variant	c.955+19T>C	1.97618e-05			
+18:55275702:G:C	TCF4	missense_variant	c.1012C>G	6.57091e-06	0.396	0.0	23.1
+18:55510543:G:C	TCF4	intron_variant	c.452-46406C>G	0.334727			
+18:58252009:A:G	NEDD4L	synonymous_variant	c.252A>G	9.85532e-05			
+18:79717521:C:T	CTDP1	intron_variant	c.2069-14C>T	0.000893796			
+19:1399191:G:T	GAMT	synonymous_variant	c.396C>A	7.22686e-05			
+19:1496275:C:T	REEP6	intron_variant	c.349-10C>T	1.31377e-05			
+19:4099227:G:A	MAP2K2	missense_variant	c.893C>T	0.000486164	0.029	0.339	23.8
+19:4171808:G:A	CREB3L3	missense_variant	c.1225G>A	0.00131456	0.231	0.18	1.746
+19:6495218:G:A	TUBB4A	synonymous_variant	c.1434C>T	9.20266e-05			
+19:7444436:C:T	ARHGEF18	synonymous_variant	c.1029C>T	1.60752e-05			
+19:7447179:T:A	ARHGEF18	intron_variant	c.1173+11T>A	0.211269			
+19:7527569:C:T	MCOLN1	synonymous_variant	c.621C>T	1.31435e-05			
+19:7549924:C:T	PNPLA6	synonymous_variant	c.1653C>T	3.94073e-05			
+19:7647152:C:T	STXBP2	intron_variant	c.1486-10C>T	7.88395e-05			
+19:8402128:C:T	RAB11B	structural_interaction_variant	c.279C>T	1.97044e-05			
+19:8580902:A:C	ADAMTS10	missense_variant	c.3303T>G	0.999862	1.0		10.36
+19:10154302:G:A	DNMT1	synonymous_variant	c.2010C>T	0.000249685			
+19:10783129:A:G	MIR4748	downstream_gene_variant	n.*2794A>G	6.56763e-06			
+19:10802302:C:T	DNM2	synonymous_variant	c.1437C>T	2.62957e-05			
+19:10989307:C:T	SMARCA4	intron_variant	c.1119-10C>T	6.56883e-06			
+19:11128131:C:T	LDLR	intron_variant	c.2389+46C>T	0.225287			
+19:11193822:C:T	KANK2	sequence_feature	c.258G>A	0.0680029			
+19:11209043:G:A	DOCK6	synonymous_variant	c.4812C>T	7.23265e-05			
+19:11209109:G:A	DOCK6	splice_region_variant&intron_variant	c.4752-6C>T	1.97314e-05			
+19:11228964:G:A	DOCK6	synonymous_variant	c.2790C>T	0.000269524			
+19:11438101:C:T	PRKCSH	synonymous_variant	c.327C>T	1.59253e-05			
+19:12939276:C:G	CALR	sequence_feature	c.193+41C>G	0.0510306			
+19:13135270:T:C	NACC1	synonymous_variant	c.63T>C	3.94291e-05			
+19:13365429:G:A	CACNA1A	synonymous_variant	c.672C>T				
+19:15165524:G:C	NOTCH3	intron_variant	c.5668-9C>G	0.000118262			
+19:18598544:G:A	CRLF1	synonymous_variant	c.585C>T	1.97161e-05			
+19:35732438:G:A	KMT2B	sequence_feature	c.5889G>A	6.57454e-05			
+19:35732888:T:C	KMT2B	synonymous_variant	c.6339T>C	8.54836e-05			
+19:36091389:G:A	WDR62	intron_variant	c.2147-13G>A	7.25517e-05			
+19:38443578:C:T	RYR1	synonymous_variant	c.291C>T	0.0			
+19:38473694:G:A	RYR1	synonymous_variant	c.4083G>A	6.57652e-06			
+19:38496900:C:T	RYR1	synonymous_variant	c.6837C>T	5.91366e-05			
+19:38565120:C:T	RYR1	synonymous_variant	c.12786C>T	3.9628e-05			
+19:38724575:G:A	ACTN4	intron_variant	c.2010+10G>A	1.31389e-05			
+19:39424436:C:T	PLEKHG2	synonymous_variant	c.3303C>T	5.25921e-05			
+19:40394929:C:T	PRX	synonymous_variant	c.3423G>A	1.97189e-05			
+19:40612077:G:A	LTBP4	synonymous_variant	c.2385G>A	3.28558e-05			
+19:41423034:G:A	BCKDHA	synonymous_variant	c.1032G>A	5.25797e-05			
+19:41978631:G:A	ATP1A3	synonymous_variant	c.1644C>T	1.97163e-05			
+19:45352494:C:T	KLC3	downstream_gene_variant	c.*1137C>T	7.95868e-06			
+19:49200643:C:T	TRPM4	synonymous_variant	c.2811C>T	4.60181e-05			
+19:49636898:G:A	RRAS	synonymous_variant	c.270C>T	2.62888e-05			
+19:49639954:A:G	RRAS	missense_variant	c.145T>C	0.00107307	0.385	0.999	25.6
+19:49862758:G:C	PTOV1-AS2	upstream_gene_variant	n.-3469C>G	5.25659e-05			
+19:50250704:G:A	MYH14	intron_variant	c.1830+16G>A	5.25638e-05			
+19:50323921:C:T	KCNC3	synonymous_variant	c.1032G>A	3.94291e-05			
+20:2461627:C:A	SNRPB	downstream_gene_variant	c.*129G>T	0.871117			
+20:3230754:C:T	SLC4A11	synonymous_variant	c.1389G>A	1.97104e-05			
+20:3597997:C:T	ATRN	synonymous_variant	c.3561C>T	4.60248e-05			
+20:5302376:C:A	PROKR2	synonymous_variant	c.819G>T	3.97772e-06			
+20:10658589:G:A	JAG1	synonymous_variant	c.573C>T	6.56858e-06			
+20:18510901:C:T	SEC23B	synonymous_variant	c.66C>T	0.00094001			
+20:21714689:C:G	PAX1	synonymous_variant	c.1491C>G	0.000722923			
+20:32429368:A:T	ASXL1	missense_variant	c.502A>T	3.94379e-05	0.068	0.893	20.7
+20:34291425:G:A	AHCY	synonymous_variant	c.558C>T	1.3142e-05			
+20:34303236:G:A	AHCY	splice_region_variant&intron_variant	c.28+7C>T	0.00386217			
+20:35494634:G:A	CEP250	synonymous_variant	c.3144G>A	6.5716e-06			
+20:45894314:C:T	NEURL2	upstream_gene_variant	c.-3323G>A	0.652513			
+20:45907744:G:A	PLTP	synonymous_variant	c.561C>T	0.00420582			
+20:46051880:T:C	SLC12A5	intron_variant	c.2446+10T>C	0.000417981			
+20:46128768:G:A	CD40	intron_variant	c.688-114G>A	0.184257			
+20:49011826:G:A	ARFGEF2	intron_variant	c.3758-98G>A	0.131887			
+20:49016217:A:G	ARFGEF2	intron_variant	c.4180-63A>G	0.246113			
+20:50891720:G:A	ADNP	synonymous_variant	c.2994C>T	7.23323e-05			
+20:58903752:C:T	GNAS	synonymous_variant	c.2322C>T	0.570583			
+20:62840696:A:C	COL9A3	synonymous_variant	c.2019A>C	3.28718e-05			
+20:63349782:G:A	CHRNA4	synonymous_variant	c.1629C>T	0.40404			
+20:63349996:G:A	CHRNA4	missense_variant	c.1415C>T	0.00021676	0.702	0.0	16.16
+20:63494795:C:T	EEF1A2	intron_variant	c.621+10G>A	0.000118265			
+20:63495109:G:A	EEF1A2	splice_region_variant&intron_variant	c.325-8C>T	1.31439e-05			
+20:63497638:G:A	EEF1A2	synonymous_variant	c.126C>T	1.31401e-05			
+20:63661932:C:T	RTEL1	synonymous_variant	c.384C>T				
+20:63692981:C:T	RTEL1	synonymous_variant	c.2829C>T	8.01873e-06			
+20:63692987:G:A	RTEL1	synonymous_variant	c.2835G>A	1.20316e-05			
+21:31659509:G:T	SOD1	upstream_gene_variant	c.-261G>T	0.0065882			
+21:31663867:G:A	SOD1	synonymous_variant	c.150G>A	3.97636e-05			
+21:32631730:T:C	SYNJ1	synonymous_variant	c.4104A>G	7.95697e-06			
+21:33335615:C:T	IFNAR1	synonymous_variant	c.168C>T	2.63002e-05			
+21:37714977:G:A	KCNJ6	synonymous_variant	c.180C>T	0.000190501			
+21:42486241:G:C	RSPH1	intron_variant	c.365+130C>G	0.327192			
+21:42486463:T:G	RSPH1	splice_acceptor_variant&intron_variant	c.275-2A>C	0.000440505			25.4
+21:43063037:C:T	CBS	synonymous_variant	c.870G>A	1.23511e-05			
+21:43418525:G:C	LOC102724428	synonymous_variant	c.1479C>G	4.13739e-06			
+21:43755690:C:A	PDXK	splice_region_variant&intron_variant	c.760-8C>A	0.18466			
+21:43776115:A:G	CSTB	intron_variant	c.66+89T>C	0.236073			
+21:43797542:C:T	RRP1	synonymous_variant	c.543C>T	0.00094001			
+21:45456079:C:T	COL18A1	synonymous_variant	c.549C>T	2.62936e-05			
+21:45999098:C:T	COL6A1	intron_variant	c.1675-55C>T	0.336632			
+21:46112253:C:T	COL6A2	synonymous_variant	c.390C>T	2.62822e-05			
+21:46112815:C:T	COL6A2	synonymous_variant	c.726C>T	1.31382e-05			
+21:46116642:C:T	COL6A2	intron_variant	c.928-9C>T	0.000453309			
+21:46353092:G:A	PCNT	intron_variant	c.1457-12G>A	0.00010515			
+21:46402441:T:C	PCNT	synonymous_variant	c.5073T>C	5.9142e-05			
+21:46412126:G:A	PCNT	intron_variant	c.5994+59G>A	0.178048			
+22:17191781:G:A	CECR1	synonymous_variant	c.783C>T	0.00082862			
+22:19480194:C:T	CDC45	synonymous_variant	c.88C>T	0.049739			
+22:19763250:T:C	TBX1	structural_interaction_variant	c.420T>C	0.18521			
+22:19878128:G:T	TXNRD2	missense_variant	c.1407C>A	0.000216766	0.004	1.0	15.43
+22:20994244:C:T	LZTR1	synonymous_variant	c.1590C>T	1.31377e-05			
+22:20995762:G:A	LZTR1	synonymous_variant	c.1959G>A	6.57263e-06			
+22:28695868:AG:A	CHEK2	frameshift_variant	c.1229del	0.00172135			
+22:29673403:G:C	NF2	synonymous_variant	c.1257G>C				
+22:29681535:T:C	NF2	synonymous_variant	c.1671T>C	7.95532e-06			
+22:31873242:C:T	DEPDC5	intron_variant	c.3486-13C>T	1.97122e-05			
+22:36292250:G:T	MYH9	intron_variant	c.4096-16C>A	0.000170832			
+22:36316222:C:T	MYH9	intron_variant	c.1380+295G>A	0.534433			
+22:37973585:C:T	SOX10	synonymous_variant	c.1311G>A	1.2094e-05			
+22:40349951:C:T	ADSL	synonymous_variant	c.273C>T	3.28619e-05			
+22:40411474:G:C	MKL1	synonymous_variant	c.2817C>G	6.56961e-06			
+22:41149288:T:A	EP300	intron_variant	c.2379+113T>A	0.0688244			
+22:41518494:A:T	ACO2	synonymous_variant	c.954A>T	1.19347e-05			
+22:45287094:A:G	UPK3A	intron_variant	c.209-78A>G	0.783452			
+22:50068635:G:C	MLC1	intron_variant	c.772-80C>G	0.121794			
+22:50218877:G:A	TUBGCP6	synonymous_variant	c.4647C>T	4.59831e-05			
+22:50221707:C:T	TUBGCP6	synonymous_variant	c.2652G>A	3.94322e-05			
+22:50224526:G:A	TUBGCP6	synonymous_variant	c.2050C>T	6.5697e-06			
+22:50461665:G:T	SBF1	synonymous_variant	c.2697C>A	0.000229948			
+X:1303975:G:A	CSF2RA	synonymous_variant	c.1101G>A	0.369006			
+X:2958324:C:T	ARSE	synonymous_variant	c.210G>A	1.78395e-05			
+X:10194892:C:G	CLCN4	intron_variant	c.245-19C>G	0.000107383			
+X:13746813:A:G	OFD1	missense_variant	c.688A>G	2.68495e-05	0.68	0.023	0.422
+X:17727481:G:A	NHS	synonymous_variant	c.3375G>A	8.9556e-06			
+X:18628551:C:T	CDKL5	missense_variant	c.2677C>T	8.9214e-06	0.081	0.002	13.47
+X:24815075:T:C	POLA1	synonymous_variant	c.3375T>C	0.000146875			
+X:31478277:G:A	DMD	synonymous_variant	c.8766C>T	7.20111e-05			
+X:32463466:G:A	DMD	synonymous_variant	c.3405C>T	4.47455e-05			
+X:32565784:G:A	DMD	missense_variant	c.1910C>T	8.94815e-06	0.576	0.023	21.5
+X:44873698:C:T	KDM6A	synonymous_variant	c.147C>T	8.88028e-06			
+X:47185638:C:T	RBM10	splice_region_variant&intron_variant	c.2550+8C>T	2.65658e-05			
+X:48905462:G:T	SLC35A2	synonymous_variant	c.531C>A	0.000106323			
+X:49205152:G:A	CACNA1F	synonymous_variant	c.5919C>T	8.91297e-06			
+X:49220613:G:A	CACNA1F	intron_variant	c.2368-89C>T	0.0853966			
+X:49224928:G:A	CACNA1F	synonymous_variant	c.1743C>T	3.5876e-05			
+X:49226924:T:A	CACNA1F	intron_variant	c.1309+13A>T	8.90884e-06			
+X:53985226:C:T	PHF8	missense_variant&splice_region_variant	c.2239G>A	0.000833901	0.013	0.987	25.3
+X:71128651:C:T	MED12	synonymous_variant	c.3408C>T	8.96925e-06			
+X:74740231:C:T	KIAA2022	synonymous_variant	c.4326G>A	2.69668e-05			
+X:74741455:C:T	KIAA2022	synonymous_variant	c.3102G>A	9.87353e-05			
+X:77593788:A:T	ATRX	synonymous_variant	c.6018T>A	4.46656e-05			
+X:77593864:T:C	ATRX	intron_variant	c.5957-15A>G	2.76335e-05			
+X:78038937:G:C	ATP7A	missense_variant	c.3613G>C	0.000231715	0.175	0.09	23.2
+X:78125779:CTCAA:C	PGK1	splice_region_variant&intron_variant	c.1214-10_1214-7del	4.46301e-05			
+X:100407029:G:A	PCDH19	synonymous_variant	c.1569C>T	5.49937e-06			
+X:100407968:C:T	PCDH19	synonymous_variant	c.630G>A	8.82597e-06			
+X:100410287:G:A	PCDH19	upstream_gene_variant	c.-1690C>T	0.30157			
+X:108206871:T:G	COL4A6	intron_variant	c.547-291A>C	0.715712			
+X:108655352:T:C	COL4A5	missense_variant	c.3268T>C	8.91671e-06	0.451	0.002	19.41
+X:109681014:T:G	ACSL4	synonymous_variant	c.762A>C	8.91735e-05			
+X:111196601:G:A	PAK3	synonymous_variant	c.1476G>A	5.4561e-06			
+X:112779059:G:A	AMOT	missense_variant	c.3095C>T	0.00186164	0.0	0.0	18.03
+X:120448037:G:A	LAMP2	intron_variant	c.557-12C>T	1.79138e-05			
+X:123404713:A:G	GRIA3	synonymous_variant	c.1299A>G	8.932e-06			
+X:131275155:G:A	IGSF1	missense_variant	c.3331C>T	1.79e-05	0.318	0.979	22.1
+X:133692413:C:T	GPC3	synonymous_variant	c.1317G>A	8.84893e-06			
+X:136676637:A:G	ARHGEF6	sequence_feature	c.1932T>C	2.66823e-05			
+X:153865107:G:A	L1CAM	synonymous_variant	c.2853C>T	0.000123966			
+X:153870177:G:A	L1CAM	synonymous_variant	c.870C>T	1.77038e-05			
+X:153871195:G:A	L1CAM	intron_variant	c.401-16C>T	1.6607e-05			
+X:153949628:G:A	RENBP	upstream_gene_variant	c.-5018C>T	0.0030299			
+X:154354843:G:A	FLNA	synonymous_variant	c.5199C>T	8.8287e-06			
+X:154365331:G:C	FLNA	intron_variant	c.1567+18C>G	1.77007e-05			
+X:154768139:C:T	SNORA36A	upstream_gene_variant	n.-389C>T	0.0597723			

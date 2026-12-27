@@ -1,0 +1,369 @@
+interactions:
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Connection:
+      - close
+      Host:
+      - www.ebi.ac.uk
+      User-Agent:
+      - Python-urllib/3.12
+    method: GET
+    uri: https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%28BRCA1+pathogenic+variant+breast+cancer%29+AND+SRC%3AMED&resultType=core&pageSize=5&format=json
+  response:
+    body:
+      string: "{\"version\":\"6.9\",\"hitCount\":10033,\"nextCursorMark\":\"AoIIQQdXUyg1Njk2MTEwMQ==\",\"nextPageUrl\":\"https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%28BRCA1+pathogenic+variant+breast+cancer%29+AND+SRC%3AMED&cursorMark=AoIIQQdXUyg1Njk2MTEwMQ%3D%3D&resultType=core&pageSize=5&format=json\",\"request\":{\"queryString\":\"(BRCA1
+        pathogenic variant breast cancer) AND SRC:MED\",\"resultType\":\"core\",\"cursorMark\":\"*\",\"pageSize\":5,\"sort\":\"\",\"synonym\":false},\"resultList\":{\"result\":[{\"id\":\"43122436\",\"source\":\"MED\",\"pmid\":\"43122436\",\"doi\":\"10.15407/exp-oncology.2026.03.198\",\"title\":\"MODIFYING
+        EFFECT OF THE rs1042522 (PRO72ARG) VARIANT OF THE TP53 GENE ON THE CLINICAL
+        COURSE OF BRCA1-ASSOCIATED BREAST CANCER IN A UKRAINIAN COHORT.\",\"authorString\":\"Lobanova
+        O, Rossokha Z, Fishchuk L, Cheshuk V, Vereshchako R, Gorovenko N.\",\"authorList\":{\"author\":[{\"fullName\":\"Lobanova
+        O\",\"lastName\":\"Lobanova\",\"firstName\":\"O\",\"initials\":\"O\",\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"Bogomolets
+        National Medical University, Kyiv, Ukraine.\"}]}},{\"fullName\":\"Rossokha
+        Z\",\"lastName\":\"Rossokha\",\"firstName\":\"Z\",\"initials\":\"Z\",\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"Shupyk
+        National Healthcare University of Ukraine, Kyiv, Ukraine. zoiroh071@gmail.com.\"}]}},{\"fullName\":\"Fishchuk
+        L\",\"lastName\":\"Fishchuk\",\"firstName\":\"L\",\"initials\":\"L\",\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"Shupyk
+        National Healthcare University of Ukraine, Kyiv, Ukraine.\"}]}},{\"fullName\":\"Cheshuk
+        V\",\"lastName\":\"Cheshuk\",\"firstName\":\"V\",\"initials\":\"V\",\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"Bogomolets
+        National Medical University, Kyiv, Ukraine.\"}]}},{\"fullName\":\"Vereshchako
+        R\",\"lastName\":\"Vereshchako\",\"firstName\":\"R\",\"initials\":\"R\",\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"Bogomolets
+        National Medical University, Kyiv, Ukraine.\"}]}},{\"fullName\":\"Gorovenko
+        N\",\"lastName\":\"Gorovenko\",\"firstName\":\"N\",\"initials\":\"N\",\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"Shupyk
+        National Healthcare University of Ukraine, Kyiv, Ukraine.\"}]}}]},\"journalInfo\":{\"issue\":\"3\",\"volume\":\"48\",\"journalIssueId\":4324315,\"dateOfPublication\":\"2026
+        Dec\",\"monthOfPublication\":12,\"yearOfPublication\":2026,\"journal\":{\"medlineAbbreviation\":\"Exp
+        Oncol\",\"title\":\"Experimental oncology\",\"essn\":\"2312-8852\",\"issn\":\"1812-9269\",\"nlmid\":\"101230541\",\"isoabbreviation\":\"Exp
+        Oncol\"},\"printPublicationDate\":\"2026-12-01\"},\"pubYear\":\"2026\",\"pageInfo\":\"198-206\",\"abstractText\":\"<h4>Background</h4>The
+        TP53 gene encodes the tumor suppressor protein p53, a key regulator of carcinogenesis.
+        Genetic variability in the TP53 gene, particularly the common variant rs1042522
+        (p.Pro72Arg), affects the functional activity of p53. The c.5266dupC pathogenic
+        variant of the BRCA1 gene is the most common in Ukrainian patients and is
+        associated with an aggressive breast cancer (BC) phenotype. However, it remains
+        unclear whether the rs1042522 variant of the TP53 gene modifies the clinical
+        course of BC in carriers of BRCA1 c.5266dupC.<h4>Aim</h4>To investigate the
+        modifying effect of the rs1042522 variant of the TP53 gene on the clinical
+        course of BC in patients carrying the pathogenic germline c.5266dupC variant
+        of the BRCA1 gene.<h4>Materials and methods</h4>The single-center cohort study
+        included 228 women with newly diagnosed, histologically confirmed primary
+        BC. Genotypes for the c.5266dupC and rs1042522 variants of the BRCA1 and TP53
+        genes, respectively, were determined in peripheral blood samples. Clinical,
+        pathological, and follow-up data were analyzed using Fisher's exact test,
+        followed by the calculation of odds ratios and 95% confidence intervals.<h4>Results</h4>The
+        pathogenic germline c.5266dupC variant of the BRCA1 gene was detected in 9.6%
+        of patients with BC. The triple-negative molecular subtype, bilateral breast
+        involvement, and a positive family history of cancer were observed significantly
+        more frequently among patients carrying this pathogenic variant. No associations
+        were identified between the TP53 rs1042522 variant and the clinical course
+        of disease in the overall cohort. However, among patients carrying the pathogenic
+        germline BRCA1 c.5266dupC variant, those with the TP53 GC genotype had higher
+        frequencies of triple-negative BC and bilateral breast involvement and worse
+        clinical outcomes than carriers without this TP53 genotype.<h4>Conclusions</h4>The
+        rs1042522 variant of the TP53 gene modifies the clinical course of BC associated
+        with the pathogenic germline c.5266dupC variant of the BRCA1 gene, potentially
+        reflecting a synergistic interaction in shaping the tumor phenotype. However,
+        further studies are needed to establish the mechanisms underlying this interaction.\",\"affiliation\":\"Bogomolets
+        National Medical University, Kyiv, Ukraine.\",\"publicationStatus\":\"epublish\",\"language\":\"eng\",\"pubModel\":\"Electronic\",\"pubTypeList\":{\"pubType\":[\"Journal
+        Article\"]},\"meshHeadingList\":{\"meshHeading\":[{\"majorTopic_YN\":\"N\",\"descriptorName\":\"Humans\"},{\"majorTopic_YN\":\"Y\",\"descriptorName\":\"Breast
+        Neoplasms\",\"meshQualifierList\":{\"meshQualifier\":[{\"majorTopic_YN\":\"N\",\"abbreviation\":\"GE\",\"qualifierName\":\"genetics\"},{\"majorTopic_YN\":\"N\",\"abbreviation\":\"PA\",\"qualifierName\":\"pathology\"}]}},{\"majorTopic_YN\":\"Y\",\"descriptorName\":\"Genetic
+        Predisposition to Disease\"},{\"majorTopic_YN\":\"Y\",\"descriptorName\":\"BRCA1
+        Protein\",\"meshQualifierList\":{\"meshQualifier\":[{\"majorTopic_YN\":\"N\",\"abbreviation\":\"GE\",\"qualifierName\":\"genetics\"}]}},{\"majorTopic_YN\":\"N\",\"descriptorName\":\"Cohort
+        Studies\"},{\"majorTopic_YN\":\"N\",\"descriptorName\":\"Genotype\"},{\"majorTopic_YN\":\"N\",\"descriptorName\":\"Germ-Line
+        Mutation\"},{\"majorTopic_YN\":\"Y\",\"descriptorName\":\"Polymorphism, Single
+        Nucleotide\"},{\"majorTopic_YN\":\"N\",\"descriptorName\":\"Adult\"},{\"majorTopic_YN\":\"N\",\"descriptorName\":\"Aged\"},{\"majorTopic_YN\":\"N\",\"descriptorName\":\"Middle
+        Aged\"},{\"majorTopic_YN\":\"N\",\"descriptorName\":\"Ukraine\",\"meshQualifierList\":{\"meshQualifier\":[{\"majorTopic_YN\":\"N\",\"abbreviation\":\"EP\",\"qualifierName\":\"epidemiology\"}]}},{\"majorTopic_YN\":\"N\",\"descriptorName\":\"Female\"},{\"majorTopic_YN\":\"Y\",\"descriptorName\":\"Tumor
+        Suppressor Protein p53\",\"meshQualifierList\":{\"meshQualifier\":[{\"majorTopic_YN\":\"N\",\"abbreviation\":\"GE\",\"qualifierName\":\"genetics\"}]}}]},\"chemicalList\":{\"chemical\":[{\"name\":\"BRCA1
+        Protein\",\"registryNumber\":\"0\"},{\"name\":\"Tumor Suppressor Protein p53\",\"registryNumber\":\"0\"},{\"name\":\"TP53
+        protein, human\",\"registryNumber\":\"0\"},{\"name\":\"BRCA1 protein, human\",\"registryNumber\":\"0\"}]},\"subsetList\":{\"subset\":[{\"code\":\"IM\",\"name\":\"Index
+        Medicus\"}]},\"fullTextUrlList\":{\"fullTextUrl\":[{\"availability\":\"Subscription
+        required\",\"availabilityCode\":\"S\",\"documentStyle\":\"doi\",\"site\":\"DOI\",\"url\":\"https://doi.org/10.15407/exp-oncology.2026.03.198\"}]},\"isOpenAccess\":\"N\",\"inEPMC\":\"N\",\"inPMC\":\"N\",\"citedByCount\":0,\"hasReferences\":\"N\",\"hasTextMinedTerms\":\"N\",\"hasDbCrossReferences\":\"N\",\"hasPDF\":\"N\",\"hasBook\":\"N\",\"hasSuppl\":\"N\",\"hasLabsLinks\":\"N\",\"hasData\":\"N\",\"authMan\":\"N\",\"epmcAuthMan\":\"N\",\"nihAuthMan\":\"N\",\"hasTMAccessionNumbers\":\"N\",\"dateOfCompletion\":\"2026-12-02\",\"dateOfCreation\":\"2026-12-02\",\"dateOfRevision\":\"2026-12-02\",\"electronicPublicationDate\":\"2026-12-01\",\"firstPublicationDate\":\"2026-12-01\",\"firstIndexDate\":\"2026-12-03\",\"hasEvaluations\":\"N\"},{\"id\":\"43104847\",\"source\":\"MED\",\"pmid\":\"43104847\",\"pmcid\":\"PMC13811872\",\"fullTextIdList\":{\"fullTextId\":[\"PMC13811872\"]},\"doi\":\"10.3389/fonc.2026.1913265\",\"title\":\"Multilocus
+        inherited neoplasia alleles syndrome in a patient with luminal B breast cancer:
+        a case report and literature review.\",\"authorString\":\"Aguirre-Guataqui
+        K, Hern\xE1ndez-Bocanegra N, Rueda-Gait\xE1n P, Castro-Cuesta TA, Rodr\xEDguez-Sarmiento
+        JL, Lamilla J, Isaza-Ruget M, Lopez Rivera JJ.\",\"authorList\":{\"author\":[{\"fullName\":\"Aguirre-Guataqui
+        K\",\"lastName\":\"Aguirre-Guataqui\",\"firstName\":\"Katherine\",\"initials\":\"K\",\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"Cl\xEDnica
+        Colsanitas, Laboratorio Cl\xEDnico y de Patolog\xEDa, Bogot\xE1,\_Colombia.\"}]}},{\"fullName\":\"Hern\xE1ndez-Bocanegra
+        N\",\"lastName\":\"Hern\xE1ndez-Bocanegra\",\"firstName\":\"Natalia\",\"initials\":\"N\",\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"Cl\xEDnica
+        Colsanitas, Laboratorio Cl\xEDnico y de Patolog\xEDa, Bogot\xE1,\_Colombia.\"}]}},{\"fullName\":\"Rueda-Gait\xE1n
+        P\",\"lastName\":\"Rueda-Gait\xE1n\",\"firstName\":\"Paula\",\"initials\":\"P\",\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"Cl\xEDnica
+        Colsanitas, Laboratorio Cl\xEDnico y de Patolog\xEDa, Bogot\xE1,\_Colombia.\"}]}},{\"fullName\":\"Castro-Cuesta
+        TA\",\"lastName\":\"Castro-Cuesta\",\"firstName\":\"Taryn A\",\"initials\":\"TA\",\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"Cl\xEDnica
+        Colsanitas, Laboratorio Cl\xEDnico y de Patolog\xEDa, Bogot\xE1,\_Colombia.\"}]}},{\"fullName\":\"Rodr\xEDguez-Sarmiento
+        JL\",\"lastName\":\"Rodr\xEDguez-Sarmiento\",\"firstName\":\"Jorge Luis\",\"initials\":\"JL\",\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"Cl\xEDnica
+        Colsanitas, Laboratorio Cl\xEDnico y de Patolog\xEDa, Bogot\xE1,\_Colombia.\"}]}},{\"fullName\":\"Lamilla
+        J\",\"lastName\":\"Lamilla\",\"firstName\":\"Julian\",\"initials\":\"J\",\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"Cl\xEDnica
+        Colsanitas, Laboratorio Cl\xEDnico y de Patolog\xEDa, Bogot\xE1,\_Colombia.\"}]}},{\"fullName\":\"Isaza-Ruget
+        M\",\"lastName\":\"Isaza-Ruget\",\"firstName\":\"Mario\",\"initials\":\"M\",\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"Cl\xEDnica
+        Colsanitas, Laboratorio Cl\xEDnico y de Patolog\xEDa, Bogot\xE1,\_Colombia.\"},{\"affiliation\":\"Fundaci\xF3n
+        Universitaria Sanitas, Bogot\xE1,\_Colombia.\"}]}},{\"fullName\":\"Lopez Rivera
+        JJ\",\"lastName\":\"Lopez Rivera\",\"firstName\":\"Juan Javier\",\"initials\":\"JJ\",\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"Cl\xEDnica
+        Colsanitas, Laboratorio Cl\xEDnico y de Patolog\xEDa, Bogot\xE1,\_Colombia.\"}]}}]},\"dataLinksTagsList\":{\"dataLinkstag\":[\"supporting_data\"]},\"journalInfo\":{\"volume\":\"16\",\"journalIssueId\":4110619,\"dateOfPublication\":\"2026
+        \",\"monthOfPublication\":0,\"yearOfPublication\":2026,\"journal\":{\"medlineAbbreviation\":\"Front
+        Oncol\",\"title\":\"Frontiers in oncology\",\"essn\":\"2234-943X\",\"issn\":\"2234-943X\",\"nlmid\":\"101568867\",\"isoabbreviation\":\"Front
+        Oncol\"},\"printPublicationDate\":\"2026-01-01\"},\"pubYear\":\"2026\",\"pageInfo\":\"1913265\",\"abstractText\":\"<i>BRCA1</i>
+        and <i>BRCA2</i> germline deleterious variants are associated with a high
+        risk of hereditary breast and ovarian cancer. The presence of pathogenic variants
+        in both genes in the same individual (double heterozygosity) is rare and often
+        associated with distinct clinical characteristics. We report a rare case of
+        double heterozygosity involving a novel combination of pathogenic variants.
+        A 40-year-old woman was diagnosed with stage IIIA invasive ductal carcinoma
+        of the right breast. Histopathology revealed a grade 2, ER-positive (100%),
+        PR-positive (70%), HER2-negative (FISH), high-proliferation Luminal B tumor.
+        She received neoadjuvant dose-dense AC chemotherapy. Germline testing via
+        next-generation sequencing identified two pathogenic variants: NM_007294.4
+        <i>(BRCA1)</i>:c.2105del (p.Lys701_Leu702ins*) in exon 11 and NM_000059.4
+        <i>(BRCA2):</i> c.1763_1766del (p.Asn588Serfs*25) in exon 10, both heterozygous.
+        The patient reported a strong maternal family history of breast cancer. A
+        systematic review of the literature and databases (PubMed, ClinVar, BRCA Exchange)
+        did not reveal any previous clinical reports of this specific variant combination.
+        Cases of double heterozygosity remain rare (<0.5% of <i>BRCA</i> carriers),
+        and clinical data on variant-specific co-occurrence is limited. This case
+        represents the first known report of a patient carrying both NM_007294.4 (<i>BRCA1</i>):
+        c.2105del (p.Lys701_Leu702ins*) and NM_000059.4 (<i>BRCA2</i>): c.1763_1766del
+        (p.Asn588Serfs*25) pathogenic variants. The findings contribute valuable information
+        to the spectrum of hereditary breast cancer and underscore the importance
+        of comprehensive genetic testing, especially in patients with strong family
+        histories.\",\"affiliation\":\"Cl\xEDnica Colsanitas, Laboratorio Cl\xEDnico
+        y de Patolog\xEDa, Bogot\xE1,\_Colombia.\",\"publicationStatus\":\"epublish\",\"language\":\"eng\",\"pubModel\":\"Electronic-eCollection\",\"pubTypeList\":{\"pubType\":[\"Journal
+        Article\",\"Case Reports\",\"case-report\"]},\"keywordList\":{\"keyword\":[\"Breast
+        cancer\",\"Genetic Testing\",\"Case Report\",\"Brca1/brca2\",\"Double Heterozygosity\"]},\"fullTextUrlList\":{\"fullTextUrl\":[{\"availability\":\"Subscription
+        required\",\"availabilityCode\":\"S\",\"documentStyle\":\"doi\",\"site\":\"DOI\",\"url\":\"https://doi.org/10.3389/fonc.2026.1913265\"},{\"availability\":\"Open
+        access\",\"availabilityCode\":\"OA\",\"documentStyle\":\"html\",\"site\":\"Europe_PMC\",\"url\":\"https://europepmc.org/articles/PMC13811872\"},{\"availability\":\"Open
+        access\",\"availabilityCode\":\"OA\",\"documentStyle\":\"pdf\",\"site\":\"Europe_PMC\",\"url\":\"https://europepmc.org/articles/PMC13811872?pdf=render\"}]},\"isOpenAccess\":\"Y\",\"inEPMC\":\"Y\",\"inPMC\":\"Y\",\"citedByCount\":0,\"hasReferences\":\"Y\",\"hasTextMinedTerms\":\"Y\",\"hasDbCrossReferences\":\"N\",\"hasPDF\":\"Y\",\"hasBook\":\"N\",\"hasSuppl\":\"Y\",\"hasLabsLinks\":\"N\",\"hasData\":\"Y\",\"license\":\"cc
+        by\",\"authMan\":\"N\",\"epmcAuthMan\":\"N\",\"nihAuthMan\":\"N\",\"hasTMAccessionNumbers\":\"Y\",\"tmAccessionTypeList\":{\"accessionType\":[\"doi\"]},\"dateOfCompletion\":\"2026-11-28\",\"dateOfCreation\":\"2026-11-28\",\"dateOfRevision\":\"2026-11-30\",\"electronicPublicationDate\":\"2026-11-13\",\"firstPublicationDate\":\"2026-11-13\",\"firstIndexDate\":\"2026-11-28\",\"fullTextReceivedDate\":\"2026-11-28\",\"hasEvaluations\":\"N\"},{\"id\":\"43135357\",\"source\":\"MED\",\"pmid\":\"43135357\",\"pmcid\":\"PMC13830941\",\"fullTextIdList\":{\"fullTextId\":[\"PMC13830941\"]},\"doi\":\"10.1016/j.lana.2026.101705\",\"title\":\"The
+        genomic landscape of hereditary cancer in 1,500 Mexican individuals using
+        pan-cancer sequencing panels: a single-center cross-sectional study.\",\"authorString\":\"Pedroza-Torres
+        A, Ramirez-Otero MA, Nu\xF1ez-Martinez PM, Fragoso-Ontiveros V, De la Fuente-Hern\xE1ndez
+        MA, Mej\xEDa-Aguayo ML, Padua-Bracho A, Sosa-Le\xF3n R, Vidal-Millan S, Gallardo-Rincon
+        D, Arriaga-Canon C, Arce-Salinas CH, Wegman-Ostrosky T, Arrieta-Rodr\xEDguez
+        OG, Herrera-Montalvo LA, Alvarez-G\xF3mez RM.\",\"authorList\":{\"author\":[{\"fullName\":\"Pedroza-Torres
+        A\",\"lastName\":\"Pedroza-Torres\",\"firstName\":\"Abraham\",\"initials\":\"A\",\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"Researchers
+        for Mexico Program - Ministry of Science, Humanities, Technology and Innovation
+        (Secihti), Mexico City, Mexico.\"},{\"affiliation\":\"Hereditary Cancer Clinic,
+        National Cancer Institute, Mexico City, Mexico.\"}]}},{\"fullName\":\"Ramirez-Otero
+        MA\",\"lastName\":\"Ramirez-Otero\",\"firstName\":\"Miguel Angel\",\"initials\":\"MA\",\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"Department
+        of Biochemistry and Molecular Pharmacology, NYU Grossman School of Medicine,
+        New York, USA.\"},{\"affiliation\":\"Howard Hughes Medical Institute, NYU
+        Grossman School of Medicine, New York, USA.\"}]}},{\"fullName\":\"Nu\xF1ez-Martinez
+        PM\",\"lastName\":\"Nu\xF1ez-Martinez\",\"firstName\":\"Paulina Mar\xEDa\",\"initials\":\"PM\",\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"Hereditary
+        Cancer Clinic, National Cancer Institute, Mexico City, Mexico.\"}]}},{\"fullName\":\"Fragoso-Ontiveros
+        V\",\"lastName\":\"Fragoso-Ontiveros\",\"firstName\":\"Ver\xF3nica\",\"initials\":\"V\",\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"Hereditary
+        Cancer Clinic, National Cancer Institute, Mexico City, Mexico.\"}]}},{\"fullName\":\"De
+        la Fuente-Hern\xE1ndez MA\",\"lastName\":\"De la Fuente-Hern\xE1ndez\",\"firstName\":\"Marcela
+        Ang\xE9lica\",\"initials\":\"MA\",\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"Hereditary
+        Cancer Clinic, National Cancer Institute, Mexico City, Mexico.\"}]}},{\"fullName\":\"Mej\xEDa-Aguayo
+        ML\",\"lastName\":\"Mej\xEDa-Aguayo\",\"firstName\":\"Mar\xEDa de la Luz\",\"initials\":\"ML\",\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"Hereditary
+        Cancer Clinic, National Cancer Institute, Mexico City, Mexico.\"}]}},{\"fullName\":\"Padua-Bracho
+        A\",\"lastName\":\"Padua-Bracho\",\"firstName\":\"Alejandra\",\"initials\":\"A\",\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"Hereditary
+        Cancer Clinic, National Cancer Institute, Mexico City, Mexico.\"}]}},{\"fullName\":\"Sosa-Le\xF3n
+        R\",\"lastName\":\"Sosa-Le\xF3n\",\"firstName\":\"Rodrigo\",\"initials\":\"R\",\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"Hereditary
+        Cancer Clinic, National Cancer Institute, Mexico City, Mexico.\"}]}},{\"fullName\":\"Vidal-Millan
+        S\",\"lastName\":\"Vidal-Millan\",\"firstName\":\"Silvia\",\"initials\":\"S\",\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"Hereditary
+        Cancer Clinic, National Cancer Institute, Mexico City, Mexico.\"}]}},{\"fullName\":\"Gallardo-Rincon
+        D\",\"lastName\":\"Gallardo-Rincon\",\"firstName\":\"Dolores\",\"initials\":\"D\",\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"Department
+        de Medical Oncology, National Cancer Institute, Mexico City, Mexico.\"}]}},{\"fullName\":\"Arriaga-Canon
+        C\",\"lastName\":\"Arriaga-Canon\",\"firstName\":\"Cristian\",\"initials\":\"C\",\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"Innovation
+        and Precision Medicine Laboratory, Core A, Institute of Genomic Medicine,
+        Mexico City, Mexico.\"},{\"affiliation\":\"School of Medicine and Health Sciences,
+        Monterrey Institute of Technology and Higher Education (ITESM), Mexico City,
+        Mexico.\"}]}},{\"fullName\":\"Arce-Salinas CH\",\"lastName\":\"Arce-Salinas\",\"firstName\":\"Claudia
+        Haydee\",\"initials\":\"CH\",\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"Department
+        de Medical Oncology, National Cancer Institute, Mexico City, Mexico.\"}]}},{\"fullName\":\"Wegman-Ostrosky
+        T\",\"lastName\":\"Wegman-Ostrosky\",\"firstName\":\"Talia\",\"initials\":\"T\",\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"Precision
+        Medicine Laboratory, National Cancer Institute, Mexico City, Mexico.\"}]}},{\"fullName\":\"Arrieta-Rodr\xEDguez
+        OG\",\"lastName\":\"Arrieta-Rodr\xEDguez\",\"firstName\":\"Oscar Gerardo\",\"initials\":\"OG\",\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"Thoracic
+        Oncology Unit, National Cancer Institute, Mexico City, Mexico.\"}]}},{\"fullName\":\"Herrera-Montalvo
+        LA\",\"lastName\":\"Herrera-Montalvo\",\"firstName\":\"Luis Alonso\",\"initials\":\"LA\",\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"School
+        of Medicine and Health Sciences, Monterrey Institute of Technology and Higher
+        Education (ITESM), Mexico City, Mexico.\"}]}},{\"fullName\":\"Alvarez-G\xF3mez
+        RM\",\"lastName\":\"Alvarez-G\xF3mez\",\"firstName\":\"Rosa Mar\xEDa\",\"initials\":\"RM\",\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"Hereditary
+        Cancer Clinic, National Cancer Institute, Mexico City, Mexico.\"}]}}]},\"journalInfo\":{\"volume\":\"66\",\"journalIssueId\":4298831,\"dateOfPublication\":\"2027
+        Feb\",\"monthOfPublication\":2,\"yearOfPublication\":2027,\"journal\":{\"medlineAbbreviation\":\"Lancet
+        Reg Health Am\",\"title\":\"Lancet regional health. Americas\",\"essn\":\"2667-193X\",\"issn\":\"2667-193X\",\"nlmid\":\"9918232503006676\",\"isoabbreviation\":\"Lancet
+        Reg Health Am\"},\"printPublicationDate\":\"2027-02-01\"},\"pubYear\":\"2027\",\"pageInfo\":\"101705\",\"abstractText\":\"<h4>Background</h4>Mexican
+        and other Latin American populations remain underrepresented in hereditary
+        cancer studies, limiting variant interpretation and equitable access to precision
+        oncology. Our work aimed to characterize hereditary cancer-associated germline
+        variants in Mexican individuals with suspected hereditary cancer.<h4>Methods</h4>This
+        single-center cross-sectional study included individuals referred to the Hereditary
+        Cancer Clinic at the National Cancer Institute of Mexico between February
+        2016 and December 2018 because of a personal or family history suggestive
+        of hereditary cancer. Germline DNA was analyzed using 263-gene or 322-gene
+        pan-cancer sequencing panels, targeted screening for the recurrent <i>BRCA1</i>
+        ex9-12del founder variant and read-depth-based copy-number variation analysis.
+        Variants were interpreted according to criteria established by the American
+        College of Medical Genetics and Genomics and the Association for Molecular
+        Pathology.<h4>Findings</h4>This study included 1500 participants. Multigene
+        panel sequencing identified pathogenic or likely pathogenic germline sequence
+        variants in 348 of 1500 individuals, corresponding to a diagnostic rate of
+        23.2%. Overall, 368 pathogenic or likely pathogenic variants were detected
+        across 40 cancer-associated genes, with 20 genes accounting for 93.2% of these
+        variants. <i>BRCA1, BRCA2, CHEK2, MLH1</i>, and <i>CDKN2A</i> were the most
+        frequently altered genes. The recurrent <i>BRCA1</i> ex9-12del founder variant
+        was detected in 36 of 246 individuals who underwent targeted screening (14.6%).
+        Separately, copy-number variation analysis identified 35 large genomic rearrangements,
+        most frequently involving <i>BRCA1</i>, <i>PALB2</i>, and <i>MLH1</i>.<h4>Interpretation</h4>This
+        study provides one of the largest clinical characterizations of hereditary
+        cancer-associated germline variants reported in a Mexican cohort, revealing
+        a heterogeneous variant spectrum concentrated in a limited number of susceptibility
+        genes. These population-specific findings offer relevant insights into cancer
+        predisposition in an underrepresented population and contribute to reducing
+        genomic medicine inequities across the Americas.<h4>Funding</h4>The study
+        was financed by the national budget program P017/309.\",\"affiliation\":\"Researchers
+        for Mexico Program - Ministry of Science, Humanities, Technology and Innovation
+        (Secihti), Mexico City, Mexico.\",\"publicationStatus\":\"epublish\",\"language\":\"eng\",\"pubModel\":\"Electronic-eCollection\",\"pubTypeList\":{\"pubType\":[\"research-article\",\"Journal
+        Article\"]},\"keywordList\":{\"keyword\":[\"Hereditary Cancer Syndrome\",\"Large
+        Genomic Rearrangements\",\"Brca1 Ex9-12del\",\"Germinal Variants\"]},\"fullTextUrlList\":{\"fullTextUrl\":[{\"availability\":\"Subscription
+        required\",\"availabilityCode\":\"S\",\"documentStyle\":\"doi\",\"site\":\"DOI\",\"url\":\"https://doi.org/10.1016/j.lana.2026.101705\"},{\"availability\":\"Open
+        access\",\"availabilityCode\":\"OA\",\"documentStyle\":\"html\",\"site\":\"Europe_PMC\",\"url\":\"https://europepmc.org/articles/PMC13830941\"},{\"availability\":\"Open
+        access\",\"availabilityCode\":\"OA\",\"documentStyle\":\"pdf\",\"site\":\"Europe_PMC\",\"url\":\"https://europepmc.org/articles/PMC13830941?pdf=render\"}]},\"isOpenAccess\":\"Y\",\"inEPMC\":\"Y\",\"inPMC\":\"Y\",\"citedByCount\":0,\"hasReferences\":\"Y\",\"hasTextMinedTerms\":\"Y\",\"hasDbCrossReferences\":\"N\",\"hasPDF\":\"Y\",\"hasBook\":\"N\",\"hasSuppl\":\"Y\",\"hasLabsLinks\":\"N\",\"hasData\":\"Y\",\"license\":\"cc
+        by-nc-nd\",\"authMan\":\"N\",\"epmcAuthMan\":\"N\",\"nihAuthMan\":\"N\",\"hasTMAccessionNumbers\":\"N\",\"dateOfCompletion\":\"2026-12-04\",\"dateOfCreation\":\"2026-12-04\",\"dateOfRevision\":\"2026-12-05\",\"electronicPublicationDate\":\"2026-11-25\",\"firstPublicationDate\":\"2026-11-25\",\"firstIndexDate\":\"2026-12-05\",\"fullTextReceivedDate\":\"2026-12-04\",\"hasEvaluations\":\"N\"},{\"id\":\"43131653\",\"source\":\"MED\",\"pmid\":\"43131653\",\"doi\":\"10.1016/j.clbc.2026.11.002\",\"title\":\"Diagnostic
+        Performance of Post-Neoadjuvant MRI for Breast Pathologic Complete Response
+        in BRCA1/2 Pathogenic-Variant Carriers.\",\"authorString\":\"Wang Y, Cao K,
+        Kou F, Liu H, Hu L, Sun J, Zhang J, Xu Y, Yao L, Xie Y.\",\"authorList\":{\"author\":[{\"fullName\":\"Wang
+        Y\",\"lastName\":\"Wang\",\"firstName\":\"Yang\",\"initials\":\"Y\",\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"Key
+        Laboratory of Carcinogenesis and Translational Research (Ministry of Education/Beijing),
+        Comprehensive Clinical Trial Ward, Peking University Cancer Hospital & Institute,
+        Beijing, China.\"}]}},{\"fullName\":\"Cao K\",\"lastName\":\"Cao\",\"firstName\":\"Kun\",\"initials\":\"K\",\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"Key
+        Laboratory of Carcinogenesis and Translational Research (Ministry of Education/Beijing),
+        Department of Radiology, Peking University Cancer Hospital & Institute, Beijing,
+        China.\"}]}},{\"fullName\":\"Kou F\",\"lastName\":\"Kou\",\"firstName\":\"Furong\",\"initials\":\"F\",\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"Key
+        Laboratory of Carcinogenesis and Translational Research (Ministry of Education/Beijing),
+        Comprehensive Clinical Trial Ward, Peking University Cancer Hospital & Institute,
+        Beijing, China.\"}]}},{\"fullName\":\"Liu H\",\"lastName\":\"Liu\",\"firstName\":\"Huimin\",\"initials\":\"H\",\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"Key
+        Laboratory of Carcinogenesis and Translational Research (Ministry of Education/Beijing),
+        Familial & Hereditary Cancer Center, Peking University Cancer Hospital & Institute,
+        Beijing, China.\"}]}},{\"fullName\":\"Hu L\",\"lastName\":\"Hu\",\"firstName\":\"Li\",\"initials\":\"L\",\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"Key
+        Laboratory of Carcinogenesis and Translational Research (Ministry of Education/Beijing),
+        Familial & Hereditary Cancer Center, Peking University Cancer Hospital & Institute,
+        Beijing, China.\"}]}},{\"fullName\":\"Sun J\",\"lastName\":\"Sun\",\"firstName\":\"Jie\",\"initials\":\"J\",\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"Key
+        Laboratory of Carcinogenesis and Translational Research (Ministry of Education/Beijing),
+        Familial & Hereditary Cancer Center, Peking University Cancer Hospital & Institute,
+        Beijing, China.\"}]}},{\"fullName\":\"Zhang J\",\"lastName\":\"Zhang\",\"firstName\":\"Juan\",\"initials\":\"J\",\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"Key
+        Laboratory of Carcinogenesis and Translational Research (Ministry of Education/Beijing),
+        Familial & Hereditary Cancer Center, Peking University Cancer Hospital & Institute,
+        Beijing, China.\"}]}},{\"fullName\":\"Xu Y\",\"lastName\":\"Xu\",\"firstName\":\"Ye\",\"initials\":\"Y\",\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"Key
+        Laboratory of Carcinogenesis and Translational Research (Ministry of Education/Beijing),
+        Familial & Hereditary Cancer Center, Peking University Cancer Hospital & Institute,
+        Beijing, China.\"}]}},{\"fullName\":\"Yao L\",\"lastName\":\"Yao\",\"firstName\":\"Lu\",\"initials\":\"L\",\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"Key
+        Laboratory of Carcinogenesis and Translational Research (Ministry of Education/Beijing),
+        Familial & Hereditary Cancer Center, Peking University Cancer Hospital & Institute,
+        Beijing, China.\"}]}},{\"fullName\":\"Xie Y\",\"lastName\":\"Xie\",\"firstName\":\"Yuntao\",\"initials\":\"Y\",\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"Key
+        Laboratory of Carcinogenesis and Translational Research (Ministry of Education/Beijing),
+        Familial & Hereditary Cancer Center, Peking University Cancer Hospital & Institute,
+        Beijing, China; Key Laboratory of Carcinogenesis and Translational Research
+        (Ministry of Education/Beijing), Comprehensive Clinical Trial Ward, Peking
+        University Cancer Hospital & Institute, Beijing, China. Electronic address:
+        zlxyt2@bjmu.edu.cn.\"}]}}]},\"journalInfo\":{\"issue\":\"1\",\"volume\":\"27\",\"journalIssueId\":4322536,\"dateOfPublication\":\"2026
+        Nov\",\"monthOfPublication\":11,\"yearOfPublication\":2026,\"journal\":{\"medlineAbbreviation\":\"Clin
+        Breast Cancer\",\"title\":\"Clinical breast cancer\",\"essn\":\"1938-0666\",\"issn\":\"1526-8209\",\"nlmid\":\"100898731\",\"isoabbreviation\":\"Clin
+        Breast Cancer\"},\"printPublicationDate\":\"2026-11-01\"},\"pubYear\":\"2026\",\"pageInfo\":\"8-15\",\"abstractText\":\"<h4>Background</h4>Magnetic
+        resonance imaging (MRI) is widely used after neoadjuvant chemotherapy (NAC),
+        but its diagnostic performance for breast pathologic complete response (pCR)
+        has not been evaluated separately for germline BRCA1 and BRCA2 pathogenic
+        variant carriers.<h4>Methods</h4>This retrospective study included 577 breast
+        cancers treated with NAC followed by surgery. Total 102 were in BRCA1 carriers,
+        125 in BRCA2 carriers, and 350 in non-carriers. The associations between radiologic
+        complete response (rCR) on MRI and breast pCR were evaluated in BRCA1 and
+        BRCA2 carriers, and non-carriers.<h4>Results</h4>Overall, the breast pCR rates
+        were 51.0% in BRCA1 carriers, 39.2% in BRCA2 carriers and 28.0% in non-carriers;
+        the corresponding rCR rates were 55.9%, 44.0%, and 18.9%, respectively. Positive
+        predictive value (PPV) was 82.5%, 65.5% and 68.2% in BRCA1 carriers, BRCA2
+        carriers, and non-carriers, respectively. After adjustment for clinicopathologic
+        factors, the rCR-pCR association was significantly stronger in BRCA1 than
+        in BRCA2 carriers (ratio of odds ratios, 6.21; 95% CI, 1.39-27.63; P\u202F=\u202F.017).
+        In exploratory tumor subtype-stratified analyses, among triple-negative breast
+        cancer (TNBC), PPV were 92.1%, 60.0%, and 63.2% in BRCA1 carriers, BRCA2 carriers
+        and non-carriers, respectively; and BRCA1 carriers had a higher PPV than BRCA2
+        carriers and non-carriers (both adjusted P\u202F=\u202F.021). No difference
+        in PPV was observed in HR+/HER2-\u202For HER2-positive subtypes across the
+        3 groups.<h4>Conclusions</h4>MRI complete response is more strongly associated
+        with breast pCR in BRCA1 than in BRCA2 carriers, especially in BRCA1 carriers
+        with TNBC, but MRI alone should not guide omission of surgery.\",\"affiliation\":\"Key
+        Laboratory of Carcinogenesis and Translational Research (Ministry of Education/Beijing),
+        Comprehensive Clinical Trial Ward, Peking University Cancer Hospital & Institute,
+        Beijing, China.\",\"publicationStatus\":\"aheadofprint\",\"language\":\"eng\",\"pubModel\":\"Print-Electronic\",\"pubTypeList\":{\"pubType\":[\"Journal
+        Article\"]},\"keywordList\":{\"keyword\":[\"BRCA1\",\"BRCA2\",\"Magnetic Resonance
+        Imaging\",\"Neoadjuvant chemotherapy\",\"Pathologic Complete Response\"]},\"subsetList\":{\"subset\":[{\"code\":\"IM\",\"name\":\"Index
+        Medicus\"}]},\"fullTextUrlList\":{\"fullTextUrl\":[{\"availability\":\"Subscription
+        required\",\"availabilityCode\":\"S\",\"documentStyle\":\"doi\",\"site\":\"DOI\",\"url\":\"https://doi.org/10.1016/j.clbc.2026.11.002\"}]},\"isOpenAccess\":\"N\",\"inEPMC\":\"N\",\"inPMC\":\"N\",\"citedByCount\":0,\"hasReferences\":\"N\",\"hasTextMinedTerms\":\"N\",\"hasDbCrossReferences\":\"N\",\"hasPDF\":\"N\",\"hasBook\":\"N\",\"hasSuppl\":\"N\",\"hasLabsLinks\":\"N\",\"hasData\":\"N\",\"authMan\":\"N\",\"epmcAuthMan\":\"N\",\"nihAuthMan\":\"N\",\"hasTMAccessionNumbers\":\"N\",\"dateOfCreation\":\"2026-12-03\",\"dateOfRevision\":\"2026-12-03\",\"electronicPublicationDate\":\"2026-11-11\",\"firstPublicationDate\":\"2026-11-11\",\"firstIndexDate\":\"2026-12-05\",\"hasEvaluations\":\"N\"},{\"id\":\"43061334\",\"source\":\"MED\",\"pmid\":\"43061334\",\"pmcid\":\"PMC13782865\",\"fullTextIdList\":{\"fullTextId\":[\"PMC13782865\"]},\"doi\":\"10.2147/tacg.s631634\",\"title\":\"Germline
+        Pathogenic Variant Landscape in Ductal Carcinoma in situ: Yield of Guideline-Based
+        Testing in a Jordanian Cohort.\",\"authorString\":\"Abdel-Razeq H, Tamimi
+        F, El Saket L, Abdel-Razeq S, Bani Hani H, Shamieh A, Sharaf B, Al-Atary A,
+        El-Atrash M, Horani M, Abunasser M, Al-Batsh T, El Khatib O.\",\"authorList\":{\"author\":[{\"fullName\":\"Abdel-Razeq
+        H\",\"lastName\":\"Abdel-Razeq\",\"firstName\":\"Hikmat\",\"initials\":\"H\",\"authorId\":{\"type\":\"ORCID\",\"value\":\"0000-0003-2833-6051\"},\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"Section
+        of Hematology and Medical Oncology, Department of Medicine, King Hussein Cancer
+        Center, Amman, 11941, Jordan.\"},{\"affiliation\":\"School of Medicine, The
+        University of Jordan, Amman, 11942, Jordan.\"}]}},{\"fullName\":\"Tamimi F\",\"lastName\":\"Tamimi\",\"firstName\":\"Faris\",\"initials\":\"F\",\"authorId\":{\"type\":\"ORCID\",\"value\":\"0000-0002-9337-6618\"},\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"Section
+        of Hematology and Medical Oncology, Department of Medicine, King Hussein Cancer
+        Center, Amman, 11941, Jordan.\"}]}},{\"fullName\":\"El Saket L\",\"lastName\":\"El
+        Saket\",\"firstName\":\"Lulwa\",\"initials\":\"L\",\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"Section
+        of Hematology and Medical Oncology, Department of Medicine, King Hussein Cancer
+        Center, Amman, 11941, Jordan.\"}]}},{\"fullName\":\"Abdel-Razeq S\",\"lastName\":\"Abdel-Razeq\",\"firstName\":\"Sarah\",\"initials\":\"S\",\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"School
+        of Medicine, The University of Jordan, Amman, 11942, Jordan.\"}]}},{\"fullName\":\"Bani
+        Hani H\",\"lastName\":\"Bani Hani\",\"firstName\":\"Hira\",\"initials\":\"H\",\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"Section
+        of Hematology and Medical Oncology, Department of Medicine, King Hussein Cancer
+        Center, Amman, 11941, Jordan.\"}]}},{\"fullName\":\"Shamieh A\",\"lastName\":\"Shamieh\",\"firstName\":\"Abdulrahman\",\"initials\":\"A\",\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"School
+        of Medicine, The University of Jordan, Amman, 11942, Jordan.\"}]}},{\"fullName\":\"Sharaf
+        B\",\"lastName\":\"Sharaf\",\"firstName\":\"Baha\",\"initials\":\"B\",\"authorId\":{\"type\":\"ORCID\",\"value\":\"0000-0003-4368-1224\"},\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"Section
+        of Hematology and Medical Oncology, Department of Medicine, King Hussein Cancer
+        Center, Amman, 11941, Jordan.\"}]}},{\"fullName\":\"Al-Atary A\",\"lastName\":\"Al-Atary\",\"firstName\":\"Areej\",\"initials\":\"A\",\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"Department
+        of Nursing, King Hussein Cancer Center, Amman, 11941, Jordan.\"}]}},{\"fullName\":\"El-Atrash
+        M\",\"lastName\":\"El-Atrash\",\"firstName\":\"Maryam\",\"initials\":\"M\",\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"Section
+        of Hematology and Medical Oncology, Department of Medicine, King Hussein Cancer
+        Center, Amman, 11941, Jordan.\"}]}},{\"fullName\":\"Horani M\",\"lastName\":\"Horani\",\"firstName\":\"Malek\",\"initials\":\"M\",\"authorId\":{\"type\":\"ORCID\",\"value\":\"0009-0006-3662-6242\"},\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"Section
+        of Hematology and Medical Oncology, Department of Medicine, King Hussein Cancer
+        Center, Amman, 11941, Jordan.\"}]}},{\"fullName\":\"Abunasser M\",\"lastName\":\"Abunasser\",\"firstName\":\"Mahmoud\",\"initials\":\"M\",\"authorId\":{\"type\":\"ORCID\",\"value\":\"0000-0002-8682-227X\"},\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"Section
+        of Hematology and Medical Oncology, Department of Medicine, King Hussein Cancer
+        Center, Amman, 11941, Jordan.\"}]}},{\"fullName\":\"Al-Batsh T\",\"lastName\":\"Al-Batsh\",\"firstName\":\"Tamer\",\"initials\":\"T\",\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"Section
+        of Hematology and Medical Oncology, Department of Medicine, King Hussein Cancer
+        Center, Amman, 11941, Jordan.\"}]}},{\"fullName\":\"El Khatib O\",\"lastName\":\"El
+        Khatib\",\"firstName\":\"Osama\",\"initials\":\"O\",\"authorId\":{\"type\":\"ORCID\",\"value\":\"0000-0002-3697-7708\"},\"authorAffiliationDetailsList\":{\"authorAffiliation\":[{\"affiliation\":\"Section
+        of Hematology and Medical Oncology, Department of Medicine, King Hussein Cancer
+        Center, Amman, 11941, Jordan.\"}]}}]},\"authorIdList\":{\"authorId\":[{\"type\":\"ORCID\",\"value\":\"0000-0002-3697-7708\"},{\"type\":\"ORCID\",\"value\":\"0000-0002-8682-227X\"},{\"type\":\"ORCID\",\"value\":\"0000-0002-9337-6618\"},{\"type\":\"ORCID\",\"value\":\"0000-0003-2833-6051\"},{\"type\":\"ORCID\",\"value\":\"0000-0003-4368-1224\"},{\"type\":\"ORCID\",\"value\":\"0009-0006-3662-6242\"}]},\"dataLinksTagsList\":{\"dataLinkstag\":[\"supporting_data\"]},\"journalInfo\":{\"volume\":\"19\",\"journalIssueId\":4096459,\"dateOfPublication\":\"2026
+        \",\"monthOfPublication\":0,\"yearOfPublication\":2026,\"journal\":{\"medlineAbbreviation\":\"Appl
+        Clin Genet\",\"title\":\"The application of clinical genetics\",\"essn\":\"1178-704X\",\"issn\":\"1178-704X\",\"nlmid\":\"101579789\",\"isoabbreviation\":\"Appl
+        Clin Genet\"},\"printPublicationDate\":\"2026-01-01\"},\"pubYear\":\"2026\",\"pageInfo\":\"631634\",\"abstractText\":\"<h4>Purpose</h4>Ductal
+        carcinoma in situ (DCIS) is a heterogeneous pre-invasive breast cancer entity
+        in which genetic predisposition may contribute to disease development. This
+        study evaluated the frequency and spectrum of pathogenic germline variants
+        among Jordanian patients with DCIS who met guideline-based criteria for germline
+        genetic testing at a single tertiary cancer centre.<h4>Methods</h4>We conducted
+        a retrospective review of clinical and genetic data from patients diagnosed
+        with DCIS. Variant classification was standardized according to American College
+        of Medical Genetics and Genomics (ACMG) guidelines. Of 622 patients with DCIS
+        identified during the study period, 271 (43.6%) met National Comprehensive
+        Cancer Network (NCCN) and/or American Society of Clinical Oncology (ASCO)
+        criteria in effect at the time of diagnosis and underwent germline genetic
+        testing using next-generation sequencing (NGS) panels.<h4>Results</h4>A total
+        of 271 patients underwent germline genetic testing. The median age at diagnosis
+        was 47 years (range, 20-90). Pathogenic or likely pathogenic (P/LP) variants
+        were detected in 20 patients (7.4%; 95% CI 4.6-11.2). <i>BRCA2</i> was the
+        most affected gene (n=9, 45.0%), followed by <i>CHEK2</i> (n=3), and <i>BRCA1,
+        TP53</i>, and <i>ATM</i> (n=2 each). Variants of uncertain significance (VUS)
+        were identified in 94 patients (34.7%). Patients with P/LP variants were younger
+        at diagnosis (mean 43.7 vs 48.9 years). P/LP variants were identified in 9.5%
+        of patients aged \u226450 years compared with 3.9% of those aged >50 years
+        (p=0.098, Fisher exact test). Prevalence was 7.4% among patients with a family
+        history of cancer and 7.1% among those without (p=1.000). VUS prevalence rose
+        with panel breadth, from 7.3% on a three-gene panel to 60.5% on an 84-gene
+        panel.<h4>Conclusion</h4>In this criteria-eligible Jordanian DCIS cohort,
+        the observed 7.4% prevalence of pathogenic germline variants supports genetic
+        testing for patients with DCIS who meet established criteria. Carrier prevalence
+        did not differ significantly by age at diagnosis or family history, and the
+        study did not evaluate universal testing. The observed VUS rate was strongly
+        dependent on panel breadth.\",\"affiliation\":\"Section of Hematology and
+        Medical Oncology, Department of Medicine, King Hussein Cancer Center, Amman,
+        11941, Jordan.\",\"publicationStatus\":\"epublish\",\"language\":\"eng\",\"pubModel\":\"Electronic-eCollection\",\"pubTypeList\":{\"pubType\":[\"research-article\",\"Journal
+        Article\"]},\"keywordList\":{\"keyword\":[\"Breast cancer\",\"Brca\",\"Dcis\",\"Ductal
+        Carcinoma In-situ\",\"Germline Genetic Testing\"]},\"fullTextUrlList\":{\"fullTextUrl\":[{\"availability\":\"Subscription
+        required\",\"availabilityCode\":\"S\",\"documentStyle\":\"doi\",\"site\":\"DOI\",\"url\":\"https://doi.org/10.2147/TACG.S631634\"},{\"availability\":\"Open
+        access\",\"availabilityCode\":\"OA\",\"documentStyle\":\"html\",\"site\":\"Europe_PMC\",\"url\":\"https://europepmc.org/articles/PMC13782865\"},{\"availability\":\"Open
+        access\",\"availabilityCode\":\"OA\",\"documentStyle\":\"pdf\",\"site\":\"Europe_PMC\",\"url\":\"https://europepmc.org/articles/PMC13782865?pdf=render\"}]},\"isOpenAccess\":\"Y\",\"inEPMC\":\"Y\",\"inPMC\":\"Y\",\"citedByCount\":0,\"hasReferences\":\"Y\",\"hasTextMinedTerms\":\"Y\",\"hasDbCrossReferences\":\"N\",\"hasPDF\":\"Y\",\"hasBook\":\"N\",\"hasSuppl\":\"N\",\"hasLabsLinks\":\"N\",\"hasData\":\"Y\",\"license\":\"cc
+        by-nc\",\"authMan\":\"N\",\"epmcAuthMan\":\"N\",\"nihAuthMan\":\"N\",\"hasTMAccessionNumbers\":\"Y\",\"tmAccessionTypeList\":{\"accessionType\":[\"doi\"]},\"dateOfCompletion\":\"2026-11-20\",\"dateOfCreation\":\"2026-11-20\",\"dateOfRevision\":\"2026-11-20\",\"electronicPublicationDate\":\"2026-11-14\",\"firstPublicationDate\":\"2026-11-14\",\"firstIndexDate\":\"2026-11-21\",\"fullTextReceivedDate\":\"2026-11-21\",\"hasEvaluations\":\"N\"}]}}"
+    headers:
+      Content-Type:
+      - application/json;charset=UTF-8
+    status:
+      code: 200
+      message: ''
+version: 1

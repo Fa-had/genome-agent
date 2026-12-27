@@ -142,10 +142,10 @@ def test_file_that_became_invalid_after_upload_reports_the_line(db, tmp_path):
     assert error.startswith("INVALID_VCF: ") and error.endswith(" (line 5)")
 
 
-# ---- placeholder report ------------------------------------------------------------------------------
+# ---- report --------------------------------------------------------------------------------------------
 
 
-def test_placeholder_report_has_the_qc_stats_and_the_disclaimer(db, demo_job):
+def test_report_has_the_qc_stats_and_the_disclaimer(db, demo_job):
     run()
     md = db.execute("SELECT markdown FROM reports WHERE job_id=%s", (demo_job,)).fetchone()[0]
     assert "Research use only" in md and "GRCh38" in md

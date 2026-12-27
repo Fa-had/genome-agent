@@ -158,7 +158,11 @@ export interface paths {
         get: operations["get_job_api_jobs__job_id__get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete Job
+         * @description Delete a finished or failed job, everything stored for it, and its uploaded file.
+         */
+        delete: operations["delete_job_api_jobs__job_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -213,9 +217,29 @@ export interface paths {
         };
         /**
          * Get Report
-         * @description Markdown report (a placeholder until FR-10). PDF comes with T-27.
+         * @description Report download (FR-10, T-27). The PDF is made from the saved Markdown, so both match.
          */
         get: operations["get_report_api_jobs__job_id__report_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/usage/today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Usage Today
+         * @description Free LLM quota used today (UTC), shared by all users, in provider order.
+         */
+        get: operations["usage_today_api_usage_today_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -241,6 +265,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/jobs/{job_id}/variants.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Variants Csv
+         * @description All QC-passed variants as CSV, highest research priority score first.
+         */
+        get: operations["download_variants_csv_api_jobs__job_id__variants_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/jobs/{job_id}/claims": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Claims
+         * @description All verified claims of the job, in the order they were written.
+         */
+        get: operations["list_claims_api_jobs__job_id__claims_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/jobs/{job_id}/variants/{variant_id}": {
         parameters: {
             query?: never;
@@ -248,7 +312,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Variant */
+        /**
+         * Get Variant
+         * @description One variant with its papers (best match first) and verified claims.
+         */
         get: operations["get_variant_api_jobs__job_id__variants__variant_id__get"];
         put?: never;
         post?: never;
@@ -269,6 +336,32 @@ export interface paths {
         get: operations["get_stats_api_jobs__job_id__stats_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/jobs/{job_id}/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get History
+         * @description The answered questions of the job with their verified replies, oldest first.
+         */
+        get: operations["get_history_api_jobs__job_id__chat_get"];
+        put?: never;
+        /**
+         * Ask
+         * @description Ask a question. Server-sent events, the format is described at `stream_answer`.
+         *
+         *     The reply is saved just before "done" is sent. If that fails, an extra "error" event says so.
+         */
+        post: operations["ask_api_jobs__job_id__chat_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -320,12 +413,125 @@ export interface components {
             /** Warnings */
             warnings: string[];
         };
+        /** ChatCounts */
+        ChatCounts: {
+            /**
+             * Shown
+             * @default 0
+             */
+            shown: number;
+            /**
+             * Dropped
+             * @default 0
+             */
+            dropped: number;
+            /**
+             * Ai Requests
+             * @default 0
+             */
+            ai_requests: number;
+        };
+        /**
+         * ChatEvent
+         * @description One step of a streamed reply, see stream_answer for the format.
+         */
+        ChatEvent: {
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "status" | "sentence" | "error" | "done";
+            /** Status */
+            status?: ("searching" | "writing" | "correcting") | null;
+            /** Text */
+            text?: string | null;
+            /** Source Ids */
+            source_ids?: string[] | null;
+            /** Message */
+            message?: string | null;
+            /** Reason */
+            reason?: ("ai_daily_limit" | "ai_busy" | "job_budget" | "failed" | "not_saved") | null;
+            counts?: components["schemas"]["ChatCounts"] | null;
+            reply?: components["schemas"]["ChatReply"] | null;
+        };
+        /** ChatHistory */
+        ChatHistory: {
+            /**
+             * Disclaimer
+             * @default Research use only
+             * @constant
+             */
+            disclaimer: "Research use only";
+            /** Items */
+            items: components["schemas"]["ChatMessage"][];
+        };
+        /** ChatMessage */
+        ChatMessage: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "user" | "assistant";
+            /** Question */
+            question?: string | null;
+            reply?: components["schemas"]["ChatReply"] | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** ChatQuestion */
+        ChatQuestion: {
+            /** Question */
+            question: string;
+        };
+        /**
+         * ChatReply
+         * @description Safe to show: `sentences` holds verified sentences only.
+         */
+        ChatReply: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "declined" | "count" | "no_data" | "failed" | "answer";
+            /**
+             * Message
+             * @default
+             */
+            message: string;
+            /** Sentences */
+            sentences?: components["schemas"]["Sentence"][];
+            /**
+             * Disclaimer
+             * @default Research use only
+             * @constant
+             */
+            disclaimer: "Research use only";
+        };
         /** ChromosomeCount */
         ChromosomeCount: {
             /** Count */
             count: number;
             /** Shortlisted */
             shortlisted: number;
+        };
+        /** ClaimList */
+        ClaimList: {
+            /**
+             * Disclaimer
+             * @default Research use only
+             * @constant
+             */
+            disclaimer: "Research use only";
+            /** Items */
+            items: components["schemas"]["VerifiedClaim"][];
         };
         /** Credentials */
         Credentials: {
@@ -342,6 +548,8 @@ export interface components {
             message: string;
             /** Line */
             line?: number | null;
+            /** Reason */
+            reason?: ("hourly_limit" | "busy") | null;
         };
         /** ErrorResponse */
         ErrorResponse: {
@@ -377,11 +585,6 @@ export interface components {
             steps_total: number;
             /** Error */
             error: string | null;
-        };
-        /** HTTPValidationError */
-        HTTPValidationError: {
-            /** Detail */
-            detail?: components["schemas"]["ValidationError"][];
         };
         /** Health */
         Health: {
@@ -442,6 +645,31 @@ export interface components {
             /** Finished At */
             finished_at: string | null;
         };
+        /** ProviderUsageOut */
+        ProviderUsageOut: {
+            /** Provider */
+            provider: string;
+            /** Requests */
+            requests: number;
+            /** Tokens */
+            tokens: number;
+            /** Daily Requests */
+            daily_requests: number | null;
+            /** Daily Tokens */
+            daily_tokens: number | null;
+        };
+        /** Sentence */
+        Sentence: {
+            /** Text */
+            text: string;
+            /** Source Ids */
+            source_ids: string[];
+        };
+        /** UsageTodayOut */
+        UsageTodayOut: {
+            /** Providers */
+            providers: components["schemas"]["ProviderUsageOut"][];
+        };
         /** UserOut */
         UserOut: {
             /**
@@ -451,19 +679,6 @@ export interface components {
             id: string;
             /** Email */
             email: string;
-        };
-        /** ValidationError */
-        ValidationError: {
-            /** Location */
-            loc: (string | number)[];
-            /** Message */
-            msg: string;
-            /** Error Type */
-            type: string;
-            /** Input */
-            input?: unknown;
-            /** Context */
-            ctx?: Record<string, never>;
         };
         /** Variant */
         Variant: {
@@ -596,6 +811,10 @@ export interface components {
             cadd: number | null;
             /** Source */
             source: string | null;
+            /** Papers */
+            papers: components["schemas"]["VariantPaper"][];
+            /** Claims */
+            claims: components["schemas"]["VerifiedClaim"][];
         };
         /** VariantPage */
         VariantPage: {
@@ -613,6 +832,23 @@ export interface components {
             page_size: number;
             /** Total */
             total: number;
+        };
+        /** VariantPaper */
+        VariantPaper: {
+            /** Pmid */
+            pmid: string;
+            /** Title */
+            title: string | null;
+            /** Journal */
+            journal: string | null;
+            /** Year */
+            year: number | null;
+            /** Url */
+            url: string | null;
+            /** Score */
+            score: number | null;
+            /** Summary */
+            summary: string | null;
         };
         /** VariantStats */
         VariantStats: {
@@ -648,6 +884,25 @@ export interface components {
             };
             /** Top Variants */
             top_variants: components["schemas"]["Variant"][];
+        };
+        /** VerifiedClaim */
+        VerifiedClaim: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Variant Id */
+            variant_id: string | null;
+            /** Sentence */
+            sentence: string;
+            /** Source Ids */
+            source_ids: string[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
     };
     responses: never;
@@ -733,7 +988,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -775,7 +1030,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -882,7 +1137,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -971,7 +1226,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -1005,6 +1269,15 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1067,7 +1340,72 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_job_api_jobs__job_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -1143,7 +1481,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -1205,7 +1552,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -1231,6 +1578,7 @@ export interface operations {
                 content: {
                     "application/json": unknown;
                     "text/markdown": unknown;
+                    "application/pdf": unknown;
                 };
             };
             /** @description Unauthorized */
@@ -1266,11 +1614,40 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Not Implemented */
-            501: {
+        };
+    };
+    usage_today_api_usage_today_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsageTodayOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1318,7 +1695,96 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    download_variants_csv_api_jobs__job_id__variants_csv_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": unknown;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_claims_api_jobs__job_id__claims_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClaimList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -1350,7 +1816,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -1381,7 +1847,136 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_history_api_jobs__job_id__chat_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatHistory"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ask_api_jobs__job_id__chat_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatQuestion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": unknown;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

@@ -1,4 +1,5 @@
 import datetime as dt
+import re
 import shutil
 import uuid
 from decimal import Decimal
@@ -14,7 +15,7 @@ from agents.state import STEPS
 from app.api.deps import CurrentUser, Database, OwnedJob
 from app.core.config import settings
 from app.core.errors import ApiError, ErrorResponse
-from app.core.limits import too_large
+from app.core.limits import check_job_limit, too_large
 from bio.build import inspect_build
 from bio.vcf import VcfError, check_upload_file, parse_vcf
 
@@ -136,6 +137,19 @@ def _save_upload(file: UploadFile, dest: Path) -> None:
             out.write(chunk)
 
 
+def _queue_job(
+    db: psycopg.Connection, job_id: uuid.UUID, user_id: uuid.UUID, filename: str, dest: Path,
+    params: dict,
+) -> dict:
+    with db.transaction():
+        check_job_limit(db, user_id)
+        return db.execute(
+            "INSERT INTO jobs (id, user_id, filename, file_path, params) "
+            "VALUES (%s, %s, %s, %s, %s) RETURNING *",
+            (job_id, user_id, filename, str(dest), psycopg.types.json.Jsonb(params)),
+        ).fetchone()
+
+
 @router.post("/build-check", response_model=BuildCheckOut, responses=_ERRORS)
 def check_build(
     file: Annotated[UploadFile, File()],
@@ -146,7 +160,8 @@ def check_build(
         raise ApiError(400, "CONFIRMATION_REQUIRED", "Confirm that the file contains no real patient data")
     upload_dir = Path(settings.upload_dir)
     upload_dir.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(dir=upload_dir) as folder:
+    # The prefix lets the cleanup find a folder that a killed API left behind.
+    with TemporaryDirectory(dir=upload_dir, prefix="build-check-") as folder:
         dest = Path(folder) / "preview"
         _save_upload(file, dest)
         try:
@@ -157,7 +172,12 @@ def check_build(
     return BuildCheckOut(build=result.build, evidence=result.evidence, warnings=result.warnings)
 
 
-@router.post("", response_model=JobOut, status_code=202, responses=_ERRORS)
+@router.post(
+    "",
+    response_model=JobOut,
+    status_code=202,
+    responses={**_ERRORS, 429: {"model": ErrorResponse}},
+)
 def create_job(
     file: Annotated[UploadFile, File()],
     user: CurrentUser,
@@ -176,6 +196,7 @@ def create_job(
             400, "CONFIRMATION_REQUIRED", "Confirm that the file contains no real patient data"
         )
 
+    check_job_limit(db, user["id"])  # before the work; _queue_job makes the exact check
     filename = (file.filename or "upload.vcf").strip()[:255]
     job_id = uuid.uuid4()
     upload_dir = Path(settings.upload_dir)
@@ -202,10 +223,7 @@ def create_job(
             inspect_build(dest, confirmed_build)
         elif parse_vcf(dest, keep=False).n_records == 0:
             raise VcfError("INVALID_VCF", "the file has no variant records")
-        row = db.execute(
-            "INSERT INTO jobs (id, user_id, filename, file_path, params) VALUES (%s, %s, %s, %s, %s) RETURNING *",
-            (job_id, user["id"], filename, str(dest), psycopg.types.json.Jsonb(params)),
-        ).fetchone()
+        row = _queue_job(db, job_id, user["id"], filename, dest, params)
     except VcfError as exc:
         dest.unlink(missing_ok=True)
         raise ApiError(
@@ -221,7 +239,11 @@ def create_job(
     "/demo",
     response_model=JobOut,
     status_code=202,
-    responses={401: {"model": ErrorResponse}, 404: {"model": ErrorResponse}},
+    responses={
+        401: {"model": ErrorResponse},
+        404: {"model": ErrorResponse},
+        429: {"model": ErrorResponse},
+    },
 )
 def create_demo_job(user: CurrentUser, db: Database):
     """'Run demo job': queue the ~100-variant public demo VCF for this user."""
@@ -233,16 +255,7 @@ def create_demo_job(user: CurrentUser, db: Database):
     dest.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(src, dest)
     try:
-        row = db.execute(
-            "INSERT INTO jobs (id, user_id, filename, file_path, params) VALUES (%s, %s, %s, %s, %s) RETURNING *",
-            (
-                job_id,
-                user["id"],
-                src.name,
-                str(dest),
-                psycopg.types.json.Jsonb({"name": "Demo analysis"}),
-            ),
-        ).fetchone()
+        row = _queue_job(db, job_id, user["id"], src.name, dest, {"name": "Demo analysis"})
     except BaseException:
         dest.unlink(missing_ok=True)
         raise
@@ -262,26 +275,61 @@ def get_job(job: OwnedJob, db: Database):
     return job_out(job, _queue_position(db, job))
 
 
+@router.delete(
+    "/{job_id}", status_code=204, responses={**_JOB_ERRORS, 409: {"model": ErrorResponse}}
+)
+def delete_job(job: OwnedJob, db: Database) -> None:
+    """Delete a finished or failed job, everything stored for it, and its uploaded file."""
+    # One transaction: if the file cannot be removed, the row stays and the user can try again.
+    with db.transaction():
+        # The state is checked in the DELETE itself, because a retry may have queued the job
+        # again after it was loaded. Variants, claims, events etc. go by ON DELETE CASCADE.
+        deleted = db.execute(
+            "DELETE FROM jobs WHERE id = %s AND state NOT IN ('queued', 'running') RETURNING id",
+            (job["id"],),
+        ).fetchone()
+        if deleted is None:
+            raise ApiError(
+                409,
+                "JOB_RUNNING",
+                "This job is still queued or running. Wait until it finishes, then delete it.",
+            )
+        # The file may already be gone: uploads are removed after 7 days.
+        Path(job["file_path"]).unlink(missing_ok=True)
+
+
 @router.post(
     "/{job_id}/retry",
     response_model=JobOut,
-    responses={**_JOB_ERRORS, 409: {"model": ErrorResponse}, 410: {"model": ErrorResponse}},
+    responses={
+        **_JOB_ERRORS,
+        409: {"model": ErrorResponse},
+        410: {"model": ErrorResponse},
+        429: {"model": ErrorResponse},
+    },
 )
 def retry_job(job: OwnedJob, db: Database):
     """Queue a failed job again. It resumes from the last saved step, nothing is re-uploaded."""
     if job["state"] != "failed":
         raise ApiError(409, "INVALID_STATE", "Only a failed job can be retried")
-    if not Path(job["file_path"]).is_file():
-        raise ApiError(
-            410,
-            "FILE_DELETED",
-            "The uploaded file was removed (files are deleted after 7 days). Upload it again.",
-        )
-    row = db.execute(
-        "UPDATE jobs SET state = 'queued', error = NULL, attempts = 0, finished_at = NULL, heartbeat_at = NULL, "
-        "locked_by = NULL, updated_at = now() WHERE id = %s RETURNING *",
-        (job["id"],),
-    ).fetchone()
+    with db.transaction():
+        check_job_limit(db, job["user_id"])
+        # The state again: a second click may have been faster.
+        row = db.execute(
+            "UPDATE jobs SET state = 'queued', error = NULL, attempts = 0, finished_at = NULL, "
+            "heartbeat_at = NULL, locked_by = NULL, updated_at = now() "
+            "WHERE id = %s AND state = 'failed' RETURNING *",
+            (job["id"],),
+        ).fetchone()
+        if row is None:
+            raise ApiError(409, "INVALID_STATE", "Only a failed job can be retried")
+        # Checked while the row is locked: the cleanup skips a queued job, so the file now stays.
+        if not Path(job["file_path"]).is_file():
+            raise ApiError(
+                410,
+                "FILE_DELETED",
+                "The uploaded file was removed (files are deleted after 7 days). Upload it again.",
+            )
     resume = f" from step {job['step']}" if job["step"] else ""
     db.execute(
         "INSERT INTO job_events (job_id, step, level, message) VALUES (%s, NULL, 'info', %s)",
@@ -316,9 +364,8 @@ def get_events(
 @router.get(
     "/{job_id}/report",
     responses={
-        200: {"content": {"text/markdown": {}}},
+        200: {"content": {"text/markdown": {}, "application/pdf": {}}},
         **_JOB_ERRORS,
-        501: {"model": ErrorResponse},
     },
 )
 def get_report(
@@ -326,10 +373,35 @@ def get_report(
     db: Database,
     format: Literal["md", "pdf"] = Query("md"),
 ):
-    """Markdown report (a placeholder until FR-10). PDF comes with T-27."""
-    if format == "pdf":
-        raise ApiError(501, "NOT_IMPLEMENTED", "PDF reports are not available yet")
+    """Report download (FR-10, T-27). The PDF is made from the saved Markdown, so both match."""
     row = db.execute("SELECT markdown FROM reports WHERE job_id = %s", (job["id"],)).fetchone()
-    if not row or not row["markdown"]:
+    # A retried job can still hold the report of an earlier run: only a finished job has one.
+    if job["state"] != "done" or not row or not row["markdown"]:
         raise ApiError(404, "NOT_FOUND", "The report is not ready yet")
-    return Response(content=row["markdown"], media_type="text/markdown; charset=utf-8")
+    if format == "md":
+        return Response(content=row["markdown"], media_type="text/markdown; charset=utf-8")
+    # Imported here: WeasyPrint needs Pango, and a machine without it should lose only the PDF
+    # download, not every job route.
+    from app.report.pdf import markdown_to_pdf
+
+    # The job name the user typed lives in params (see create_job); JobOut falls back the same way.
+    name = report_filename((job.get("params") or {}).get("name"), job.get("filename"))
+    return Response(
+        content=markdown_to_pdf(row["markdown"]),
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{name}"'},
+    )
+
+
+def report_filename(*names: str | None, suffix: str = "report.pdf") -> str:
+    """'<name>-<suffix>' from the first name with a safe character in it, else 'job'.
+
+    Pass the job name, then the uploaded file name. Both come from the user: keep only safe
+    characters, so the Content-Disposition header cannot be broken.
+    """
+    for name in names:
+        stem = re.sub(r"\.vcf(\.gz)?$", "", name or "", flags=re.IGNORECASE)
+        stem = re.sub(r"[^A-Za-z0-9._-]+", "_", stem).strip("._-")[:80]
+        if stem:
+            return f"{stem}-{suffix}"
+    return f"job-{suffix}"

@@ -1,0 +1,26 @@
+# Variant research report
+
+> **{{ disclaimer }}**
+
+- File: {{ filename | cell }}
+- Genome build: {{ build | cell }}
+- Variants that passed QC: {{ n_passed_qc }} of {{ n_variants }}
+
+Scores in this report are research priority scores. They are not a clinical classification.
+
+## Evidence
+
+{% if claims -%}
+Every row below passed the citation verifier: each source ID is in this job's evidence set.
+
+| # | Variant | Claim | Sources |
+|---|---|---|---|
+{% for c in claims -%}
+| {{ loop.index }} | {{ (c.variant_key or "-") | cell }} | {{ c.sentence | cell }} | {{ c.source_ids | join(", ") | cell }} |
+{% endfor -%}
+{% else -%}
+No verified claims for this job.
+{% endif %}
+---
+
+{{ disclaimer }}

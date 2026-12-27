@@ -1,4 +1,9 @@
-// X-09: "Research use only" must be visible on every screen (footer of the app, left panel of login).
-export const DISCLAIMER = "Research use only. Not a medical diagnosis tool.";
+import { DISCLAIMER, DISCLAIMER_SHORT } from "@/components/disclaimer-text";
+
 export const DATA_SOURCES =
   "Data: MyVariant.info · ClinVar · PubMed · Europe PMC · UniProt";
+
+/** X-09: must be visible on every screen. */
+export function Disclaimer({ short = false, className }: { short?: boolean; className?: string }) {
+  return <span className={className}>{short ? DISCLAIMER_SHORT : DISCLAIMER}</span>;
+}

@@ -60,7 +60,7 @@ export default function LoginPage() {
           text: "A Citation Verifier drops any claim its source does not support",
         },
       ]}
-      footnote="Research use only. Not a medical diagnosis tool. Public or anonymised data only."
+      footnote="Public or anonymised data only."
     >
       <h2 className="m-0 text-[28px] font-bold tracking-tight">Log in</h2>
       <p className="mb-7 mt-2 text-[15px] text-slate-600">

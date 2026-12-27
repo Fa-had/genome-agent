@@ -1,7 +1,11 @@
-"""Placeholder report (Gate 1). FR-10 replaces it with the real Markdown + PDF report."""
+"""The job's Markdown report (FR-10). The PDF download is made from this same Markdown (T-27)."""
 import uuid
+from collections import Counter
+from datetime import UTC, date, datetime
 
-from agents.state import PipelineState
+from agents.state import Claim, PipelineState
+from app.report.builder import escape_md
+from llm.client import NOT_RECORDED
 
 DISCLAIMER = "Research use only. Not a diagnostic tool. Use public or anonymised data only."
 
@@ -14,24 +18,154 @@ _REASONS = {
 }
 
 
-def dummy_report_markdown(state: PipelineState, filename: str) -> str:
+CHECK_NOTE = (
+    "Each AI claim was checked automatically against its cited source; "
+    "rejected claims are not shown."
+)
+
+
+def review_words(status: str | None) -> str:
+    """ClinVar review status in plain words: 'criteria_provided,_single_submitter' -> 'single submitter'."""
+    text = " ".join((status or "").replace("_", " ").split())
+    return text.removeprefix("criteria provided, ")
+
+
+DASH = "–"  # shown for a missing value, never "None"
+_BREAKDOWN = ("cadd", "sift", "rarity", "clinvar", "polyphen", "consequence")
+
+
+def _locus(v: dict) -> str:
+    chrom = str(v["chrom"])
+    chrom = chrom if chrom.lower().startswith("chr") else f"chr{chrom}"
+    return f"{escape_md(chrom)}:{escape_md(v['pos'])} {escape_md(v['ref'])}>{escape_md(v['alt'])}"
+
+
+def _key_locus(key: str) -> str:
+    """'1:94103131:G:A' -> 'chr1:94103131 G>A', as in the shortlist; other keys stay as they are."""
+    parts = key.split(":")
+    if len(parts) != 4:
+        return escape_md(key)
+    return _locus(dict(zip(("chrom", "pos", "ref", "alt"), parts, strict=True)))
+
+
+def _cell(value: object) -> str:
+    return DASH if value is None or value == "" else escape_md(value)
+
+
+def _variant_line(rank: int, v: dict) -> str:
+    """'1. ABCA4 · score 15 · chr1:94103131 G>A', plus ClinVar when there is a record."""
+    score = "-" if v.get("priority_score") is None else f"{v['priority_score']:g}"
+    line = f"{rank}. {escape_md(v.get('gene') or 'no gene')} · score {score} · {_locus(v)}"
+    if v.get("clinvar_sig"):
+        sig = escape_md(v["clinvar_sig"].replace("_", " "))
+        review = review_words(v.get("clinvar_review"))
+        line += f" · ClinVar: {sig}" + (f" ({escape_md(review)})" if review else "")
+    return line
+
+
+def _evidence_table(shortlist: list[dict], claims: list[Claim]) -> list[str]:
+    """One row per shortlisted variant, in rank order. Every value goes through escape_md."""
+    verified = Counter(c.variant_key for c in claims if c.verified)
+    lines = [
+        "", "## Evidence table", "",
+        (
+            "| # | Gene | Variant | Research priority score | Score breakdown | ClinVar ID "
+            "| PMIDs | Verified claims |"
+        ),
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    for rank, v in enumerate(shortlist, 1):
+        parts = v.get("score_breakdown") or {}
+        breakdown = ", ".join(f"{k} {parts[k]:g}" for k in _BREAKDOWN if parts.get(k) is not None)
+        score = v.get("priority_score")
+        key = f"{v['chrom']}:{v['pos']}:{v['ref']}:{v['alt']}"  # same form as Claim.variant_key
+        cells = [
+            str(rank), _cell(v.get("gene")), _locus(v),
+            _cell(None if score is None else f"{score:g}"), _cell(breakdown),
+            _cell(v.get("clinvar_id")), _cell(", ".join(map(str, v.get("pmids") or []))),
+            _cell(verified[key]),
+        ]
+        lines.append("| " + " | ".join(cells) + " |")
+    return lines
+
+
+def _ai_models(usage: dict, has_findings: bool) -> str:
+    """The models that gave a valid answer: those asked by this job, then those of cached ones."""
+    new, cached = usage.get("models", []), usage.get("cached_models", [])
+    parts = [
+        # Not "of an earlier run": a retry can repeat a prompt of this same run.
+        escape_md(m) + (", some answers from cache" if m in cached else "")
+        for m in new
+    ]
+    parts += [
+        f"{escape_md(m)} (cached answer)" if m == NOT_RECORDED
+        else f"{escape_md(m)}, from cache of an earlier run"
+        for m in cached if m not in new
+    ]
+    if not parts and has_findings:  # a job that was started before cached answers were recorded
+        parts = [NOT_RECORDED + ("" if usage.get("requests") else " (cached answer)")]
+    return "; ".join(parts) or "none used"
+
+
+def _methods(
+    state: PipelineState, rule: str, usage: dict, today: date, has_findings: bool
+) -> list[str]:
+    models = _ai_models(usage, has_findings)
+    # Findings without a new request can only come from the cache.
+    from_cache = usage.get("cached_models") or (has_findings and not usage.get("requests"))
+    new = "new AI " if from_cache else ""
+    tokens = usage.get("tokens_in", 0) + usage.get("tokens_out", 0)
+    return [
+        "", "## Methods", "",
+        f"- Report date: {today.isoformat()} (UTC)",
+        f"- Genome build: {escape_md(state.build or 'unknown')}",
+        f"- QC rule: {rule}",
+        f"- AI provider (model): {models}",
+        f"- AI use: {usage.get('requests', 0)} {new}requests, {tokens} tokens",
+        f"- {CHECK_NOTE}",
+    ]
+
+
+def _findings(claims: list[Claim]) -> list[str]:
+    """One list of cited sentences per variant. Unverified claims are never shown."""
+    by_variant: dict[str, list[Claim]] = {}
+    for claim in claims:
+        if claim.verified:
+            by_variant.setdefault(claim.variant_key or "?", []).append(claim)
+    lines = ["", "## AI findings", ""]
+    if not by_variant:
+        return [*lines, "No finding passed the citation check."]
+    lines.append("Written by an AI model. Each citation was checked automatically, not by an expert.")
+    for key, items in by_variant.items():
+        lines += ["", f"### {_key_locus(key)}", ""]
+        lines += [
+            f"- {escape_md(item.sentence)} ({escape_md(', '.join(item.source_ids))})"
+            for item in items
+        ]
+    return lines
+
+
+def report_markdown(
+    state: PipelineState,
+    filename: str,
+    claims: list[Claim],
+    shortlist: list[dict] | None = None,
+    usage: dict | None = None,
+    today: date | None = None,
+) -> str:
+    """The report. `shortlist` rows come in rank order (research priority score, best first)."""
     q = state.qc
     build = f"{state.build} (assumed: the data could not tell)" if state.build_assumed else (
         f"{state.build} ({state.build_method}, {state.build_confidence} confidence)"
     )
     lines = [
-        "# Variant report (placeholder)",
+        f"> **{DISCLAIMER}**",  # first line and bold, so no reader can miss it
         "",
-        f"> {DISCLAIMER}",
-        "",
-        (
-            "This placeholder shows what the early pipeline did. Annotation, ranking, literature "
-            "search and AI explanations come in later steps."
-        ),
+        "# Variant research report",
         "",
         "## File",
-        f"- File: {filename}",
-        f"- Genome build: {build}",
+        f"- File: {escape_md(filename)}",
+        f"- Genome build: {escape_md(build)}",
         "",
         "## QC summary",
         "",
@@ -45,12 +179,18 @@ def dummy_report_markdown(state: PipelineState, filename: str) -> str:
     for key, count in sorted(state.qc_fail_reasons.items()):
         lines.append(f"| - {_REASONS.get(key, key)} | {count} |")
     rule = ("FILTER=PASS, " if q.pass_only else "") + f"QUAL >= {q.min_qual:g}, DP >= {q.min_dp}"
-    lines += ["", f"QC rule: {rule}."]
     if state.skipped:
-        lines += ["", "Skipped alleles (outside the project scope): " + ", ".join(f"{k} {v}" for k, v in sorted(state.skipped.items())) + "."]
-    if state.shortlist:
-        lines += ["", "## Shortlist (placeholder order: highest QUAL first)", ""]
-        lines += [f"{i}. `{key}`" for i, key in enumerate(state.shortlist, 1)]
+        skipped = ", ".join(f"{escape_md(k)} {v}" for k, v in sorted(state.skipped.items()))
+        lines += ["", f"Skipped alleles (outside the project scope): {skipped}."]
+    if shortlist:
+        lines += ["", "## Shortlist (by research priority score)", ""]
+        lines += [_variant_line(i, v) for i, v in enumerate(shortlist, 1)]
+        lines += _evidence_table(shortlist, claims)
+    lines += _findings(claims)
+    lines += _methods(
+        state, rule, usage or {}, today or datetime.now(UTC).date(),
+        has_findings=any(claim.verified for claim in claims),
+    )
     return "\n".join(lines) + "\n"
 
 
