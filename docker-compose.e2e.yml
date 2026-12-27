@@ -1,7 +1,8 @@
 # T-32: the real app for the end-to-end test, with fake AI and fake public databases.
 # Separate from docker-compose.yml: own project, own empty database, no .env, no open ports.
-# Start:  docker compose -f docker-compose.e2e.yml up -d --build --wait
-# Remove: docker compose -f docker-compose.e2e.yml down -v
+# Start:  docker compose -p genome-e2e -f docker-compose.e2e.yml up -d --build --wait
+# Remove: docker compose -p genome-e2e -f docker-compose.e2e.yml down -v
+# Keep the -p: a COMPOSE_PROJECT_NAME in your shell or .env would win over the name below.
 name: genome-e2e
 
 x-backend: &backend
@@ -61,7 +62,7 @@ services:
       interval: 3s
       retries: 30
 
-  playwright: # only runs when asked: docker compose -f docker-compose.e2e.yml run --build --rm playwright
+  playwright: # only runs when asked: docker compose -p genome-e2e -f docker-compose.e2e.yml run --build --rm playwright
     profiles: [test]
     build:
       # The npm version must be the image's version. Installed here, because this network has no internet.
