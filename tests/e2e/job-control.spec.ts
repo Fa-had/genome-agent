@@ -27,10 +27,13 @@ test("cancel a running job, retry it, delete it", async ({ page }) => {
   await test.step("retry until done", async () => {
     await page.getByRole("button", { name: /^Retry from / }).click();
     await expect(page).toHaveURL(`${link}/summary`, { timeout: 30_000 });
-    const { events } = await (await page.request.get(`${link.replace("/jobs/", "/api/jobs/")}/events`)).json();
-    const messages = events.map((e: { message: string }) => e.message);
-    expect(messages).toContainEqual(expect.stringMatching(/^resuming after step /)); // not from the start
-    expect(messages.at(-1)).toBe("job done");
+    const messages = async () => {
+      const { events } = await (await page.request.get(`${link.replace("/jobs/", "/api/jobs/")}/events`)).json();
+      return events.map((e: { message: string }) => e.message);
+    };
+    // Polled: the worker writes this event just after the job's state is done.
+    await expect.poll(async () => (await messages()).at(-1)).toBe("job done");
+    expect(await messages()).toContainEqual(expect.stringMatching(/^resuming after step /)); // not from the start
   });
 
   await test.step("delete", async () => {
