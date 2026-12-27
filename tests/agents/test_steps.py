@@ -390,6 +390,11 @@ def test_job_finishes_when_the_budget_runs_out(explain_job, monkeypatch):
     state, context = explain_job
     fake_llm(monkeypatch, {BRCA1: BUDGET_ERROR})
     job = {**context.job, "file_path": "f", "step": "papers", "state_json": state.model_dump()}
+    context.store.run_id = "test-run"  # as after a claim: only the owner may save progress
+    with context.store.connect() as conn:
+        conn.execute(
+            "UPDATE jobs SET state = 'running', locked_by = 'test-run' WHERE id = %s", (job["id"],)
+        )
     asyncio.run(pipeline.run_job(job, context.store))
     with context.store.connect() as conn:
         rows = conn.execute(
