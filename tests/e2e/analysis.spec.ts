@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+
 import { expect, test, type Page } from "@playwright/test";
 
 const DEMO_VCF = "/e2e/sample/demo_grch38.vcf";
@@ -6,7 +8,26 @@ const DEMO_VCF = "/e2e/sample/demo_grch38.vcf";
 const stat = (page: Page, label: string) =>
   page.getByRole("main").getByText(label, { exact: true }).locator("xpath=following-sibling::p[1]");
 
-test("upload the demo VCF, follow the progress, read the results", async ({ page }) => {
+const openTab = (page: Page, name: string) =>
+  page.getByRole("navigation", { name: "Results" }).getByRole("link", { name }).click();
+
+/** Ask in the Chat tab. Returns the raw reply stream once it is complete. */
+async function ask(page: Page, question: string) {
+  const reply = page.waitForResponse((r) => r.request().method() === "POST" && r.url().endsWith("/chat"));
+  await page.getByLabel("Ask about this job's data").fill(question);
+  await page.getByRole("button", { name: "Send" }).click();
+  return (await reply).text();
+}
+
+/** Click a button on the Report tab and return the file the browser saved. */
+async function download(page: Page, button: string) {
+  const saved = page.waitForEvent("download");
+  await page.getByRole("button", { name: button }).click();
+  const file = await saved;
+  return { name: file.suggestedFilename(), bytes: await readFile(await file.path()) };
+}
+
+test("upload the demo VCF, read the results, chat, download the report", async ({ page }) => {
   const account = { email: `e2e-${Date.now()}@example.com`, password: "correct horse battery" };
   // Through the API: account.spec.ts tests the form. The page gets the same cookie.
   expect((await page.request.post("/api/auth/register", { data: account })).status()).toBe(201);
@@ -39,7 +60,7 @@ test("upload the demo VCF, follow the progress, read the results", async ({ page
   });
 
   await test.step("variants and drawer", async () => {
-    await page.getByRole("navigation", { name: "Results" }).getByRole("link", { name: "Variants" }).click();
+    await openTab(page, "Variants");
     const drawer = page.getByRole("complementary", { name: "Details for MSH2" });
     const row = page.getByRole("row").filter({ hasText: "MSH2" });
     await expect(row).toContainText("Pathogenic");
@@ -53,5 +74,37 @@ test("upload the demo VCF, follow the progress, read the results", async ({ page
     await expect(claims.filter({ hasText: "Variants in MSH2 altered protein function" }).getByRole("link"))
       .toHaveAttribute("href", /^https:\/\/pubmed\.ncbi\.nlm\.nih\.gov\/99\d{7}\/$/);
     await expect(drawer.getByText("Research use only")).toBeVisible();
+  });
+
+  await test.step("chat", async () => {
+    await openTab(page, "Chat");
+    const chat = page.getByRole("log", { name: "Conversation" });
+    const stream = await ask(page, "What do the papers say about the function of MSH2 in cells?");
+    expect(stream).toContain('"status":"writing"'); // the AI wrote it; some questions need no AI
+    const answer = chat.getByRole("paragraph").filter({ hasText: "Variants in MSH2 altered protein function" });
+    await expect(answer.getByRole("link")).toHaveAttribute("href", /^https:\/\/pubmed\.ncbi\.nlm\.nih\.gov\/99\d{7}\/$/);
+
+    const sources = await chat.getByRole("link").count();
+    const declined = await ask(page, "Should I stop taking aspirin?");
+    expect(declined).not.toContain('"status":"writing"'); // never sent to the AI
+    await expect(chat.getByText("I cannot help with diagnosis, health risk or treatment.")).toBeVisible();
+    await expect(chat.getByRole("link")).toHaveCount(sources); // and nothing is cited for it
+  });
+
+  await test.step("report and downloads", async () => {
+    await openTab(page, "Report");
+    await expect(page.getByRole("main").getByText("ClinVar lists the MSH2 variant").first()).toBeVisible();
+
+    const pdf = await download(page, "PDF report");
+    expect(pdf.name).toBe("E2E_demo-report.pdf");
+    expect(pdf.bytes.subarray(0, 5).toString()).toBe("%PDF-");
+    expect(pdf.bytes.toString("latin1").trimEnd().endsWith("%%EOF")).toBe(true); // not cut off
+
+    const csv = await download(page, "Variant table (CSV)");
+    expect(csv.name).toBe("E2E_demo-variants.csv");
+    const [disclaimer, header, ...rows] = csv.bytes.toString("utf8").trimEnd().split("\r\n");
+    expect(disclaimer).toBe("Research use only. Not a diagnostic tool.");
+    expect(header).toMatch(/^rank,research_priority_score,gene,/);
+    expect(rows).toHaveLength(90); // the same number as "Passed QC" on the Summary
   });
 });
