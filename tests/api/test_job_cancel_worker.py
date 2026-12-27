@@ -69,7 +69,7 @@ def test_cancel_during_a_step_stops_the_run(user, db, ran, monkeypatch, then):
         assert job["step"] == STEPS[2] and messages[-1] == "Cancelled by you"
 
 
-def test_no_new_ai_request_starts_after_cancel(user, ran, monkeypatch):
+def test_no_new_ai_request_starts_after_cancel(user, db, ran, monkeypatch):
     jid = upload(user, vcf_bytes()).json()["id"]
     posts = []
 
@@ -97,6 +97,11 @@ def test_no_new_ai_request_starts_after_cancel(user, ran, monkeypatch):
     assert (job["state"], job["error"]) == ("failed", "Cancelled by you")
     # The request that was already sent is still counted, with its real tokens.
     assert (job["llm_requests"], job["tokens_in"], job["tokens_out"]) == (1, 5, 2)
+    # The request that was stopped does not use up the provider's tokens of today.
+    daily = db.execute(
+        "SELECT response FROM api_cache WHERE key LIKE %s", (f"llm:provider:fixture-{jid}:20%",)
+    ).fetchone()[0]
+    assert daily["tokens"] == 7
 
 
 def test_an_old_run_cannot_write_after_a_new_claim(user, db):
