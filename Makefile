@@ -1,4 +1,4 @@
-.PHONY: up down ps logs migrate seed test lint clinvar demo-vcf
+.PHONY: up down ps logs migrate seed test e2e lint clinvar demo-vcf
 
 up:
 	docker compose up -d --build
@@ -20,6 +20,9 @@ seed:
 
 test:
 	uv run pytest --cov
+
+e2e:
+	sh tests/e2e/run.sh
 
 lint:
 	uv run ruff check .
