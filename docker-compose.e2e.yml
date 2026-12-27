@@ -75,6 +75,7 @@ services:
     volumes:
       - ./tests/e2e:/e2e/tests:ro
       - ./tests/e2e/results:/e2e/results # screenshots and traces of failed tests
+      - ./data/sample:/e2e/sample:ro # the demo VCF to upload
     depends_on: { frontend: { condition: service_healthy }, worker: { condition: service_healthy } }
 
 networks:
