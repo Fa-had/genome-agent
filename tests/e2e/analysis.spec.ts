@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 
 import { expect, test, type Page } from "@playwright/test";
 
-const DEMO_VCF = "/e2e/sample/demo_grch38.vcf";
+import { newUser, percentDone, uploadDemo } from "./helpers";
 
 /** The big number under a label on the Summary page. */
 const stat = (page: Page, label: string) =>
@@ -28,27 +28,13 @@ async function download(page: Page, button: string) {
 }
 
 test("upload the demo VCF, read the results, chat, download the report", async ({ page }) => {
-  const account = { email: `e2e-${Date.now()}@example.com`, password: "correct horse battery" };
-  // Through the API: account.spec.ts tests the form. The page gets the same cookie.
-  expect((await page.request.post("/api/auth/register", { data: account })).status()).toBe(201);
-
-  await test.step("upload", async () => {
-    await page.goto("/analyses/new");
-    await page.locator("#vcf").setInputFiles(DEMO_VCF);
-    await expect(page.getByTestId("chosen-file")).toContainText("demo_grch38.vcf");
-    await page.getByLabel("Analysis name").fill("E2E demo");
-    await page.getByLabel(/only public or anonymised data/).check();
-    await page.getByRole("button", { name: "Check genome build" }).click();
-    await expect(page.getByLabel("Genome build")).toHaveValue("GRCh38");
-    await page.getByRole("button", { name: "Confirm build and start" }).click();
-  });
+  await newUser(page);
+  await uploadDemo(page, "E2E demo");
 
   await test.step("progress", async () => {
-    await expect(page.getByRole("heading", { name: "Analysing E2E demo" })).toBeVisible();
-    const done = async () =>
-      Number(await page.getByRole("progressbar").getAttribute("aria-valuenow", { timeout: 1_000 }));
-    const first = await done();
-    await expect.poll(done).toBeGreaterThan(first); // it moves without a page reload
+    const first = await percentDone(page);
+    // It moves without a page reload.
+    await expect.poll(() => percentDone(page)).toBeGreaterThan(first);
     await expect(page).toHaveURL(/\/jobs\/[\w-]+\/summary$/, { timeout: 45_000 });
   });
 
