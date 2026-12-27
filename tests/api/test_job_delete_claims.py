@@ -146,6 +146,7 @@ def test_the_route_list_covers_the_known_job_routes():
         ("GET", base),
         ("DELETE", base),
         ("POST", f"{base}/retry"),
+        ("POST", f"{base}/cancel"),
         ("GET", f"{base}/events"),
         ("GET", f"{base}/report"),
         ("GET", f"{base}/variants"),

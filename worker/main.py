@@ -20,7 +20,7 @@ import psycopg
 
 from app.core.config import settings
 from worker.cleanup import delete_old_uploads
-from worker.store import JobStore
+from worker.store import JobLost, JobStore
 
 log = logging.getLogger("worker")
 HEARTBEAT_FILE = Path("/tmp/worker_heartbeat")  # read by the container healthcheck
@@ -45,7 +45,7 @@ def _beat(store: JobStore, job_id, stop: threading.Event) -> None:
     while not stop.wait(settings.worker_heartbeat_seconds):
         try:
             if not store.heartbeat(job_id):
-                log.error("lost job %s (re-claimed by another worker)", job_id)
+                log.warning("job %s is no longer ours; this run stops soon", job_id)
             HEARTBEAT_FILE.touch()
         except psycopg.Error as exc:
             log.warning("heartbeat failed: %s", exc)
@@ -62,14 +62,17 @@ def execute(job: dict, store: JobStore, run_job: Callable) -> None:
             asyncio.run(run_job(job, store))
         else:
             run_job(job, store)
-        store.complete(job["id"])
+        if not store.complete(job["id"]):
+            raise JobLost(job["id"])
         store.add_event(job["id"], None, "job done")
+    except JobLost:
+        log.info("job %s was cancelled, deleted or claimed again; this run stopped", job["id"])
     except Exception as exc:
         log.exception("job %s failed", job["id"])
         # errors with a user_message (VcfError, JobFailed) are written for the user; others are internal
         message = getattr(exc, "user_message", None) or repr(exc)
-        store.fail(job["id"], message)
-        store.add_event(job["id"], None, f"job failed: {message}", level="error")
+        if store.fail(job["id"], message):
+            store.add_event(job["id"], None, f"job failed: {message}", level="error")
     finally:
         stop.set()
 

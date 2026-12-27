@@ -2,6 +2,7 @@
 
 import os
 import socket
+import uuid
 from typing import Any
 
 import psycopg
@@ -39,6 +40,14 @@ RETURNING id
 """
 
 
+# Cancel and retry clear locked_by and a new claim replaces it, so an old run matches no row.
+OWNED = "id = %s AND locked_by = %s AND state = 'running'"
+
+
+class JobLost(Exception):
+    """The job was cancelled, deleted or claimed again: this run must stop and write nothing more."""
+
+
 class JobStore:
     """What the pipeline (agents/pipeline.py) uses: save_progress, add_event, count_usage."""
 
@@ -51,6 +60,7 @@ class JobStore:
     ):
         self.url = url or settings.database_url
         self.worker_id = worker_id
+        self.run_id: str | None = None  # new for every claim; stays None in the chat's store
         self.stale = stale_seconds if stale_seconds is not None else settings.job_stale_seconds
         self.max_attempts = max_attempts if max_attempts is not None else settings.job_max_attempts
 
@@ -63,9 +73,10 @@ class JobStore:
         return self._conn()
 
     def claim_next(self) -> dict[str, Any] | None:
+        self.run_id = f"{self.worker_id}:{uuid.uuid4().hex[:8]}"
         with self._conn() as c:
             return c.execute(
-                CLAIM_SQL, {"wid": self.worker_id, "max": self.max_attempts, "stale": self.stale}
+                CLAIM_SQL, {"wid": self.run_id, "max": self.max_attempts, "stale": self.stale}
             ).fetchone()
 
     def fail_exhausted(self) -> int:
@@ -76,22 +87,25 @@ class JobStore:
         return len(rows)
 
     def heartbeat(self, job_id) -> bool:
-        """False means this worker lost the job (someone else re-claimed it)."""
+        """False means this run lost the job (see JobLost)."""
         with self._conn() as c:
             cur = c.execute(
-                "UPDATE jobs SET heartbeat_at = now() WHERE id = %s AND locked_by = %s",
-                (job_id, self.worker_id),
+                f"UPDATE jobs SET heartbeat_at = now() WHERE {OWNED}", (job_id, self.run_id)
             )
             return cur.rowcount == 1
 
     def save_progress(self, job_id, step: str, state: dict) -> None:
-        """Call after EVERY step so a crashed job resumes from here (X-06)."""
+        """Call after EVERY step so a crashed job resumes from here (X-06).
+
+        Raises JobLost when the job is no longer ours, so the next step does not start."""
         with self._conn() as c:
-            c.execute(
+            cur = c.execute(
                 "UPDATE jobs SET step = %s, state_json = %s, heartbeat_at = now(), "
-                "updated_at = now() WHERE id = %s",
-                (step, Jsonb(state), job_id),
+                f"updated_at = now() WHERE {OWNED}",
+                (step, Jsonb(state), job_id, self.run_id),
             )
+        if cur.rowcount == 0:
+            raise JobLost(job_id)
 
     def add_event(self, job_id, step: str | None, message: str, level: str = "info") -> None:
         with self._conn() as c:
@@ -101,25 +115,34 @@ class JobStore:
             )
 
     def add_usage(self, job_id, requests: int = 0, tokens_in: int = 0, tokens_out: int = 0) -> None:
+        """The LLM client counts each request here just before it sends it, so JobLost stops it.
+
+        Corrections (requests <= 0) are always saved: that request was already sent."""
         with self._conn() as c:
-            c.execute(
+            must_own = requests > 0 and self.run_id is not None
+            cur = c.execute(
                 "UPDATE jobs SET llm_requests = llm_requests + %s, tokens_in = tokens_in + %s, "
-                "tokens_out = tokens_out + %s WHERE id = %s",
-                (requests, tokens_in, tokens_out, job_id),
+                f"tokens_out = tokens_out + %s WHERE {OWNED if must_own else 'id = %s'}",
+                (requests, tokens_in, tokens_out, job_id, *([self.run_id] if must_own else [])),
             )
+        if must_own and cur.rowcount == 0:
+            raise JobLost(job_id)
 
-    def complete(self, job_id) -> None:
+    def complete(self, job_id) -> bool:
+        """False: the job is no longer ours and nothing was written. The same for fail()."""
         with self._conn() as c:
-            c.execute(
+            cur = c.execute(
                 "UPDATE jobs SET state = 'done', finished_at = now(), updated_at = now(), "
-                "error = NULL WHERE id = %s",
-                (job_id,),
+                f"error = NULL WHERE {OWNED}",
+                (job_id, self.run_id),
             )
+            return cur.rowcount == 1
 
-    def fail(self, job_id, error: str) -> None:
+    def fail(self, job_id, error: str) -> bool:
         with self._conn() as c:
-            c.execute(
+            cur = c.execute(
                 "UPDATE jobs SET state = 'failed', error = %s, finished_at = now(), "
-                "updated_at = now() WHERE id = %s",
-                (error[:2000], job_id),
+                f"updated_at = now() WHERE {OWNED}",
+                (error[:2000], job_id, self.run_id),
             )
+            return cur.rowcount == 1

@@ -20,7 +20,7 @@ Run `gen:types` after every API change and commit `lib/api/types.ts`. Never edit
 | `/login`, `/register` | Auth (split layout) | real API |
 | `/` | Dashboard, empty state, "Run demo job" | real API |
 | `/analyses/new` | Upload with progress, QC settings, privacy checkbox, upload errors | real API |
-| `/jobs/[id]` | Queued, running (live pipeline + log), failed (retry) | real API, polls `/events` every 2 s |
+| `/jobs/[id]` | Queued, running (live pipeline + log, cancel), failed (retry) | real API, polls `/events` every 2 s |
 | `/jobs/[id]/summary` | Stats, charts, top candidates | job counts real, rest **preview** |
 | `/jobs/[id]/variants` | Table, filters, detail drawer | **preview** |
 | `/jobs/[id]/chat` | Chat | real API, answers are streamed |

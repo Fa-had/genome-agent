@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { ErrorPage } from "@/components/error-page";
+import { CancelJobButton } from "@/components/job/cancel-job-button";
 import { LogPanel } from "@/components/job/log-panel";
 import { PipelineSteps } from "@/components/job/pipeline-steps";
 import { Banner } from "@/components/ui/banner";
@@ -17,6 +18,7 @@ import { api, unwrap } from "@/lib/api/client";
 import { canRetry, CONNECTION_LOST, describeError } from "@/lib/api/errors";
 import { useJobProgress } from "@/lib/api/hooks";
 import { formatWhen } from "@/lib/format";
+import { canCancel, CANCELLED } from "@/lib/job-cancel";
 import { ordinal } from "@/lib/ordinal";
 import { ANNOTATION_STEPS_DONE, PIPELINE } from "@/lib/pipeline";
 
@@ -112,6 +114,8 @@ function JobView({ id, onRetried }: { id: string; onRetried: () => void }) {
             {meta}
           </p>
         </div>
+        {/* onRetried reloads the job, so the page shows the new state at once. */}
+        {canCancel(progress.state) && <CancelJobButton id={id} onCancelled={onRetried} />}
       </div>
 
       {error && (
@@ -132,7 +136,7 @@ function JobView({ id, onRetried }: { id: string; onRetried: () => void }) {
             />
             <div className="min-w-0 flex-1 basis-80">
               <h2 className="m-0 text-lg font-semibold text-red-800">
-                The job stopped at step {stepsDone + 1}, {stepTitle}
+                {progress.error === CANCELLED ? "You cancelled the job" : "The job stopped"} at step {stepsDone + 1}, {stepTitle}
               </h2>
               <p className="mb-0 mt-1.5 text-[15px] text-slate-800">
                 {progress.error ?? "An unexpected error stopped the job."}
