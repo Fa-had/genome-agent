@@ -61,6 +61,22 @@ services:
       interval: 3s
       retries: 30
 
+  playwright: # only runs when asked: docker compose -f docker-compose.e2e.yml run --build --rm playwright
+    profiles: [test]
+    build:
+      # The npm version must be the image's version. Installed here, because this network has no internet.
+      dockerfile_inline: |
+        FROM mcr.microsoft.com/playwright:v1.56.0-noble
+        WORKDIR /e2e
+        RUN npm init -y && npm install --save-exact @playwright/test@1.56.0
+    command: ["npx", "playwright", "test", "--config", "tests/playwright.config.ts"]
+    init: true
+    ipc: host # Chromium needs more shared memory than Docker gives by default
+    volumes:
+      - ./tests/e2e:/e2e/tests:ro
+      - ./tests/e2e/results:/e2e/results # screenshots and traces of failed tests
+    depends_on: { frontend: { condition: service_healthy }, worker: { condition: service_healthy } }
+
 networks:
   default:
     internal: true # no internet: a live AI or database call is impossible
