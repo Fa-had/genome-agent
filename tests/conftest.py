@@ -1,7 +1,18 @@
+import os
+from pathlib import Path
+
 import pytest
 
 from agents import pipeline
+from app.core.config import settings
+from tests.db_guard import app_databases, refusal
 from tools import myvariant, vep
+
+# Here, before any test is loaded, so that no test file can forget it.
+if _url := os.environ.get("TEST_DATABASE_URL"):
+    _env_file = Path(__file__).parents[1] / ".env"
+    if _reason := refusal(_url, app_databases(_env_file, settings.database_url)):
+        pytest.exit(f"Refusing to run: the tests empty tables. {_reason}", returncode=4)
 
 
 @pytest.fixture
