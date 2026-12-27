@@ -257,6 +257,7 @@ All must exist by Gate 3, except FASTA compare (Week 11).
 | POST        | /api/jobs                            | Upload a file, create a queued job (202)     |
 | GET         | /api/jobs                            | The user's job list                          |
 | GET, DELETE | /api/jobs/{id}                       | Job status and progress; delete job and file |
+| POST        | /api/jobs/{id}/cancel                | Cancel a queued or running job: it becomes failed, "Cancelled by you"; any other state gives 409 `INVALID_STATE` |
 | GET         | /api/jobs/{id}/events?after=         | Progress events (polled every 2 seconds)     |
 | GET         | /api/jobs/{id}/variants              | Annotated table with filter, sort, page      |
 | GET         | /api/jobs/{id}/variants.csv          | All QC-passed variants as CSV (finished job) |
