@@ -3,7 +3,8 @@
   make seed        # after make up; the same as: docker compose exec api python scripts/seed_demo.py
 
 Reads data/sample/demo_job.json, written by scripts/export_demo.py. Creates the demo user and one
-finished job with its variants, papers, claims, report and chat. Running it again replaces only
+finished job with its variants, papers, claims, report and chat. The AI answers of that chat go into
+api_cache, so the same questions can be asked again, word for word. Running it again replaces only
 that job (new chat questions go) and sets the password again. Other users' jobs stay as they are.
 """
 
@@ -45,7 +46,8 @@ CLAIM = ("variant", "sentence", "source_ids", "verified", "reject_reason", "crea
 EVENT = ("step", "level", "message", "created_at")
 CHAT = ("role", "content", "source_ids", "created_at")
 REPORT = ("markdown", "created_at")
-_JSON = {"state_json", "params", "score_breakdown", "flags", "raw", "source_ids"}
+AI_ANSWER = ("key", "response")
+_JSON = {"state_json", "params", "score_breakdown", "flags", "raw", "source_ids", "response"}
 
 
 def _insert(conn: psycopg.Connection, table: str, rows: list[dict], end: str = "") -> None:
@@ -126,6 +128,11 @@ def seed(conn: psycopg.Connection, data: dict, password: str) -> None:
             _pick(m, CHAT, job_id=job_id, user_id=user_id) for m in data["chat"]
         ])
         _insert(conn, "reports", [_pick(data["report"], REPORT, job_id=job_id)])
+        # The key is a hash of the whole prompt, so an answer can only be used for this same question.
+        _insert(
+            conn, "api_cache", [_pick(a, AI_ANSWER) for a in data["ai_answers"]],
+            "ON CONFLICT (key) DO UPDATE SET response = EXCLUDED.response",
+        )
 
 
 def main() -> None:
