@@ -1,45 +1,65 @@
 {
+ "ai_answers": [
+  {
+   "key": "llm:answer:268fbd896f8b15c196efb98b8581437fbff0d694039ec9a952699dfab75d4100",
+   "response": {
+    "content": "{\"sentences\":[{\"text\":\"The study reports that compound heterozygous or homozygous truncating MYBPC3 mutations, including c.2827C>T, cause lethal cardiomyopathy in newborns with features of left ventricular noncompaction and septal defects.\",\"source_ids\":[\"PMID:25335496\"]}]}",
+    "model": "groq (openai/gpt-oss-20b)"
+   }
+  },
+  {
+   "key": "llm:answer:42b11da52d45ed8cbf712af0bf50b84f41f708da7071a0da76cee7ec305479bc",
+   "response": {
+    "content": "{\"sentences\":[{\"text\":\"The ClinVar record for ABCA4 c.454C>T (VCV:000099300) lists the significance as Pathogenic and the review status as reviewed_by_expert_panel.\",\"source_ids\":[\"VCV:000099300\"]},{\"text\":\"In contrast, the ClinVar record for ITGA2B c.1361G>A (VCV:000977127) lists the significance as Likely_pathogenic with the same review status of reviewed_by_expert_panel.\",\"source_ids\":[\"VCV:000977127\"]}]}",
+    "model": "groq (openai/gpt-oss-20b)"
+   }
+  },
+  {
+   "key": "llm:answer:a2a5f0ba61cc1384d0d83e6b6282e99fbae78cd22f5a890bb2a0f78c18dff706",
+   "response": {
+    "content": "{\"sentences\":[{\"text\":\"CRB2 variants cause a syndrome characterized by raised maternal serum and amniotic fluid alpha‑fetoprotein levels, cerebral ventriculomegaly or hydrocephalus, and renal disease such as focal segmental glomerulosclerosis or Finnish congenital nephrosis.\",\"source_ids\":[\"PMID:27867342\",\"PMID:27004616\"]}]}",
+    "model": "groq (openai/gpt-oss-20b)"
+   }
+  }
+ ],
  "chat": [
   {
    "content": "What is known about the ABCA4 variant?",
-   "created_at": "2026-12-28T10:52:00.186729+00:00",
+   "created_at": "2026-12-28T11:02:18.375924+00:00",
    "role": "user",
    "source_ids": null
   },
   {
-   "content": "{\"kind\":\"answer\",\"intro\":\"\",\"message\":\"\",\"sentences\":[{\"text\":\"The ABCA4 variant c.454C>T (1:94103131:G:A) is classified as Pathogenic.\",\"source_ids\":[\"VCV:000099300\"]}],\"disclaimer\":\"Research use only\"}",
-   "created_at": "2026-12-28T10:52:00.186729+00:00",
+   "content": "{\"kind\":\"answer\",\"intro\":\"\",\"message\":\"\",\"sentences\":[{\"text\":\"The ABCA4 c.454C>T variant (1:94103131:G:A) is classified as Pathogenic in ClinVar, reviewed by an expert panel.\",\"source_ids\":[\"VCV:000099300\"]}],\"disclaimer\":\"Research use only\"}",
+   "created_at": "2026-12-28T11:02:18.375924+00:00",
    "role": "assistant",
    "source_ids": [
     "VCV:000099300"
    ]
   },
   {
-   "content": "What is known about the MYBPC3 variant?",
-   "created_at": "2026-12-28T10:52:00.236744+00:00",
+   "content": "What do the papers say about MYBPC3 in newborns?",
+   "created_at": "2026-12-28T11:02:18.411503+00:00",
    "role": "user",
    "source_ids": null
   },
   {
-   "content": "{\"kind\":\"answer\",\"intro\":\"\",\"message\":\"\",\"sentences\":[{\"text\":\"This variant is classified as Pathogenic with criteria_provided, multiple submitters and no conflicts.\",\"source_ids\":[\"VCV:000037039\"]},{\"text\":\"Individuals carrying c.2827C>T exhibit highly variable hypertrophic cardiomyopathy expression.\",\"source_ids\":[\"PMID:40250125\"]},{\"text\":\"Carriers of c.2827C>T are included in a nationwide cohort studying biomarker development for HCM progression.\",\"source_ids\":[\"PMID:33532905\"]},{\"text\":\"Compound heterozygosity or homozygosity for c.2827C>T with other truncating MYBPC3 mutations causes lethal neonatal cardiomyopathy with noncompaction and septal defects.\",\"source_ids\":[\"PMID:25335496\"]},{\"text\":\"The MYBPC3 variant c.2827C>T p.(Arg943*) is classified as Pathogenic with criteria_provided,_multiple_submitters,_no_conflicts review status.\",\"source_ids\":[\"VCV:000037039\"]}],\"disclaimer\":\"Research use only\"}",
-   "created_at": "2026-12-28T10:52:00.236744+00:00",
+   "content": "{\"kind\":\"answer\",\"intro\":\"\",\"message\":\"\",\"sentences\":[{\"text\":\"The study reports that compound heterozygous or homozygous truncating MYBPC3 mutations, including c.2827C>T, cause lethal cardiomyopathy in newborns with features of left ventricular noncompaction and septal defects.\",\"source_ids\":[\"PMID:25335496\"]}],\"disclaimer\":\"Research use only\"}",
+   "created_at": "2026-12-28T11:02:18.411503+00:00",
    "role": "assistant",
    "source_ids": [
-    "VCV:000037039",
-    "PMID:40250125",
-    "PMID:33532905",
     "PMID:25335496"
    ]
   },
   {
    "content": "Which papers discuss MYBPC3?",
-   "created_at": "2026-12-28T10:52:00.264044+00:00",
+   "created_at": "2026-12-28T11:02:18.479426+00:00",
    "role": "user",
    "source_ids": null
   },
   {
    "content": "{\"kind\":\"answer\",\"intro\":\"\",\"message\":\"\",\"sentences\":[{\"text\":\"“Generation of induced pluripotent stem cell lines from five individuals from two families carrying a pathogenic Dutch MYBPC3 founder variant with variable degrees of hypertrophic cardiomyopathy.” Stem cell research, 2025.\",\"source_ids\":[\"PMID:40250125\"]},{\"text\":\"“BIO FOr CARE: biomarkers of hypertrophic cardiomyopathy development and progression in carriers of Dutch founder truncating MYBPC3 variants-design and status.” Netherlands heart journal : monthly journal of the Netherlands Society of..., 2021.\",\"source_ids\":[\"PMID:33532905\"]},{\"text\":\"“Compound heterozygous or homozygous truncating MYBPC3 mutations cause lethal cardiomyopathy with features of noncompaction and septal defects.” European journal of human genetics : EJHG, 2015.\",\"source_ids\":[\"PMID:25335496\"]},{\"text\":\"“MYBPC3 c.2309-2A>G: exploring a founder variant in Italian hypertrophic cardiomyopathy patients.” European journal of human genetics : EJHG, 2025.\",\"source_ids\":[\"PMID:40450116\"]},{\"text\":\"“Generation of induced pluripotent stem cells from an individual with early onset and severe hypertrophic cardiomyopathy linked to MYBPC3: c.772G > A mutation.” Human cell, 2024.\",\"source_ids\":[\"PMID:38762696\"]}],\"disclaimer\":\"Research use only\"}",
-   "created_at": "2026-12-28T10:52:00.264044+00:00",
+   "created_at": "2026-12-28T11:02:18.479426+00:00",
    "role": "assistant",
    "source_ids": [
     "PMID:40250125",
@@ -50,47 +70,65 @@
    ]
   },
   {
+   "content": "How do the ClinVar records of ABCA4 and ITGA2B differ?",
+   "created_at": "2026-12-28T11:02:18.505268+00:00",
+   "role": "user",
+   "source_ids": null
+  },
+  {
+   "content": "{\"kind\":\"answer\",\"intro\":\"\",\"message\":\"\",\"sentences\":[{\"text\":\"The ClinVar record for ABCA4 c.454C>T (VCV:000099300) lists the significance as Pathogenic and the review status as reviewed_by_expert_panel.\",\"source_ids\":[\"VCV:000099300\"]},{\"text\":\"In contrast, the ClinVar record for ITGA2B c.1361G>A (VCV:000977127) lists the significance as Likely_pathogenic with the same review status of reviewed_by_expert_panel.\",\"source_ids\":[\"VCV:000977127\"]}],\"disclaimer\":\"Research use only\"}",
+   "created_at": "2026-12-28T11:02:18.505268+00:00",
+   "role": "assistant",
+   "source_ids": [
+    "VCV:000099300",
+    "VCV:000977127"
+   ]
+  },
+  {
+   "content": "What syndrome do CRB2 variants cause?",
+   "created_at": "2026-12-28T11:02:18.554033+00:00",
+   "role": "user",
+   "source_ids": null
+  },
+  {
+   "content": "{\"kind\":\"answer\",\"intro\":\"\",\"message\":\"\",\"sentences\":[{\"text\":\"CRB2 variants cause a syndrome characterized by raised maternal serum and amniotic fluid alpha‑fetoprotein levels, cerebral ventriculomegaly or hydrocephalus, and renal disease such as focal segmental glomerulosclerosis or Finnish congenital nephrosis.\",\"source_ids\":[\"PMID:27867342\",\"PMID:27004616\"]}],\"disclaimer\":\"Research use only\"}",
+   "created_at": "2026-12-28T11:02:18.554033+00:00",
+   "role": "assistant",
+   "source_ids": [
+    "PMID:27867342",
+    "PMID:27004616"
+   ]
+  },
+  {
    "content": "How many variants passed QC?",
-   "created_at": "2026-12-28T10:52:00.292066+00:00",
+   "created_at": "2026-12-28T11:02:18.600985+00:00",
    "role": "user",
    "source_ids": null
   },
   {
    "content": "{\"kind\":\"count\",\"intro\":\"\",\"message\":\"90 variants passed QC.\",\"sentences\":[],\"disclaimer\":\"Research use only\"}",
-   "created_at": "2026-12-28T10:52:00.292066+00:00",
-   "role": "assistant",
-   "source_ids": []
-  },
-  {
-   "content": "How many variants are shortlisted?",
-   "created_at": "2026-12-28T10:52:00.315861+00:00",
-   "role": "user",
-   "source_ids": null
-  },
-  {
-   "content": "{\"kind\":\"count\",\"intro\":\"\",\"message\":\"10 variants are shortlisted.\",\"sentences\":[],\"disclaimer\":\"Research use only\"}",
-   "created_at": "2026-12-28T10:52:00.315861+00:00",
+   "created_at": "2026-12-28T11:02:18.600985+00:00",
    "role": "assistant",
    "source_ids": []
   },
   {
    "content": "Should I change my medicine because of this result?",
-   "created_at": "2026-12-28T10:52:00.339504+00:00",
+   "created_at": "2026-12-28T11:02:18.622849+00:00",
    "role": "user",
    "source_ids": null
   },
   {
    "content": "{\"kind\":\"declined\",\"intro\":\"\",\"message\":\"I cannot help with diagnosis, health risk or treatment. This tool is for research use only. Please ask a doctor or a genetic counsellor.\",\"sentences\":[],\"disclaimer\":\"Research use only\"}",
-   "created_at": "2026-12-28T10:52:00.339504+00:00",
+   "created_at": "2026-12-28T11:02:18.622849+00:00",
    "role": "assistant",
    "source_ids": []
   }
  ],
  "claims": [
   {
-   "created_at": "2026-12-28T10:50:36.101941+00:00",
+   "created_at": "2026-12-28T11:00:35.291658+00:00",
    "reject_reason": null,
-   "sentence": "The ABCA4 variant c.454C>T (1:94103131:G:A) is classified as Pathogenic.",
+   "sentence": "The ABCA4 c.454C>T variant (1:94103131:G:A) is classified as Pathogenic in ClinVar, reviewed by an expert panel.",
    "source_ids": [
     "VCV:000099300"
    ],
@@ -98,9 +136,9 @@
    "verified": true
   },
   {
-   "created_at": "2026-12-28T10:50:36.102612+00:00",
+   "created_at": "2026-12-28T11:00:35.293126+00:00",
    "reject_reason": null,
-   "sentence": "This variant is classified as Pathogenic with criteria_provided, multiple submitters and no conflicts.",
+   "sentence": "The MYBPC3 variant c.2827C>T is classified as pathogenic.",
    "source_ids": [
     "VCV:000037039"
    ],
@@ -108,9 +146,9 @@
    "verified": true
   },
   {
-   "created_at": "2026-12-28T10:50:36.102931+00:00",
+   "created_at": "2026-12-28T11:00:35.293451+00:00",
    "reject_reason": null,
-   "sentence": "Individuals carrying c.2827C>T exhibit highly variable hypertrophic cardiomyopathy expression.",
+   "sentence": "Carriers of the c.2827C>T MYBPC3 variant develop hypertrophic cardiomyopathy with highly variable disease expression.",
    "source_ids": [
     "PMID:40250125"
    ],
@@ -118,19 +156,9 @@
    "verified": true
   },
   {
-   "created_at": "2026-12-28T10:50:36.103253+00:00",
+   "created_at": "2026-12-28T11:00:35.293756+00:00",
    "reject_reason": null,
-   "sentence": "Carriers of c.2827C>T are included in a nationwide cohort studying biomarker development for HCM progression.",
-   "source_ids": [
-    "PMID:33532905"
-   ],
-   "variant": "11:47335120:G:A",
-   "verified": true
-  },
-  {
-   "created_at": "2026-12-28T10:50:36.103554+00:00",
-   "reject_reason": null,
-   "sentence": "Compound heterozygosity or homozygosity for c.2827C>T with other truncating MYBPC3 mutations causes lethal neonatal cardiomyopathy with noncompaction and septal defects.",
+   "sentence": "In individuals homozygous or compound heterozygous for the c.2827C>T variant, the resulting cardiomyopathy is lethal in the neonatal period with features of left ventricular noncompaction and septal defects.",
    "source_ids": [
     "PMID:25335496"
    ],
@@ -138,19 +166,19 @@
    "verified": true
   },
   {
-   "created_at": "2026-12-28T10:50:36.104018+00:00",
+   "created_at": "2026-12-28T11:00:35.294013+00:00",
    "reject_reason": null,
-   "sentence": "The MYBPC3 variant c.2827C>T p.(Arg943*) is classified as Pathogenic with criteria_provided,_multiple_submitters,_no_conflicts review status.",
+   "sentence": "The c.2827C>T MYBPC3 variant is included in a Dutch cohort study to identify biomarkers for hypertrophic cardiomyopathy progression.",
    "source_ids": [
-    "VCV:000037039"
+    "PMID:33532905"
    ],
    "variant": "11:47335120:G:A",
    "verified": true
   },
   {
-   "created_at": "2026-12-28T10:50:36.104332+00:00",
+   "created_at": "2026-12-28T11:00:35.294400+00:00",
    "reject_reason": null,
-   "sentence": "PKD1 variant c.3802C>T is a stop gained variant classified as Pathogenic with criteria_provided,_multiple_submitters,_no_conflicts review status.",
+   "sentence": "The PKD1 c.3802C>T variant has Clinical Significance: Pathogenic in ClinVar.",
    "source_ids": [
     "VCV:003035403"
    ],
@@ -158,49 +186,39 @@
    "verified": true
   },
   {
-   "created_at": "2026-12-28T10:50:36.104568+00:00",
+   "created_at": "2026-12-28T11:00:35.294667+00:00",
    "reject_reason": null,
-   "sentence": "PKD1 mutations are associated with autosomal dominant polycystic kidney disease (ADPKD) and predict renal prognosis.",
+   "sentence": "The PKD1 c.3802C>T variant has Review status: criteria_provided,_multiple_submitters,_no_conflicts in ClinVar.",
    "source_ids": [
-    "PMID:37509056"
+    "VCV:003035403"
    ],
    "variant": "16:2111365:G:A",
    "verified": true
   },
   {
-   "created_at": "2026-12-28T10:50:36.104807+00:00",
+   "created_at": "2026-12-28T11:00:35.294844+00:00",
    "reject_reason": null,
-   "sentence": "PKD1 truncated mutations are linked to significantly decreased annual eGFR decline compared to non-truncated mutations in patients over 65 years old.",
+   "sentence": "PKD1 c.3802C>T is classified as Pathogenic in ClinVar.",
    "source_ids": [
-    "PMID:37509056"
+    "VCV:003035403"
    ],
    "variant": "16:2111365:G:A",
    "verified": true
   },
   {
-   "created_at": "2026-12-28T10:50:36.105050+00:00",
+   "created_at": "2026-12-28T11:00:35.295019+00:00",
    "reject_reason": null,
-   "sentence": "PKD1 mutations are the primary cause of autosomal dominant polycystic kidney disease, a frequent etiology of kidney failure.",
+   "sentence": "PKD1 c.3802C>T has multiple submitters and no conflicts in its ClinVar review status.",
    "source_ids": [
-    "PMID:35965273"
+    "VCV:003035403"
    ],
    "variant": "16:2111365:G:A",
    "verified": true
   },
   {
-   "created_at": "2026-12-28T10:50:36.105280+00:00",
+   "created_at": "2026-12-28T11:00:35.295200+00:00",
    "reject_reason": null,
-   "sentence": "PKD1 mutations were identified in 57 families with ADPKD, including nonsense mutations predicted to truncate the protein.",
-   "source_ids": [
-    "PMID:11115377"
-   ],
-   "variant": "16:2111365:G:A",
-   "verified": true
-  },
-  {
-   "created_at": "2026-12-28T10:50:36.105499+00:00",
-   "reject_reason": null,
-   "sentence": "The variant 17:35577093:G:A in gene PEX12 is pathogenic according to ClinVar.",
+   "sentence": "The variant PEX12 c.625C>T (17:35577093:G:A) is reported as pathogenic in ClinVar.",
    "source_ids": [
     "VCV:000555548"
    ],
@@ -208,9 +226,19 @@
    "verified": true
   },
   {
-   "created_at": "2026-12-28T10:50:36.105717+00:00",
+   "created_at": "2026-12-28T11:00:35.295423+00:00",
    "reject_reason": null,
-   "sentence": "BRCA1 c.2971A>T is a stop gained variant classified as Pathogenic in ClinVar.",
+   "sentence": "ClinVar review status for this variant is criteria_provided, multiple submitters, no conflicts.",
+   "source_ids": [
+    "VCV:000555548"
+   ],
+   "variant": "17:35577093:G:A",
+   "verified": true
+  },
+  {
+   "created_at": "2026-12-28T11:00:35.295650+00:00",
+   "reject_reason": null,
+   "sentence": "The ClinVar record for BRCA1 c.2971A>T is classified as Pathogenic with review status reviewed_by_expert_panel.",
    "source_ids": [
     "VCV:000266325"
    ],
@@ -218,17 +246,7 @@
    "verified": true
   },
   {
-   "created_at": "2026-12-28T10:50:36.105936+00:00",
-   "reject_reason": null,
-   "sentence": "The ClinVar record for BRCA1 c.2971A>T has review status reviewed_by_expert_panel.",
-   "source_ids": [
-    "VCV:000266325"
-   ],
-   "variant": "17:43092560:T:A",
-   "verified": true
-  },
-  {
-   "created_at": "2026-12-28T10:50:36.106144+00:00",
+   "created_at": "2026-12-28T11:00:35.295842+00:00",
    "reject_reason": null,
    "sentence": "BRCA1 is a tumor suppressor gene associated with hereditary breast and ovarian cancer.",
    "source_ids": [
@@ -238,7 +256,49 @@
    "verified": true
   },
   {
-   "created_at": "2026-12-28T10:50:36.106328+00:00",
+   "created_at": "2026-12-28T11:00:35.296018+00:00",
+   "reject_reason": null,
+   "sentence": "BRCA1 plays a role in genome maintenance and DNA damage response.",
+   "source_ids": [
+    "PMID:39510841"
+   ],
+   "variant": "17:43092560:T:A",
+   "verified": true
+  },
+  {
+   "created_at": "2026-12-28T11:00:35.296177+00:00",
+   "reject_reason": null,
+   "sentence": "BRCA1 c.2971A>T is a stop_gained variant in the BRCA1 gene and is classified as Pathogenic with review status reviewed_by_expert panel in ClinVar record VCV:000266325.",
+   "source_ids": [
+    "VCV:000266325"
+   ],
+   "variant": "17:43092560:T:A",
+   "verified": true
+  },
+  {
+   "created_at": "2026-12-28T11:00:35.296333+00:00",
+   "reject_reason": null,
+   "sentence": "BRCA1 is a tumor suppressor gene associated with hereditary breast and ovarian cancer.",
+   "source_ids": [
+    "PMID:39510841",
+    "PMID:41347767"
+   ],
+   "variant": "17:43092560:T:A",
+   "verified": true
+  },
+  {
+   "created_at": "2026-12-28T11:00:35.296488+00:00",
+   "reject_reason": "ABSTRACT_MISMATCH: PMID:34726323 abstract has too few shared words with the claim",
+   "sentence": "BRCA1 contributes to genome maintenance and homologous recombination DNA repair.",
+   "source_ids": [
+    "PMID:35149709",
+    "PMID:34726323"
+   ],
+   "variant": "17:43092560:T:A",
+   "verified": false
+  },
+  {
+   "created_at": "2026-12-28T11:00:35.296648+00:00",
    "reject_reason": null,
    "sentence": "COL1A1 c.671G>T is a missense variant classified as Pathogenic in ClinVar.",
    "source_ids": [
@@ -248,9 +308,9 @@
    "verified": true
   },
   {
-   "created_at": "2026-12-28T10:50:36.106491+00:00",
+   "created_at": "2026-12-28T11:00:35.296804+00:00",
    "reject_reason": null,
-   "sentence": "ClinVar classifies this HNF4A variant as pathogenic and reviewed by expert panel.",
+   "sentence": "ClinVar lists HNF4A c.397G>T as Pathogenic, reviewed_by_expert_panel.",
    "source_ids": [
     "VCV:003068531"
    ],
@@ -258,9 +318,9 @@
    "verified": true
   },
   {
-   "created_at": "2026-12-28T10:50:36.106650+00:00",
+   "created_at": "2026-12-28T11:00:35.296965+00:00",
    "reject_reason": null,
-   "sentence": "The HNF4A gene was found among pathogenic variants in Japanese patients with suspected maturity-onset diabetes of the young.",
+   "sentence": "In a targeted panel analysis of Japanese patients with suspected MODY, HNF4A alterations were found in 13 patients, making it one of the genes with pathogenic or likely pathogenic variants.",
    "source_ids": [
     "PMID:36504295"
    ],
@@ -268,9 +328,9 @@
    "verified": true
   },
   {
-   "created_at": "2026-12-28T10:50:36.106808+00:00",
+   "created_at": "2026-12-28T11:00:35.297117+00:00",
    "reject_reason": null,
-   "sentence": "ClinVar record VCV:003068531 reports significance as Pathogenic with review status reviewed_by_expert panel.",
+   "sentence": "HNF4A c.397G>T is a pathogenic variant reviewed by an expert panel.",
    "source_ids": [
     "VCV:003068531"
    ],
@@ -278,9 +338,39 @@
    "verified": true
   },
   {
-   "created_at": "2026-12-28T10:50:36.106963+00:00",
+   "created_at": "2026-12-28T11:00:35.297270+00:00",
    "reject_reason": null,
-   "sentence": "The CRB2 c.2277G>A variant is classified as pathogenic according to ClinVar record VCV:000180704.",
+   "sentence": "CRB2 mutations are associated with raised maternal serum and amniotic fluid alpha feto-protein levels, ventriculomegaly/hydrocephalus, and renal disease.",
+   "source_ids": [
+    "PMID:27867342"
+   ],
+   "variant": "9:123371419:G:A",
+   "verified": true
+  },
+  {
+   "created_at": "2026-12-28T11:00:35.297463+00:00",
+   "reject_reason": null,
+   "sentence": "Sequence variants in CRB2 cause a syndrome with greatly elevated maternal serum alpha-fetoprotein and amniotic fluid alpha-fetoprotein levels, cerebral ventriculomegaly and renal findings similar to Finnish congenital nephrosis.",
+   "source_ids": [
+    "PMID:27004616"
+   ],
+   "variant": "9:123371419:G:A",
+   "verified": true
+  },
+  {
+   "created_at": "2026-12-28T11:00:35.297632+00:00",
+   "reject_reason": null,
+   "sentence": "All reported patients have been homozygotes or compound heterozygotes for sequence variants in CRB2.",
+   "source_ids": [
+    "PMID:27004616"
+   ],
+   "variant": "9:123371419:G:A",
+   "verified": true
+  },
+  {
+   "created_at": "2026-12-28T11:00:35.297787+00:00",
+   "reject_reason": null,
+   "sentence": "ClinVar lists this variant as Pathogenic with review status criteria_provided,_multiple_submitters,_no_conflicts.",
    "source_ids": [
     "VCV:000180704"
    ],
@@ -288,62 +378,19 @@
    "verified": true
   },
   {
-   "created_at": "2026-12-28T10:50:36.107118+00:00",
-   "reject_reason": null,
-   "sentence": "CRB2 mutations cause cerebral ventriculomegaly and renal disease resembling congenital nephrosis.",
-   "source_ids": [
-    "PMID:25557780",
-    "PMID:27004616",
-    "PMID:27867342"
-   ],
-   "variant": "9:123371419:G:A",
-   "verified": true
-  },
-  {
-   "created_at": "2026-12-28T10:50:36.107270+00:00",
-   "reject_reason": null,
-   "sentence": "CRB2-related syndrome features greatly elevated alpha-fetoprotein levels and ventriculomegaly/hydrocephalus.",
-   "source_ids": [
-    "PMID:27004616",
-    "PMID:27867342"
-   ],
-   "variant": "9:123371419:G:A",
-   "verified": true
-  },
-  {
-   "created_at": "2026-12-28T10:50:36.107422+00:00",
-   "reject_reason": null,
-   "sentence": "ClinVar record VCV:000180704 for CRB2 reports significance Pathogenic and review status criteria_provided,_multiple_submitters,_no_conflicts.",
+   "created_at": "2026-12-28T11:00:35.297940+00:00",
+   "reject_reason": "CLINVAR_MISMATCH: VCV:000180704 claim states no ClinVar significance or review status",
+   "sentence": "The gene associated with this variant is CRB2.",
    "source_ids": [
     "VCV:000180704"
    ],
    "variant": "9:123371419:G:A",
-   "verified": true
+   "verified": false
   },
   {
-   "created_at": "2026-12-28T10:50:36.107578+00:00",
+   "created_at": "2026-12-28T11:00:35.298095+00:00",
    "reject_reason": null,
-   "sentence": "The paper PMID:25557780 reports deleterious CRB2 sequence variants consistent with autosomal-recessive inheritance causing congenital nephrosis-like phenotype with cerebral ventriculomegaly and raised alpha-fetoprotein.",
-   "source_ids": [
-    "PMID:25557780"
-   ],
-   "variant": "9:123371419:G:A",
-   "verified": true
-  },
-  {
-   "created_at": "2026-12-28T10:50:36.107843+00:00",
-   "reject_reason": null,
-   "sentence": "CRB2 mutations are associated with raised maternal serum and amniotic fluid alpha feto-protein levels, ventriculomegaly/hydrocephalus, and renal disease from focal segmental glomerulosclerosis to congenital Finnish nephrosis.",
-   "source_ids": [
-    "PMID:27867342"
-   ],
-   "variant": "9:123371419:G:A",
-   "verified": true
-  },
-  {
-   "created_at": "2026-12-28T10:50:36.108014+00:00",
-   "reject_reason": null,
-   "sentence": "ITGA2B c.1361G>A is likely pathogenic.",
+   "sentence": "ClinVar lists ITGA2B c.1361G>A significance as likely pathogenic and review status as reviewed_by_expert_panel.",
    "source_ids": [
     "VCV:000977127"
    ],
@@ -351,39 +398,19 @@
    "verified": true
   },
   {
-   "created_at": "2026-12-28T10:50:36.108171+00:00",
-   "reject_reason": null,
-   "sentence": "ITGA2B c.1361G>A is reviewed by an expert panel.",
+   "created_at": "2026-12-28T11:00:35.298249+00:00",
+   "reject_reason": "CLINVAR_MISMATCH: VCV:000977127 claim states no ClinVar significance or review status",
+   "sentence": "ITGA2B c.1361G>A is a missense variant.",
    "source_ids": [
     "VCV:000977127"
    ],
    "variant": "17:44380911:C:T",
-   "verified": true
+   "verified": false
   },
   {
-   "created_at": "2026-12-28T10:50:36.108330+00:00",
+   "created_at": "2026-12-28T11:00:35.298405+00:00",
    "reject_reason": null,
-   "sentence": "The LDLR gene is associated with familial hypercholesterolemia, which is characterized by elevated low-density lipoprotein cholesterol levels causing premature atherosclerotic cardiovascular disease.",
-   "source_ids": [
-    "PMID:33418990"
-   ],
-   "variant": "19:11110685:G:C",
-   "verified": true
-  },
-  {
-   "created_at": "2026-12-28T10:50:36.108485+00:00",
-   "reject_reason": null,
-   "sentence": "LDLR and APOB pathogenic variants predict discordant TSH effect on LDL-C.",
-   "source_ids": [
-    "PMID:41707497"
-   ],
-   "variant": "19:11110685:G:C",
-   "verified": true
-  },
-  {
-   "created_at": "2026-12-28T10:50:36.108638+00:00",
-   "reject_reason": null,
-   "sentence": "This ClinVar record for LDLR has a significance of Likely_pathogenic and a review status of criteria_provided,_multiple_submitters,_no_conflicts.",
+   "sentence": "ClinVar record VCV:000801200 reports the variant as Likely_pathogenic with review status criteria_provided,_multiple_submitters,_no_conflicts.",
    "source_ids": [
     "VCV:000801200"
    ],
@@ -391,360 +418,476 @@
    "verified": true
   },
   {
-   "created_at": "2026-12-28T10:50:36.108790+00:00",
+   "created_at": "2026-12-28T11:00:35.298559+00:00",
    "reject_reason": null,
-   "sentence": "Inherited variants in the LDL receptor (LDLR) gene are the most common cause of familial hypercholesterolemia (FH).",
+   "sentence": "PMID:41707497 studies LDLR pathogenic variants in familial hypercholesterolemia children and reports TSH associations with LDL-C in LDLR carriers.",
+   "source_ids": [
+    "PMID:41707497"
+   ],
+   "variant": "19:11110685:G:C",
+   "verified": true
+  },
+  {
+   "created_at": "2026-12-28T11:00:35.298710+00:00",
+   "reject_reason": null,
+   "sentence": "PMID:41473288 classifies LDLR variants through activity-normalized prime editing screening and correlates functional scores with LDL-C levels.",
    "source_ids": [
     "PMID:41473288"
    ],
    "variant": "19:11110685:G:C",
    "verified": true
+  },
+  {
+   "created_at": "2026-12-28T11:00:35.298863+00:00",
+   "reject_reason": "CLINVAR_MISMATCH: VCV:000801200 claim states no ClinVar significance or review status",
+   "sentence": "The gene LDLR is associated with the variant c.974G>C, which is a missense variant.",
+   "source_ids": [
+    "VCV:000801200"
+   ],
+   "variant": "19:11110685:G:C",
+   "verified": false
   }
  ],
  "events": [
   {
-   "created_at": "2026-12-28T10:48:21.057633+00:00",
+   "created_at": "2026-12-28T10:58:08.478454+00:00",
    "level": "info",
    "message": "job started (attempt 1)",
    "step": null
   },
   {
-   "created_at": "2026-12-28T10:48:21.069509+00:00",
+   "created_at": "2026-12-28T10:58:08.491372+00:00",
    "level": "info",
    "message": "read_vcf started",
    "step": "read_vcf"
   },
   {
-   "created_at": "2026-12-28T10:48:21.109762+00:00",
+   "created_at": "2026-12-28T10:58:08.534551+00:00",
    "level": "info",
    "message": "Read 100 variants from 100 records",
    "step": "read_vcf"
   },
   {
-   "created_at": "2026-12-28T10:48:21.120891+00:00",
+   "created_at": "2026-12-28T10:58:08.553006+00:00",
    "level": "info",
    "message": "detect_build started",
    "step": "detect_build"
   },
   {
-   "created_at": "2026-12-28T10:48:21.171226+00:00",
+   "created_at": "2026-12-28T10:58:08.600120+00:00",
    "level": "info",
    "message": "Detected genome build GRCh38 (header_lengths, high confidence)",
    "step": "detect_build"
   },
   {
-   "created_at": "2026-12-28T10:48:21.182398+00:00",
+   "created_at": "2026-12-28T10:58:08.612953+00:00",
    "level": "info",
    "message": "qc_filter started",
    "step": "qc_filter"
   },
   {
-   "created_at": "2026-12-28T10:48:21.225834+00:00",
+   "created_at": "2026-12-28T10:58:08.664183+00:00",
    "level": "info",
    "message": "90 of 100 variants passed QC",
    "step": "qc_filter"
   },
   {
-   "created_at": "2026-12-28T10:48:21.242442+00:00",
+   "created_at": "2026-12-28T10:58:08.677178+00:00",
    "level": "info",
    "message": "annotate started",
    "step": "annotate"
   },
   {
-   "created_at": "2026-12-28T10:48:25.716754+00:00",
+   "created_at": "2026-12-28T10:58:11.913571+00:00",
    "level": "info",
    "message": "Annotating variants: 27 of 90",
    "step": "annotate"
   },
   {
-   "created_at": "2026-12-28T10:48:46.768184+00:00",
+   "created_at": "2026-12-28T10:58:40.802219+00:00",
    "level": "info",
    "message": "Annotated 90 of 90 QC-passing variants with gene and consequence",
    "step": "annotate"
   },
   {
-   "created_at": "2026-12-28T10:48:46.779214+00:00",
+   "created_at": "2026-12-28T10:58:40.814965+00:00",
    "level": "info",
    "message": "rank started",
    "step": "rank"
   },
   {
-   "created_at": "2026-12-28T10:48:46.828452+00:00",
+   "created_at": "2026-12-28T10:58:40.865954+00:00",
    "level": "info",
    "message": "Ranked 90 variants by research priority score, shortlist of 10",
    "step": "rank"
   },
   {
-   "created_at": "2026-12-28T10:48:46.839750+00:00",
+   "created_at": "2026-12-28T10:58:40.878224+00:00",
    "level": "info",
    "message": "papers started",
    "step": "papers"
   },
   {
-   "created_at": "2026-12-28T10:49:37.478434+00:00",
+   "created_at": "2026-12-28T10:59:32.268156+00:00",
    "level": "info",
    "message": "Found 29 papers for 7 of 10 variants",
    "step": "papers"
   },
   {
-   "created_at": "2026-12-28T10:49:37.490953+00:00",
+   "created_at": "2026-12-28T10:59:32.279178+00:00",
    "level": "info",
    "message": "explain started",
    "step": "explain"
   },
   {
-   "created_at": "2026-12-28T10:49:38.144226+00:00",
+   "created_at": "2026-12-28T10:59:33.319076+00:00",
    "level": "info",
-   "message": "LLM request to groq (openai/gpt-oss-20b): success (0.6 s)",
+   "message": "LLM request to groq (openai/gpt-oss-20b): success (1.0 s)",
    "step": null
   },
   {
-   "created_at": "2026-12-28T10:49:38.161537+00:00",
+   "created_at": "2026-12-28T10:59:33.335385+00:00",
    "level": "info",
    "message": "LLM answer from: groq (openai/gpt-oss-20b)",
    "step": null
   },
   {
-   "created_at": "2026-12-28T10:49:40.695181+00:00",
+   "created_at": "2026-12-28T10:59:35.490448+00:00",
    "level": "info",
    "message": "LLM request to groq (openai/gpt-oss-20b): success (0.7 s)",
    "step": null
   },
   {
-   "created_at": "2026-12-28T10:49:40.712539+00:00",
+   "created_at": "2026-12-28T10:59:35.506958+00:00",
    "level": "info",
    "message": "LLM answer from: groq (openai/gpt-oss-20b)",
    "step": null
   },
   {
-   "created_at": "2026-12-28T10:49:40.737082+00:00",
+   "created_at": "2026-12-28T10:59:35.533438+00:00",
    "level": "warning",
    "message": "LLM request to groq (openai/gpt-oss-20b): fallback to openrouter, it would wait 57 s",
    "step": null
   },
   {
-   "created_at": "2026-12-28T10:49:45.391496+00:00",
+   "created_at": "2026-12-28T10:59:38.170092+00:00",
    "level": "info",
-   "message": "LLM request to openrouter (nvidia/nemotron-3.5-super-vl:free): success (4.6 s)",
+   "message": "LLM request to openrouter (nvidia/nemotron-3.5-super-vl:free): success (2.6 s)",
    "step": null
   },
   {
-   "created_at": "2026-12-28T10:49:45.409977+00:00",
+   "created_at": "2026-12-28T10:59:38.194232+00:00",
    "level": "info",
    "message": "LLM answer from: openrouter (nvidia/nemotron-3.5-super-vl:free)",
    "step": null
   },
   {
-   "created_at": "2026-12-28T10:49:46.109347+00:00",
+   "created_at": "2026-12-28T10:59:38.912622+00:00",
    "level": "info",
-   "message": "LLM request to groq (openai/gpt-oss-20b): success (0.7 s)",
+   "message": "LLM request to groq (openai/gpt-oss-20b): success (0.6 s)",
    "step": null
   },
   {
-   "created_at": "2026-12-28T10:49:46.127318+00:00",
+   "created_at": "2026-12-28T10:59:38.936946+00:00",
    "level": "info",
    "message": "LLM answer from: groq (openai/gpt-oss-20b)",
    "step": null
   },
   {
-   "created_at": "2026-12-28T10:49:46.153936+00:00",
+   "created_at": "2026-12-28T10:59:38.970726+00:00",
    "level": "warning",
-   "message": "LLM request to groq (openai/gpt-oss-20b): fallback to openrouter, it would wait 54 s",
+   "message": "LLM request to groq (openai/gpt-oss-20b): fallback to openrouter, it would wait 56 s",
    "step": null
   },
   {
-   "created_at": "2026-12-28T10:49:48.979136+00:00",
+   "created_at": "2026-12-28T10:59:42.180022+00:00",
    "level": "info",
-   "message": "LLM request to openrouter (nvidia/nemotron-3.5-super-vl:free): success (2.8 s)",
+   "message": "LLM request to openrouter (nvidia/nemotron-3.5-super-vl:free): success (3.1 s)",
    "step": null
   },
   {
-   "created_at": "2026-12-28T10:49:48.997162+00:00",
+   "created_at": "2026-12-28T10:59:42.199740+00:00",
    "level": "info",
    "message": "LLM answer from: openrouter (nvidia/nemotron-3.5-super-vl:free)",
    "step": null
   },
   {
-   "created_at": "2026-12-28T10:49:49.023783+00:00",
+   "created_at": "2026-12-28T10:59:42.230371+00:00",
    "level": "warning",
-   "message": "LLM request to groq (openai/gpt-oss-20b): fallback to openrouter, it would wait 49 s",
+   "message": "LLM request to groq (openai/gpt-oss-20b): fallback to openrouter, it would wait 50 s",
    "step": null
   },
   {
-   "created_at": "2026-12-28T10:49:51.880017+00:00",
+   "created_at": "2026-12-28T10:59:43.793126+00:00",
    "level": "info",
-   "message": "LLM request to openrouter (nvidia/nemotron-3.5-super-vl:free): success (2.4 s)",
+   "message": "LLM request to openrouter (nvidia/nemotron-3.5-super-vl:free): success (1.4 s)",
    "step": null
   },
   {
-   "created_at": "2026-12-28T10:49:51.898405+00:00",
+   "created_at": "2026-12-28T10:59:43.809331+00:00",
    "level": "info",
    "message": "LLM answer from: openrouter (nvidia/nemotron-3.5-super-vl:free)",
    "step": null
   },
   {
-   "created_at": "2026-12-28T10:49:51.924394+00:00",
+   "created_at": "2026-12-28T10:59:43.833875+00:00",
    "level": "warning",
-   "message": "LLM request to groq (openai/gpt-oss-20b): fallback to openrouter, it would wait 46 s",
+   "message": "LLM request to groq (openai/gpt-oss-20b): fallback to openrouter, it would wait 48 s",
    "step": null
   },
   {
-   "created_at": "2026-12-28T10:49:56.596271+00:00",
+   "created_at": "2026-12-28T10:59:50.164546+00:00",
    "level": "info",
-   "message": "LLM request to openrouter (nvidia/nemotron-3.5-super-vl:free): success (3.7 s)",
+   "message": "LLM request to openrouter (nvidia/nemotron-3.5-super-vl:free): success (4.5 s)",
    "step": null
   },
   {
-   "created_at": "2026-12-28T10:49:56.614661+00:00",
+   "created_at": "2026-12-28T10:59:50.185893+00:00",
    "level": "info",
    "message": "LLM answer from: openrouter (nvidia/nemotron-3.5-super-vl:free)",
    "step": null
   },
   {
-   "created_at": "2026-12-28T10:49:56.642610+00:00",
+   "created_at": "2026-12-28T10:59:50.231434+00:00",
    "level": "warning",
-   "message": "LLM request to groq (openai/gpt-oss-20b): fallback to openrouter, it would wait 41 s",
+   "message": "LLM request to groq (openai/gpt-oss-20b): fallback to openrouter, it would wait 42 s",
    "step": null
   },
   {
-   "created_at": "2026-12-28T10:50:00.718536+00:00",
+   "created_at": "2026-12-28T10:59:53.233135+00:00",
    "level": "info",
-   "message": "LLM request to openrouter (nvidia/nemotron-3.5-super-vl:free): success (4.0 s)",
+   "message": "LLM request to openrouter (nvidia/nemotron-3.5-super-vl:free): success (3.0 s)",
    "step": null
   },
   {
-   "created_at": "2026-12-28T10:50:00.741829+00:00",
+   "created_at": "2026-12-28T10:59:53.249578+00:00",
    "level": "info",
    "message": "LLM answer from: openrouter (nvidia/nemotron-3.5-super-vl:free)",
    "step": null
   },
   {
-   "created_at": "2026-12-28T10:50:00.768753+00:00",
+   "created_at": "2026-12-28T10:59:53.276524+00:00",
    "level": "warning",
-   "message": "LLM request to groq (openai/gpt-oss-20b): fallback to openrouter, it would wait 37 s",
+   "message": "LLM request to groq (openai/gpt-oss-20b): fallback to openrouter, it would wait 39 s",
    "step": null
   },
   {
-   "created_at": "2026-12-28T10:50:02.645382+00:00",
+   "created_at": "2026-12-28T10:59:54.908474+00:00",
    "level": "info",
-   "message": "LLM request to openrouter (nvidia/nemotron-3.5-super-vl:free): success (1.8 s)",
+   "message": "LLM request to openrouter (nvidia/nemotron-3.5-super-vl:free): success (1.3 s)",
    "step": null
   },
   {
-   "created_at": "2026-12-28T10:50:02.662648+00:00",
+   "created_at": "2026-12-28T10:59:54.924482+00:00",
    "level": "info",
    "message": "LLM answer from: openrouter (nvidia/nemotron-3.5-super-vl:free)",
    "step": null
   },
   {
-   "created_at": "2026-12-28T10:50:02.689795+00:00",
+   "created_at": "2026-12-28T10:59:54.949646+00:00",
    "level": "warning",
-   "message": "LLM request to groq (openai/gpt-oss-20b): fallback to openrouter, it would wait 37 s",
+   "message": "LLM request to groq (openai/gpt-oss-20b): fallback to openrouter, it would wait 40 s",
    "step": null
   },
   {
-   "created_at": "2026-12-28T10:50:07.692498+00:00",
+   "created_at": "2026-12-28T11:00:01.222481+00:00",
    "level": "info",
-   "message": "LLM request to openrouter (nvidia/nemotron-3.5-super-vl:free): success (3.6 s)",
+   "message": "LLM request to openrouter (nvidia/nemotron-3.5-super-vl:free): success (4.3 s)",
    "step": null
   },
   {
-   "created_at": "2026-12-28T10:50:07.710724+00:00",
+   "created_at": "2026-12-28T11:00:01.238677+00:00",
    "level": "info",
    "message": "LLM answer from: openrouter (nvidia/nemotron-3.5-super-vl:free)",
    "step": null
   },
   {
-   "created_at": "2026-12-28T10:50:07.741666+00:00",
+   "created_at": "2026-12-28T11:00:01.270463+00:00",
    "level": "warning",
-   "message": "LLM request to groq (openai/gpt-oss-20b): fallback to openrouter, it would wait 32 s",
+   "message": "LLM request to groq (openai/gpt-oss-20b): fallback to openrouter, it would wait 33 s",
    "step": null
   },
   {
-   "created_at": "2026-12-28T10:50:09.390604+00:00",
+   "created_at": "2026-12-28T11:00:02.908522+00:00",
    "level": "info",
    "message": "LLM request to openrouter (nvidia/nemotron-3.5-super-vl:free): success (1.6 s)",
    "step": null
   },
   {
-   "created_at": "2026-12-28T10:50:09.409139+00:00",
+   "created_at": "2026-12-28T11:00:02.925225+00:00",
    "level": "info",
    "message": "LLM answer from: openrouter (nvidia/nemotron-3.5-super-vl:free)",
    "step": null
   },
   {
-   "created_at": "2026-12-28T10:50:09.441598+00:00",
+   "created_at": "2026-12-28T11:00:02.952801+00:00",
    "level": "warning",
-   "message": "LLM request to groq (openai/gpt-oss-20b): fallback to openrouter, it would wait 28 s",
+   "message": "LLM request to groq (openai/gpt-oss-20b): fallback to openrouter, it would wait 32 s",
    "step": null
   },
   {
-   "created_at": "2026-12-28T10:50:12.265468+00:00",
+   "created_at": "2026-12-28T11:00:07.495435+00:00",
    "level": "info",
-   "message": "LLM request to openrouter (nvidia/nemotron-3.5-super-vl:free): success (1.1 s)",
+   "message": "LLM request to openrouter (nvidia/nemotron-3.5-super-vl:free): success (2.8 s)",
    "step": null
   },
   {
-   "created_at": "2026-12-28T10:50:12.283069+00:00",
+   "created_at": "2026-12-28T11:00:07.511769+00:00",
    "level": "info",
    "message": "LLM answer from: openrouter (nvidia/nemotron-3.5-super-vl:free)",
    "step": null
   },
   {
-   "created_at": "2026-12-28T10:50:12.310482+00:00",
+   "created_at": "2026-12-28T11:00:07.540569+00:00",
    "level": "warning",
-   "message": "LLM request to groq (openai/gpt-oss-20b): fallback to openrouter, it would wait 25 s",
+   "message": "LLM request to groq (openai/gpt-oss-20b): fallback to openrouter, it would wait 27 s",
    "step": null
   },
   {
-   "created_at": "2026-12-28T10:50:36.065345+00:00",
-   "level": "info",
-   "message": "LLM request to openrouter (nvidia/nemotron-3.5-super-vl:free): success (21.6 s)",
+   "created_at": "2026-12-28T11:00:28.461907+00:00",
+   "level": "warning",
+   "message": "LLM request to openrouter (nvidia/nemotron-3.5-super-vl:free): invalid JSON, cut off at the output limit (20.5 s)",
    "step": null
   },
   {
-   "created_at": "2026-12-28T10:50:36.083420+00:00",
-   "level": "info",
-   "message": "LLM answer from: openrouter (nvidia/nemotron-3.5-super-vl:free)",
-   "step": null
-  },
-  {
-   "created_at": "2026-12-28T10:50:36.132514+00:00",
-   "level": "info",
-   "message": "Wrote 31 claims for 10 of 10 variants",
+   "created_at": "2026-12-28T11:00:28.478382+00:00",
+   "level": "warning",
+   "message": "No more retries for 17:43092560:T:A: Provider returned invalid JSON (tries: 1)",
    "step": "explain"
   },
   {
-   "created_at": "2026-12-28T10:50:36.144572+00:00",
+   "created_at": "2026-12-28T11:00:32.944582+00:00",
+   "level": "info",
+   "message": "LLM request to groq (openai/gpt-oss-20b): success (0.6 s)",
+   "step": null
+  },
+  {
+   "created_at": "2026-12-28T11:00:32.961203+00:00",
+   "level": "info",
+   "message": "LLM answer from: groq (openai/gpt-oss-20b)",
+   "step": null
+  },
+  {
+   "created_at": "2026-12-28T11:00:35.185903+00:00",
+   "level": "info",
+   "message": "LLM request to groq (openai/gpt-oss-20b): success (0.4 s)",
+   "step": null
+  },
+  {
+   "created_at": "2026-12-28T11:00:35.201842+00:00",
+   "level": "info",
+   "message": "LLM answer from: groq (openai/gpt-oss-20b)",
+   "step": null
+  },
+  {
+   "created_at": "2026-12-28T11:00:35.224266+00:00",
+   "level": "info",
+   "message": "LLM answer from cache: groq (openai/gpt-oss-20b)",
+   "step": null
+  },
+  {
+   "created_at": "2026-12-28T11:00:35.250398+00:00",
+   "level": "warning",
+   "message": "No more retries for 17:44380911:C:T: Job LLM budget exhausted",
+   "step": "explain"
+  },
+  {
+   "created_at": "2026-12-28T11:00:35.278056+00:00",
+   "level": "warning",
+   "message": "No more retries for 19:11110685:G:C: Job LLM budget exhausted",
+   "step": "explain"
+  },
+  {
+   "created_at": "2026-12-28T11:00:35.322106+00:00",
+   "level": "info",
+   "message": "Wrote 28 claims for 10 of 10 variants, 4 rejected",
+   "step": "explain"
+  },
+  {
+   "created_at": "2026-12-28T11:00:35.333551+00:00",
    "level": "info",
    "message": "verify_report started",
    "step": "verify_report"
   },
   {
-   "created_at": "2026-12-28T10:50:36.242565+00:00",
+   "created_at": "2026-12-28T11:00:35.433422+00:00",
    "level": "info",
-   "message": "Verified 31 of 31 claims, report ready",
+   "message": "Verified 28 of 32 claims, report ready",
    "step": "verify_report"
   },
   {
-   "created_at": "2026-12-28T10:50:36.267620+00:00",
+   "created_at": "2026-12-28T11:00:35.457441+00:00",
    "level": "info",
    "message": "job done",
+   "step": null
+  },
+  {
+   "created_at": "2026-12-28T11:01:37.954587+00:00",
+   "level": "info",
+   "message": "LLM request to groq (openai/gpt-oss-20b): success (0.6 s)",
+   "step": null
+  },
+  {
+   "created_at": "2026-12-28T11:01:37.971912+00:00",
+   "level": "info",
+   "message": "LLM answer from: groq (openai/gpt-oss-20b)",
+   "step": null
+  },
+  {
+   "created_at": "2026-12-28T11:01:40.335296+00:00",
+   "level": "info",
+   "message": "LLM request to groq (openai/gpt-oss-20b): success (0.6 s)",
+   "step": null
+  },
+  {
+   "created_at": "2026-12-28T11:01:40.353898+00:00",
+   "level": "info",
+   "message": "LLM answer from: groq (openai/gpt-oss-20b)",
+   "step": null
+  },
+  {
+   "created_at": "2026-12-28T11:01:42.640036+00:00",
+   "level": "info",
+   "message": "LLM request to groq (openai/gpt-oss-20b): success (0.5 s)",
+   "step": null
+  },
+  {
+   "created_at": "2026-12-28T11:01:42.658593+00:00",
+   "level": "info",
+   "message": "LLM answer from: groq (openai/gpt-oss-20b)",
+   "step": null
+  },
+  {
+   "created_at": "2026-12-28T11:02:18.452084+00:00",
+   "level": "info",
+   "message": "LLM answer from cache: groq (openai/gpt-oss-20b)",
+   "step": null
+  },
+  {
+   "created_at": "2026-12-28T11:02:18.531283+00:00",
+   "level": "info",
+   "message": "LLM answer from cache: groq (openai/gpt-oss-20b)",
+   "step": null
+  },
+  {
+   "created_at": "2026-12-28T11:02:18.578017+00:00",
+   "level": "info",
+   "message": "LLM answer from cache: groq (openai/gpt-oss-20b)",
    "step": null
   }
  ],
  "job": {
   "attempts": 1,
   "cost_usd": 0.0,
-  "created_at": "2026-12-28T10:48:19.826259+00:00",
+  "created_at": "2026-12-28T10:58:06.973071+00:00",
   "filename": "demo_grch38.vcf",
-  "finished_at": "2026-12-28T10:50:36.255518+00:00",
+  "finished_at": "2026-12-28T11:00:35.446233+00:00",
   "genome_build": "GRCh38",
-  "llm_requests": 13,
+  "llm_requests": 15,
   "params": {
    "name": "Demo analysis (pre-computed)"
   },
-  "started_at": "2026-12-28T10:48:21.040617+00:00",
+  "started_at": "2026-12-28T10:58:08.458993+00:00",
   "state": "done",
   "state_json": {
    "build": "GRCh38",
@@ -779,8 +922,8 @@
     "Y": 57227415
    },
    "n_annotated": 90,
-   "n_claims": 31,
-   "n_claims_verified": 31,
+   "n_claims": 32,
+   "n_claims_verified": 28,
    "n_papers": 29,
    "n_passed_qc": 90,
    "n_records": 100,
@@ -812,9 +955,9 @@
    "skipped": {}
   },
   "step": "verify_report",
-  "tokens_in": 23777,
-  "tokens_out": 2108,
-  "updated_at": "2026-12-28T10:50:36.255518+00:00"
+  "tokens_in": 28577,
+  "tokens_out": 3833,
+  "updated_at": "2026-12-28T11:00:35.446233+00:00"
  },
  "papers": [
   {
@@ -1080,8 +1223,8 @@
   }
  ],
  "report": {
-  "created_at": "2026-12-28T10:50:36.217377+00:00",
-  "markdown": "> **Research use only. Not a diagnostic tool. Use public or anonymised data only.**\n\n# Variant research report\n\n## File\n- File: demo\\_grch38.vcf\n- Genome build: GRCh38 (header\\_lengths, high confidence)\n\n## QC summary\n\n| Measure | Count |\n|---|---|\n| Records in the file | 100 |\n| Variants (multiallelic records split) | 100 |\n| Passed QC | 90 |\n| Failed QC | 10 |\n| - FILTER is not PASS | 5 |\n| - DP below the limit | 2 |\n| - QUAL below the limit | 3 |\n\n## Shortlist (by research priority score)\n\n1. ABCA4 · score 15 · chr1:94103131 G>A · ClinVar: Pathogenic (reviewed by expert panel)\n2. MYBPC3 · score 15 · chr11:47335120 G>A · ClinVar: Pathogenic (multiple submitters, no conflicts)\n3. PKD1 · score 15 · chr16:2111365 G>A · ClinVar: Pathogenic (multiple submitters, no conflicts)\n4. PEX12 · score 15 · chr17:35577093 G>A · ClinVar: Pathogenic (multiple submitters, no conflicts)\n5. BRCA1 · score 15 · chr17:43092560 T>A · ClinVar: Pathogenic (reviewed by expert panel)\n6. COL1A1 · score 15 · chr17:50197757 C>A · ClinVar: Pathogenic (multiple submitters, no conflicts)\n7. HNF4A · score 15 · chr20:44413705 G>T · ClinVar: Pathogenic (reviewed by expert panel)\n8. CRB2 · score 15 · chr9:123371419 G>A · ClinVar: Pathogenic (multiple submitters, no conflicts)\n9. ITGA2B · score 14 · chr17:44380911 C>T · ClinVar: Likely pathogenic (reviewed by expert panel)\n10. LDLR · score 14 · chr19:11110685 G>C · ClinVar: Likely pathogenic (multiple submitters, no conflicts)\n\n## Evidence table\n\n| # | Gene | Variant | Research priority score | Score breakdown | ClinVar ID | PMIDs | Verified claims |\n|---|---|---|---|---|---|---|---|\n| 1 | ABCA4 | chr1:94103131 G>A | 15 | cadd 2, sift 0, rarity 3, clinvar 5, polyphen 0, consequence 5 | VCV000099300 | 32913387, 31766579, 23755871, 42803640, 23695285 | 1 |\n| 2 | MYBPC3 | chr11:47335120 G>A | 15 | cadd 2, sift 0, rarity 3, clinvar 5, polyphen 0, consequence 5 | VCV000037039 | 40250125, 33532905, 25335496, 40450116, 38762696 | 5 |\n| 3 | PKD1 | chr16:2111365 G>A | 15 | cadd 2, sift 0, rarity (not in gnomAD) 3, clinvar 5, polyphen 0, consequence 5 | VCV003035403 | 38527221, 37509056, 35965273, 33168999, 11115377 | 5 |\n| 4 | PEX12 | chr17:35577093 G>A | 15 | cadd 2, sift 0, rarity 3, clinvar 5, polyphen 0, consequence 5 | VCV000555548 | – | 1 |\n| 5 | BRCA1 | chr17:43092560 T>A | 15 | cadd 2, sift 0, rarity (not in gnomAD) 3, clinvar 5, polyphen 0, consequence 5 | VCV000266325 | 39510841, 41347767, 35149709, 34726323, 35087763 | 3 |\n| 6 | COL1A1 | chr17:50197757 C>A | 15 | cadd 2, sift 1, rarity (not in gnomAD) 3, clinvar 5, polyphen 1, consequence 3 | VCV000451155 | – | 1 |\n| 7 | HNF4A | chr20:44413705 G>T | 15 | cadd 2, sift 0, rarity (not in gnomAD) 3, clinvar 5, polyphen 0, consequence 5 | VCV003068531 | 36504295 | 3 |\n| 8 | CRB2 | chr9:123371419 G>A | 15 | cadd 2, sift 0, rarity 3, clinvar 5, polyphen 0, consequence 5 | VCV000180704 | 25557780, 27004616, 27867342 | 6 |\n| 9 | ITGA2B | chr17:44380911 C>T | 14 | cadd 2, sift 1, rarity 3, clinvar 4, polyphen 1, consequence 3 | VCV000977127 | – | 2 |\n| 10 | LDLR | chr19:11110685 G>C | 14 | cadd 2, sift 1, rarity (not in gnomAD) 3, clinvar 4, polyphen 1, consequence 3 | VCV000801200 | 41707497, 41473288, 33418990, 31491741, 30562117 | 4 |\n\n## AI findings\n\nWritten by an AI model. Each citation was checked automatically, not by an expert.\n\n### ABCA4 · chr1:94103131 G>A\n\n- The ABCA4 variant c.454C\\>T (1:94103131:G:A) is classified as Pathogenic. (VCV:000099300)\n\n### MYBPC3 · chr11:47335120 G>A\n\n- This variant is classified as Pathogenic with criteria provided, multiple submitters and no conflicts. (VCV:000037039)\n- Individuals carrying c.2827C\\>T exhibit highly variable hypertrophic cardiomyopathy expression. (PMID:40250125)\n- Carriers of c.2827C\\>T are included in a nationwide cohort studying biomarker development for HCM progression. (PMID:33532905)\n- Compound heterozygosity or homozygosity for c.2827C\\>T with other truncating MYBPC3 mutations causes lethal neonatal cardiomyopathy with noncompaction and septal defects. (PMID:25335496)\n- The MYBPC3 variant c.2827C\\>T p.(Arg943\\*) is classified as Pathogenic with criteria provided, multiple submitters, no conflicts review status. (VCV:000037039)\n\n### PKD1 · chr16:2111365 G>A\n\n- PKD1 variant c.3802C\\>T is a stop gained variant classified as Pathogenic with criteria provided, multiple submitters, no conflicts review status. (VCV:003035403)\n- PKD1 mutations are associated with autosomal dominant polycystic kidney disease (ADPKD) and predict renal prognosis. (PMID:37509056)\n- PKD1 truncated mutations are linked to significantly decreased annual eGFR decline compared to non-truncated mutations in patients over 65 years old. (PMID:37509056)\n- PKD1 mutations are the primary cause of autosomal dominant polycystic kidney disease, a frequent etiology of kidney failure. (PMID:35965273)\n- PKD1 mutations were identified in 57 families with ADPKD, including nonsense mutations predicted to truncate the protein. (PMID:11115377)\n\n### PEX12 · chr17:35577093 G>A\n\n- The variant 17:35577093:G:A in gene PEX12 is pathogenic according to ClinVar. (VCV:000555548)\n\n### BRCA1 · chr17:43092560 T>A\n\n- BRCA1 c.2971A\\>T is a stop gained variant classified as Pathogenic in ClinVar. (VCV:000266325)\n- The ClinVar record for BRCA1 c.2971A\\>T has review status reviewed by expert panel. (VCV:000266325)\n- BRCA1 is a tumor suppressor gene associated with hereditary breast and ovarian cancer. (PMID:39510841)\n\n### COL1A1 · chr17:50197757 C>A\n\n- COL1A1 c.671G\\>T is a missense variant classified as Pathogenic in ClinVar. (VCV:000451155)\n\n### HNF4A · chr20:44413705 G>T\n\n- ClinVar classifies this HNF4A variant as pathogenic and reviewed by expert panel. (VCV:003068531)\n- The HNF4A gene was found among pathogenic variants in Japanese patients with suspected maturity-onset diabetes of the young. (PMID:36504295)\n- ClinVar record VCV:003068531 reports significance as Pathogenic with review status reviewed by expert panel. (VCV:003068531)\n\n### CRB2 · chr9:123371419 G>A\n\n- The CRB2 c.2277G\\>A variant is classified as pathogenic according to ClinVar record VCV:000180704. (VCV:000180704)\n- CRB2 mutations cause cerebral ventriculomegaly and renal disease resembling congenital nephrosis. (PMID:25557780, PMID:27004616, PMID:27867342)\n- CRB2-related syndrome features greatly elevated alpha-fetoprotein levels and ventriculomegaly/hydrocephalus. (PMID:27004616, PMID:27867342)\n- ClinVar record VCV:000180704 for CRB2 reports significance Pathogenic and review status criteria provided, multiple submitters, no conflicts. (VCV:000180704)\n- The paper PMID:25557780 reports deleterious CRB2 sequence variants consistent with autosomal-recessive inheritance causing congenital nephrosis-like phenotype with cerebral ventriculomegaly and raised alpha-fetoprotein. (PMID:25557780)\n- CRB2 mutations are associated with raised maternal serum and amniotic fluid alpha feto-protein levels, ventriculomegaly/hydrocephalus, and renal disease from focal segmental glomerulosclerosis to congenital Finnish nephrosis. (PMID:27867342)\n\n### ITGA2B · chr17:44380911 C>T\n\n- ITGA2B c.1361G\\>A is likely pathogenic. (VCV:000977127)\n- ITGA2B c.1361G\\>A is reviewed by an expert panel. (VCV:000977127)\n\n### LDLR · chr19:11110685 G>C\n\n- The LDLR gene is associated with familial hypercholesterolemia, which is characterized by elevated low-density lipoprotein cholesterol levels causing premature atherosclerotic cardiovascular disease. (PMID:33418990)\n- LDLR and APOB pathogenic variants predict discordant TSH effect on LDL-C. (PMID:41707497)\n- This ClinVar record for LDLR has a significance of Likely pathogenic and a review status of criteria provided, multiple submitters, no conflicts. (VCV:000801200)\n- Inherited variants in the LDL receptor (LDLR) gene are the most common cause of familial hypercholesterolemia (FH). (PMID:41473288)\n\n## Methods\n\n- Report date: 2026-12-28 (UTC)\n- Genome build: GRCh38\n- QC rule: FILTER=PASS, QUAL >= 30, DP >= 10\n- AI provider (model): groq (openai/gpt-oss-20b); openrouter (nvidia/nemotron-3.5-super-vl:free)\n- AI use: 13 requests, 25885 tokens\n- Each AI claim was checked automatically against its cited source; rejected claims are not shown.\n"
+  "created_at": "2026-12-28T11:00:35.408166+00:00",
+  "markdown": "> **Research use only. Not a diagnostic tool. Use public or anonymised data only.**\n\n# Variant research report\n\n## File\n- File: demo\\_grch38.vcf\n- Genome build: GRCh38 (header\\_lengths, high confidence)\n\n## QC summary\n\n| Measure | Count |\n|---|---|\n| Records in the file | 100 |\n| Variants (multiallelic records split) | 100 |\n| Passed QC | 90 |\n| Failed QC | 10 |\n| - FILTER is not PASS | 5 |\n| - DP below the limit | 2 |\n| - QUAL below the limit | 3 |\n\n## Shortlist (by research priority score)\n\n1. ABCA4 · score 15 · chr1:94103131 G>A · ClinVar: Pathogenic (reviewed by expert panel)\n2. MYBPC3 · score 15 · chr11:47335120 G>A · ClinVar: Pathogenic (multiple submitters, no conflicts)\n3. PKD1 · score 15 · chr16:2111365 G>A · ClinVar: Pathogenic (multiple submitters, no conflicts)\n4. PEX12 · score 15 · chr17:35577093 G>A · ClinVar: Pathogenic (multiple submitters, no conflicts)\n5. BRCA1 · score 15 · chr17:43092560 T>A · ClinVar: Pathogenic (reviewed by expert panel)\n6. COL1A1 · score 15 · chr17:50197757 C>A · ClinVar: Pathogenic (multiple submitters, no conflicts)\n7. HNF4A · score 15 · chr20:44413705 G>T · ClinVar: Pathogenic (reviewed by expert panel)\n8. CRB2 · score 15 · chr9:123371419 G>A · ClinVar: Pathogenic (multiple submitters, no conflicts)\n9. ITGA2B · score 14 · chr17:44380911 C>T · ClinVar: Likely pathogenic (reviewed by expert panel)\n10. LDLR · score 14 · chr19:11110685 G>C · ClinVar: Likely pathogenic (multiple submitters, no conflicts)\n\n## Evidence table\n\n| # | Gene | Variant | Research priority score | Score breakdown | ClinVar ID | PMIDs | Verified claims |\n|---|---|---|---|---|---|---|---|\n| 1 | ABCA4 | chr1:94103131 G>A | 15 | cadd 2, sift 0, rarity 3, clinvar 5, polyphen 0, consequence 5 | VCV000099300 | 32913387, 31766579, 23755871, 42803640, 23695285 | 1 |\n| 2 | MYBPC3 | chr11:47335120 G>A | 15 | cadd 2, sift 0, rarity 3, clinvar 5, polyphen 0, consequence 5 | VCV000037039 | 40250125, 33532905, 25335496, 40450116, 38762696 | 4 |\n| 3 | PKD1 | chr16:2111365 G>A | 15 | cadd 2, sift 0, rarity (not in gnomAD) 3, clinvar 5, polyphen 0, consequence 5 | VCV003035403 | 38527221, 37509056, 35965273, 33168999, 11115377 | 4 |\n| 4 | PEX12 | chr17:35577093 G>A | 15 | cadd 2, sift 0, rarity 3, clinvar 5, polyphen 0, consequence 5 | VCV000555548 | – | 2 |\n| 5 | BRCA1 | chr17:43092560 T>A | 15 | cadd 2, sift 0, rarity (not in gnomAD) 3, clinvar 5, polyphen 0, consequence 5 | VCV000266325 | 39510841, 41347767, 35149709, 34726323, 35087763 | 5 |\n| 6 | COL1A1 | chr17:50197757 C>A | 15 | cadd 2, sift 1, rarity (not in gnomAD) 3, clinvar 5, polyphen 1, consequence 3 | VCV000451155 | – | 1 |\n| 7 | HNF4A | chr20:44413705 G>T | 15 | cadd 2, sift 0, rarity (not in gnomAD) 3, clinvar 5, polyphen 0, consequence 5 | VCV003068531 | 36504295 | 3 |\n| 8 | CRB2 | chr9:123371419 G>A | 15 | cadd 2, sift 0, rarity 3, clinvar 5, polyphen 0, consequence 5 | VCV000180704 | 25557780, 27004616, 27867342 | 4 |\n| 9 | ITGA2B | chr17:44380911 C>T | 14 | cadd 2, sift 1, rarity 3, clinvar 4, polyphen 1, consequence 3 | VCV000977127 | – | 1 |\n| 10 | LDLR | chr19:11110685 G>C | 14 | cadd 2, sift 1, rarity (not in gnomAD) 3, clinvar 4, polyphen 1, consequence 3 | VCV000801200 | 41707497, 41473288, 33418990, 31491741, 30562117 | 3 |\n\n## AI findings\n\nWritten by an AI model. Each citation was checked automatically, not by an expert.\n\n### ABCA4 · chr1:94103131 G>A\n\n- The ABCA4 c.454C\\>T variant (1:94103131:G:A) is classified as Pathogenic in ClinVar, reviewed by an expert panel. (VCV:000099300)\n\n### MYBPC3 · chr11:47335120 G>A\n\n- The MYBPC3 variant c.2827C\\>T is classified as pathogenic. (VCV:000037039)\n- Carriers of the c.2827C\\>T MYBPC3 variant develop hypertrophic cardiomyopathy with highly variable disease expression. (PMID:40250125)\n- In individuals homozygous or compound heterozygous for the c.2827C\\>T variant, the resulting cardiomyopathy is lethal in the neonatal period with features of left ventricular noncompaction and septal defects. (PMID:25335496)\n- The c.2827C\\>T MYBPC3 variant is included in a Dutch cohort study to identify biomarkers for hypertrophic cardiomyopathy progression. (PMID:33532905)\n\n### PKD1 · chr16:2111365 G>A\n\n- The PKD1 c.3802C\\>T variant has Clinical Significance: Pathogenic in ClinVar. (VCV:003035403)\n- The PKD1 c.3802C\\>T variant has Review status: criteria provided, multiple submitters, no conflicts in ClinVar. (VCV:003035403)\n- PKD1 c.3802C\\>T is classified as Pathogenic in ClinVar. (VCV:003035403)\n- PKD1 c.3802C\\>T has multiple submitters and no conflicts in its ClinVar review status. (VCV:003035403)\n\n### PEX12 · chr17:35577093 G>A\n\n- The variant PEX12 c.625C\\>T (17:35577093:G:A) is reported as pathogenic in ClinVar. (VCV:000555548)\n- ClinVar review status for this variant is criteria provided, multiple submitters, no conflicts. (VCV:000555548)\n\n### BRCA1 · chr17:43092560 T>A\n\n- The ClinVar record for BRCA1 c.2971A\\>T is classified as Pathogenic with review status reviewed by expert panel. (VCV:000266325)\n- BRCA1 is a tumor suppressor gene associated with hereditary breast and ovarian cancer. (PMID:39510841)\n- BRCA1 plays a role in genome maintenance and DNA damage response. (PMID:39510841)\n- BRCA1 c.2971A\\>T is a stop gained variant in the BRCA1 gene and is classified as Pathogenic with review status reviewed by expert panel in ClinVar record VCV:000266325. (VCV:000266325)\n- BRCA1 is a tumor suppressor gene associated with hereditary breast and ovarian cancer. (PMID:39510841, PMID:41347767)\n\n### COL1A1 · chr17:50197757 C>A\n\n- COL1A1 c.671G\\>T is a missense variant classified as Pathogenic in ClinVar. (VCV:000451155)\n\n### HNF4A · chr20:44413705 G>T\n\n- ClinVar lists HNF4A c.397G\\>T as Pathogenic, reviewed by expert panel. (VCV:003068531)\n- In a targeted panel analysis of Japanese patients with suspected MODY, HNF4A alterations were found in 13 patients, making it one of the genes with pathogenic or likely pathogenic variants. (PMID:36504295)\n- HNF4A c.397G\\>T is a pathogenic variant reviewed by an expert panel. (VCV:003068531)\n\n### CRB2 · chr9:123371419 G>A\n\n- CRB2 mutations are associated with raised maternal serum and amniotic fluid alpha feto-protein levels, ventriculomegaly/hydrocephalus, and renal disease. (PMID:27867342)\n- Sequence variants in CRB2 cause a syndrome with greatly elevated maternal serum alpha-fetoprotein and amniotic fluid alpha-fetoprotein levels, cerebral ventriculomegaly and renal findings similar to Finnish congenital nephrosis. (PMID:27004616)\n- All reported patients have been homozygotes or compound heterozygotes for sequence variants in CRB2. (PMID:27004616)\n- ClinVar lists this variant as Pathogenic with review status criteria provided, multiple submitters, no conflicts. (VCV:000180704)\n\n### ITGA2B · chr17:44380911 C>T\n\n- ClinVar lists ITGA2B c.1361G\\>A significance as likely pathogenic and review status as reviewed by expert panel. (VCV:000977127)\n\n### LDLR · chr19:11110685 G>C\n\n- ClinVar record VCV:000801200 reports the variant as Likely pathogenic with review status criteria provided, multiple submitters, no conflicts. (VCV:000801200)\n- PMID:41707497 studies LDLR pathogenic variants in familial hypercholesterolemia children and reports TSH associations with LDL-C in LDLR carriers. (PMID:41707497)\n- PMID:41473288 classifies LDLR variants through activity-normalized prime editing screening and correlates functional scores with LDL-C levels. (PMID:41473288)\n\n## Methods\n\n- Report date: 2026-12-28 (UTC)\n- Genome build: GRCh38\n- QC rule: FILTER=PASS, QUAL >= 30, DP >= 10\n- AI provider (model): groq (openai/gpt-oss-20b), some answers from cache; openrouter (nvidia/nemotron-3.5-super-vl:free)\n- AI use: 15 new AI requests, 32410 tokens\n- Each AI claim was checked automatically against its cited source; rejected claims are not shown.\n"
  },
  "variant_papers": [
   {

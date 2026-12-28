@@ -56,6 +56,7 @@ def test_the_file_is_a_complete_run_with_ai_claims_and_chat():
     assert sum(c["verified"] for c in DATA["claims"]) >= 20
     assert [m["role"] for m in DATA["chat"]] == ["user", "assistant"] * (len(DATA["chat"]) // 2)
     assert len(DATA["chat"]) >= 8
+    assert 2 <= len(DATA["ai_answers"]) <= 3  # O-01: questions only an AI can answer
 
 
 def test_the_file_holds_no_private_data():
@@ -159,6 +160,26 @@ def test_a_failed_seed_keeps_the_earlier_demo_job(seeded, db):
 def test_the_export_of_the_seeded_job_is_the_same_file(seeded):
     with psycopg.connect(URL, row_factory=dict_row) as conn:
         assert json.loads(export_demo.export(conn, str(seed_demo.DEMO_JOB_ID))) == DATA
+
+
+def test_export_needs_the_ai_answer_of_every_chat_question(seeded, db):
+    db.execute("DELETE FROM api_cache WHERE key = %s", (DATA["ai_answers"][0]["key"],))
+    with (
+        psycopg.connect(URL, row_factory=dict_row) as conn,
+        pytest.raises(SystemExit, match="No cached AI answer"),
+    ):
+        export_demo.export(conn, str(seed_demo.DEMO_JOB_ID))
+
+
+def test_an_ai_question_that_is_not_saved_fails_with_a_clear_message(seeded, monkeypatch):
+    def no_internet(*_args, **_kwargs):
+        raise llm_client.LLMError("no provider answered")
+
+    monkeypatch.setattr(llm_client, "_run_chain", no_internet)
+    body = seeded.post(f"{JOB}/chat", json={"question": "How does the MYBPC3 variant affect the heart?"})
+    events = [json.loads(x[6:]) for x in body.text.splitlines() if x.startswith("data: ")]
+    assert [e["type"] for e in events[-2:]] == ["error", "done"]
+    assert events[-1]["reply"]["sentences"] == [] and seeded.get(f"{JOB}/report").status_code == 200
 
 
 def test_export_refuses_other_files_and_unfinished_jobs(user, db):

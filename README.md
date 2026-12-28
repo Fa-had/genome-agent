@@ -15,6 +15,28 @@ make up                  # postgres, api, worker, frontend
 make seed                # pre-computed demo job
 ```
 
+## Demo day (works without internet)
+
+At home, with internet, on the laptop you will use:
+
+1. Optional: set `DEMO_PASSWORD` in `.env` (8 characters or more). Empty means a random one each time.
+2. `make up`, then `make seed`. It prints the address, the email and the password (or says it is the one in `.env`). Write a random one down.
+3. Turn the Wi-Fi off, open the address, log in, and click through Summary, Variants, Chat and Report.
+
+On the day:
+
+1. Start Docker Desktop, then `docker compose up -d`. Do **not** use `make up` offline: it builds the images again and may need the internet.
+2. Log in as `demo@example.com` and open "Demo analysis (pre-computed)".
+3. `make seed` also works offline. It resets only the demo job, for example after a rehearsal.
+
+What works offline: all tabs, the PDF and CSV downloads, the saved chat, the suggested questions, and these AI questions, typed word for word:
+
+- What do the papers say about MYBPC3 in newborns?
+- How do the ClinVar records of ABCA4 and ITGA2B differ?
+- What syndrome do CRB2 variants cause?
+
+What does not: "Run demo job", new uploads, other AI questions, and the links to PubMed and ClinVar.
+
 ## End-to-end tests
 
 ```

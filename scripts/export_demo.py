@@ -17,6 +17,7 @@ from psycopg.rows import dict_row
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from agents.chat_agent import ChatTools, cache_key
 from app.core.config import settings
 from scripts import seed_demo as s
 
@@ -36,6 +37,19 @@ def _cols(columns: tuple[str, ...], table: str) -> str:
     return ", ".join(f"{table}.{c}" for c in columns)
 
 
+def _ai_answers(conn: psycopg.Connection, tools: ChatTools, questions: list[str]) -> list[dict]:
+    """The cached AI answers of the chat questions, so they can be asked again without internet."""
+    answers = []
+    for question in dict.fromkeys(questions):
+        if (key := cache_key(tools, question)) is None:
+            continue
+        row = conn.execute("SELECT key, response FROM api_cache WHERE key = %s", (key,)).fetchone()
+        if row is None:
+            raise SystemExit(f"No cached AI answer for the chat question: {question}")
+        answers.append(row)
+    return answers
+
+
 def export(conn: psycopg.Connection, job_id: str) -> str:
     """The JSON text. `conn` must use dict_row."""
     def rows(sql: str) -> list[dict]:
@@ -50,7 +64,8 @@ def export(conn: psycopg.Connection, job_id: str) -> str:
     job = found[0]
     if job["filename"] != Path(settings.demo_vcf_path).name:
         raise SystemExit("This is not a job of the public demo VCF: its data must not go into git")
-    private = [str(job.pop("user_id")), job.pop("file_path"), job.pop("email"), str(job_id)]
+    user_id = job.pop("user_id")
+    private = [str(user_id), job.pop("file_path"), job.pop("email"), str(job_id)]
     job["state_json"] = {
         k: v for k, v in job["state_json"].items() if k not in ("job_id", "file_path")
     }
@@ -90,6 +105,8 @@ def export(conn: psycopg.Connection, job_id: str) -> str:
         ),
         "report": rows(f"SELECT {_cols(s.REPORT, 'r')} FROM reports r WHERE r.job_id = %s")[0],
     }
+    questions = [m["content"] for m in data["chat"] if m["role"] == "user"]
+    data["ai_answers"] = _ai_answers(conn, ChatTools(conn, job_id, user_id), questions)
     text = json.dumps(data, default=_plain, ensure_ascii=False, indent=1, sort_keys=True)
     if any(value in text for value in private):
         raise SystemExit("The export holds the user's email, an ID or the file path: not written")
