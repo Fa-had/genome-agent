@@ -44,6 +44,12 @@ export function claimText(sentence: string): string {
   return plainHyphens(sentence).replace(/\b[A-Za-z][a-z]+(?:,?_[a-z]+)+\b/g, (term) => term.replaceAll("_", " "));
 }
 
+/** A chat sentence. A list of papers starts with the title in quotes, and a title is shown as it was saved. */
+export function chatText(sentence: string): string {
+  const title = /^“[^”]*”/.exec(sentence)?.[0] ?? "";
+  return title + claimText(sentence.slice(title.length));
+}
+
 /** One line of the score breakdown. A variant that is not in gnomAD gets rarity points, so say so. */
 export function scoreLabel(factor: string, gnomadAf: number | null): string {
   return factor === "rarity" && gnomadAf === null ? "rarity (not in gnomAD)" : annotationLabel(factor);

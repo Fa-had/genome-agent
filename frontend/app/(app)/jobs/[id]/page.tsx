@@ -15,10 +15,10 @@ import { Card } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
 import { useToast } from "@/components/ui/toast";
 import { api, unwrap } from "@/lib/api/client";
-import { canRetry, CONNECTION_LOST, describeError } from "@/lib/api/errors";
+import { canRetry, describeError, retryingMessage } from "@/lib/api/errors";
 import { useJobProgress } from "@/lib/api/hooks";
 import { formatWhen } from "@/lib/format";
-import { canCancel, CANCELLED } from "@/lib/job-cancel";
+import { canCancel, stoppedTitle } from "@/lib/job-cancel";
 import { ordinal } from "@/lib/ordinal";
 import { ANNOTATION_STEPS_DONE, PIPELINE } from "@/lib/pipeline";
 
@@ -120,7 +120,7 @@ function JobView({ id, onRetried }: { id: string; onRetried: () => void }) {
 
       {error && (
         <Banner tone="warning" className="mt-6">
-          {canRetry(error.status) ? CONNECTION_LOST : describeError(error)}
+          {canRetry(error.status) ? retryingMessage(error.status) : describeError(error)}
         </Banner>
       )}
 
@@ -136,7 +136,7 @@ function JobView({ id, onRetried }: { id: string; onRetried: () => void }) {
             />
             <div className="min-w-0 flex-1 basis-80">
               <h2 className="m-0 text-lg font-semibold text-red-800">
-                {progress.error === CANCELLED ? "You cancelled the job" : "The job stopped"} at step {stepsDone + 1}, {stepTitle}
+                {stoppedTitle(progress.error, events, `step ${stepsDone + 1}, ${stepTitle}`)}
               </h2>
               <p className="mb-0 mt-1.5 text-[15px] text-slate-800">
                 {progress.error ?? "An unexpected error stopped the job."}

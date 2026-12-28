@@ -2,6 +2,7 @@
 
 The worker calls run_job(job, store). Rules for every step:
   - idempotent: running it twice gives the same result and no duplicate rows
+  - results are saved with store.writing(job_id), so a run that lost its job writes nothing
   - after a step finishes, run_job saves jobs.step + jobs.state_json (resume after a crash)
   - a step returns a short message; run_job writes it to job_events for the UI
 
@@ -107,7 +108,7 @@ async def rank(state: PipelineState, ctx: StepContext) -> str:  # T-16
         (p.score, Jsonb(p.breakdown), Jsonb(p.flags), place, place <= size, row["id"])
         for place, (row, p) in enumerate(ranked, 1)
     ]
-    with ctx.store.connect() as conn, conn.transaction(), conn.cursor() as cursor:
+    with ctx.store.writing(job_id) as conn, conn.cursor() as cursor:
         # Clear the job first, so a retry leaves nothing from an earlier run.
         cursor.execute(
             "UPDATE variants SET priority_score = NULL, score_breakdown = NULL, flags = NULL, "
@@ -141,7 +142,7 @@ def _shortlist_genes(store: JobStore, job_id: uuid.UUID, keys: list[str]) -> dic
 
 def _save_papers(store: JobStore, job_id: uuid.UUID, found: list[tuple[uuid.UUID, dict]]) -> None:
     """Replace this job's paper links. papers is shared by all jobs, so its rows are upserted."""
-    with store.connect() as conn, conn.transaction():
+    with store.writing(job_id) as conn:
         conn.execute(
             "DELETE FROM variant_papers WHERE variant_id IN "
             "(SELECT id FROM variants WHERE job_id = %s)",
@@ -240,7 +241,7 @@ def _evidence(source: dict | None) -> Evidence:
 
 def _save_claims(store: JobStore, job_id: uuid.UUID, found: list[tuple[uuid.UUID, Claim]]) -> None:
     """Replace this job's claims in one transaction, so a retry never duplicates or loses them."""
-    with store.connect() as conn, conn.transaction():
+    with store.writing(job_id) as conn:
         conn.execute("DELETE FROM claims WHERE job_id = %s", (job_id,))
         for variant_id, claim in found:
             conn.execute(
@@ -350,8 +351,10 @@ def _load_claims(store: JobStore, job_id: uuid.UUID) -> list[dict]:
         ).fetchall()
 
 
-def _save_verdicts(store: JobStore, verdicts: list[tuple[uuid.UUID, Claim]]) -> None:
-    with store.connect() as conn, conn.transaction():
+def _save_verdicts(
+    store: JobStore, job_id: uuid.UUID, verdicts: list[tuple[uuid.UUID, Claim]]
+) -> None:
+    with store.writing(job_id) as conn:
         for claim_id, claim in verdicts:
             conn.execute(
                 "UPDATE claims SET verified = %s, reject_reason = %s WHERE id = %s",
@@ -390,7 +393,7 @@ async def verify_report(state: PipelineState, ctx: StepContext) -> str:  # PDF: 
         ]
         checked = verify_evidence(claims, _evidence(sources.get(key)))
         verdicts += [(row["id"], claim) for row, claim in zip(group, checked, strict=True)]
-    await asyncio.to_thread(_save_verdicts, ctx.store, verdicts)
+    await asyncio.to_thread(_save_verdicts, ctx.store, job_id, verdicts)
     verified = [claim for _, claim in verdicts if claim.verified]
     state.n_claims_verified = len(verified)
     state.report_ready = True

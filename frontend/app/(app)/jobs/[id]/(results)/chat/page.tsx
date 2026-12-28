@@ -1,7 +1,7 @@
 "use client";
 
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Disclaimer } from "@/components/disclaimer";
 import { SourceChip } from "@/components/job/source-chip";
@@ -20,7 +20,7 @@ import type { LiveAnswer } from "@/lib/chat-stream";
 import { sourceKind } from "@/lib/sources";
 import { suggestQuestions } from "@/lib/chat-suggestions";
 import { useQuery } from "@/lib/use-query";
-import { claimText } from "@/lib/variant-display";
+import { chatText } from "@/lib/variant-display";
 
 const STATUS = {
   searching: "Searching this job's data…",
@@ -58,6 +58,7 @@ export default function ChatPage() {
   const [invalid, setInvalid] = useState<string | null>(null);
   const [closed, setClosed] = useState(false);
   const [text, setText] = useState("");
+  const box = useRef<HTMLInputElement>(null);
 
   // Checks the login again; without one, AuthGuard opens the login page.
   const { reload: checkLogin } = useSession();
@@ -74,7 +75,7 @@ export default function ChatPage() {
   const cited = citedSources(exchanges);
 
   // Not cancelled when the user leaves the tab: the reply is then saved and in the history later.
-  async function send(input: string) {
+  async function send(input: string, typed = false) {
     const question = input.trim();
     if (running || loading || closed) return;
     const reason = checkQuestion(question);
@@ -82,7 +83,8 @@ export default function ChatPage() {
     if (reason) return;
     setRunning(true);
     setProblem(null);
-    setText("");
+    if (typed) setText(""); // a suggestion must not delete what the user was typing
+    box.current?.focus(); // the clicked button goes away or is disabled, which would lose the focus
     const { exchange, problem, retry, next } = await runQuestion(
       `asked-${asked.length}`,
       question,
@@ -94,7 +96,7 @@ export default function ChatPage() {
     setLive(null);
     setProblem(problem);
     // Unless the next question was already typed while waiting.
-    if (retry) setText((typed) => typed || question);
+    if (retry) setText((current) => current || question);
     setClosed(next === "closed");
     setRunning(false);
     if (next === "login") checkLogin();
@@ -134,7 +136,7 @@ export default function ChatPage() {
                   <div className="min-w-0 max-w-[85%] text-[15px] leading-relaxed">
                     {e.sentences.map((s, i) => (
                       <p key={i} className="m-0 mb-2">
-                        {claimText(s.text)}{" "}
+                        {chatText(s.text)}{" "}
                         <span className="inline-flex flex-wrap gap-1">
                           {s.source_ids.map((source) => (
                             <SourceChip key={source} id={source} />
@@ -184,7 +186,7 @@ export default function ChatPage() {
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                send(text);
+                send(text, true);
               }}
               className="flex items-end gap-3"
             >
@@ -194,6 +196,7 @@ export default function ChatPage() {
                 className="flex-1"
               >
                 <Input
+                  ref={box}
                   id="question"
                   placeholder="e.g. How many variants are shortlisted?"
                   value={text}

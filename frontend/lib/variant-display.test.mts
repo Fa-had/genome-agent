@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { claimText, clinvarLabel, consequenceTerms, explainNote, flagLabels, plainHyphens, reviewStars, scoreLabel } from "./variant-display.ts";
+import { chatText, claimText, clinvarLabel, consequenceTerms, explainNote, flagLabels, plainHyphens, reviewStars, scoreLabel } from "./variant-display.ts";
 
 test("the score breakdown says when the variant is not in gnomAD", () => {
   assert.equal(scoreLabel("rarity", null), "rarity (not in gnomAD)");
@@ -16,6 +16,12 @@ test("AI sentences show ClinVar terms in plain words and normal hyphens", () => 
   );
   const names = "NM_000350.3:c.12_14del in ABCA4";
   assert.equal(claimText(names), names);
+});
+
+test("a paper title in the chat keeps its words, an AI sentence gets plain ones", () => {
+  const paper = "“The snake_case_tool for stop\u2011gained” Some Journal, 2024.";
+  assert.equal(chatText(paper), paper);
+  assert.equal(chatText("ClinVar lists it as Likely_pathogenic."), "ClinVar lists it as Likely pathogenic.");
 });
 
 test("the report only gets normal hyphens, so file names keep their underscores", () => {

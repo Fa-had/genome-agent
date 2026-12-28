@@ -23,6 +23,7 @@ from worker.store import JobStore
 def step_job(tmp_path, monkeypatch):
     monkeypatch.setattr(pipeline, "STUB_DELAY", 0)
     store = MagicMock(spec=JobStore)
+    store.writing.return_value = store.connect.return_value
     conn = store.connect.return_value.__enter__.return_value
     job_id = uuid4()
     path = write_vcf(

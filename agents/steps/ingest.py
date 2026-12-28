@@ -23,7 +23,7 @@ async def read_vcf(state: PipelineState, ctx) -> str:
         raise VcfError("INVALID_VCF", "the file has no SNVs or small indels (symbolic and very long alleles are skipped)")
 
     job_id = uuid.UUID(state.job_id)
-    with ctx.store.connect() as conn, conn.transaction():
+    with ctx.store.writing(job_id) as conn:
         conn.execute("DELETE FROM variants WHERE job_id = %s", (job_id,))
         with conn.cursor() as cur, cur.copy(
             "COPY variants (job_id, chrom, pos, ref, alt, qual, dp, filter) FROM STDIN"
@@ -61,7 +61,7 @@ async def detect_build_step(state: PipelineState, ctx) -> str:
     state.build_warnings = result.warnings
     state.build_assumed = result.build is None
     state.build = result.build or "GRCh38"
-    with ctx.store.connect() as conn:
+    with ctx.store.writing(uuid.UUID(state.job_id)) as conn:
         conn.execute("UPDATE jobs SET genome_build = %s WHERE id = %s", (state.build, uuid.UUID(state.job_id)))
 
     for warning in result.warnings:
@@ -85,7 +85,7 @@ async def qc_filter_step(state: PipelineState, ctx) -> str:
 
     passed_ids = {r.id for r in passed}
     failing = [r.id for r in rows if r.id not in passed_ids]
-    with ctx.store.connect() as conn, conn.transaction():
+    with ctx.store.writing(job_id) as conn:
         conn.execute("UPDATE variants SET passed_qc = NOT (id = ANY(%s)) WHERE job_id = %s", (failing, job_id))
 
     state.n_passed_qc, state.qc_fail_reasons = stats.n_passed, stats.fail_reasons
