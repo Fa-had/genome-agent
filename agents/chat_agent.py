@@ -445,8 +445,18 @@ def _pick_variants(tools: ChatTools, question: str) -> list[dict]:
         if part not in _WORD_GENES
     ]
     genes = tools.known_genes(words)
+    # "C4A" is a gene but looks like a protein change. If the job has that gene and the question
+    # names no other one, the gene is meant; in "BRCA1 C4A" it is a change, also when this job has
+    # no BRCA1.
+    changes = set(_PROTEIN.findall(question))
+    if genes and changes.issuperset(genes) and not any(
+        any(char.isdigit() for char in word)
+        or (word.isupper() and tools.is_gene(word))
+        for word in words if word not in changes and not _NO_GENE.fullmatch(word)
+    ):
+        changes -= set(genes)
     # rsIDs and protein changes are not stored, so such a variant cannot be looked up.
-    if filters or _RSID.search(question) or _PROTEIN.search(question):
+    if filters or _RSID.search(question) or changes:
         if not any(groups):
             return []
         found_genes = {row["gene"] for group in groups for row in group}
@@ -475,9 +485,10 @@ def _absent_gene(
     tools: ChatTools, question: str, word: str, called_gene: str | None
 ) -> ChatReply | None:
     """The reply if `word`, which is no gene of this job, is a gene name at all; otherwise None."""
-    if _MEDICAL.search(word) or any(p.fullmatch(word) for p in (_NO_GENE, _RSID, _PROTEIN)):
+    if _MEDICAL.search(word) or any(p.fullmatch(word) for p in (_NO_GENE, _RSID)):
         return None
-    if _HGVS.search(word) or (_VARIANT_NAME.fullmatch(word) and not tools.is_gene(word)):
+    variant = _VARIANT_NAME.fullmatch(word) or _PROTEIN.fullmatch(word)
+    if _HGVS.search(word) or (variant and not tools.is_gene(word)):
         return None  # a variant: _pick_variants looks it up
     # "BRCA1-related" is about BRCA1, but HNF1A-AS1 is another gene than HNF1A.
     start, _, end = word.partition("-")
@@ -678,7 +689,7 @@ def _wrong_variant(claim: Claim, source: Source, sources: list[Source]) -> str |
         f"{source.key} chromosome {chrom} position {pos} nucleotide {pos} "
         f"{source.evidence.hgvs or ''}"
     )
-    named = _variant_facts(claim.sentence)
+    named = _variant_facts(claim.sentence) - {gene.lower()}  # the gene C4A is not a protein change
     allowed = set(own)
     if any(source_id.startswith("VCV:") for source_id in claim.source_ids):
         # "The variant is pathogenic" does not say which one.

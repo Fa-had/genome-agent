@@ -77,8 +77,10 @@ def test_frontend_code_names_no_secret():
 @pytest.mark.parametrize("secret, env, starts", [
     ("change-me", "", False), ("change-me", "production", False), (" ", "", False),
     ("change-me", "dev", True), ("a-long-random-value-for-this-test", "", True),
+    ("x" * 31, "", False), ("x" * 31, "production", False), ("x" * 31 + " ", "", False),
+    ("x" * 31, "dev", True), ("x" * 32, "", True),
 ])
-def test_the_app_refuses_to_start_with_the_default_jwt_secret(monkeypatch, secret, env, starts):
+def test_the_app_refuses_to_start_with_a_weak_jwt_secret(monkeypatch, secret, env, starts):
     monkeypatch.setattr(settings, "jwt_secret", secret)
     monkeypatch.setattr(settings, "app_env", env)
     if starts:
@@ -87,3 +89,9 @@ def test_the_app_refuses_to_start_with_the_default_jwt_secret(monkeypatch, secre
     else:
         with pytest.raises(RuntimeError, match="JWT_SECRET"), TestClient(app):
             pass
+
+
+def test_a_short_jwt_secret_gets_a_clear_error_that_does_not_show_it():
+    with pytest.raises(RuntimeError, match="too short.*at least 32 characters") as error:
+        Settings(_env_file=None, app_env="", jwt_secret="short-value").check_jwt_secret()
+    assert "short-value" not in str(error.value)

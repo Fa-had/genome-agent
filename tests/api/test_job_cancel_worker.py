@@ -1,11 +1,18 @@
 """Cancel, then retry or delete, while the worker is inside a step. Fake steps and a fake AI."""
 
+import asyncio
+import uuid
+
+import psycopg
 import pytest
 from pydantic import BaseModel
 
 from agents import pipeline
 from agents.state import STEPS
+from agents.steps import ingest, report
 from app.core.config import settings
+from bio import annotation
+from bio.annotation import annotate_job
 from llm import client as llm
 from tests.api.conftest import upload, vcf_bytes
 from worker.main import process_one
@@ -119,3 +126,89 @@ def test_an_old_run_cannot_write_after_a_new_claim(user, db):
         old.add_usage(jid, requests=1)
     assert user.get(f"/api/jobs/{jid}").json()["state"] == "running"
     assert new.heartbeat(jid) and new.complete(jid)
+
+
+def test_a_cancel_ends_a_long_wait_for_the_ai_limit(user, db, ran, monkeypatch):
+    jid = upload(user, vcf_bytes()).json()["id"]
+    waits, posts = [], []
+
+    def post(*_args):
+        posts.append(1)
+        raise llm._HTTPFailure(429, 60)
+
+    def sleep(seconds):  # the cancel arrives during the first part of the wait
+        waits.append(seconds)
+        assert user.post(f"/api/jobs/{jid}/cancel").status_code == 200
+
+    async def explain(state, ctx):
+        await llm.complete_json(ctx.store, jid, Answer, system="Count", prompt=jid)
+
+    provider = llm.Provider(_env_file=None, name=f"fixture-{jid}", model="fake")
+    monkeypatch.setattr(llm, "_providers", lambda: iter([provider]))
+    monkeypatch.setattr(llm, "_post", post)
+    monkeypatch.setattr(llm, "sleep", sleep)
+    monkeypatch.setitem(pipeline.STEP_FUNCS, "explain", explain)
+    run_worker()
+
+    assert waits == [llm.CANCEL_CHECK_SECONDS] and len(posts) == 1
+    assert user.get(f"/api/jobs/{jid}").json()["error"] == "Cancelled by you"
+
+
+def test_delete_while_the_file_is_read_is_not_logged_as_an_error(user, monkeypatch, caplog):
+    jid = upload(user, vcf_bytes()).json()["id"]
+    parse = ingest.parse_vcf
+
+    def parse_then_delete(path):
+        parsed = parse(path)
+        assert user.post(f"/api/jobs/{jid}/cancel").status_code == 200
+        assert user.delete(f"/api/jobs/{jid}").status_code == 204
+        return parsed
+
+    monkeypatch.setattr(ingest, "parse_vcf", parse_then_delete)
+    with caplog.at_level("INFO", logger="worker"):
+        run_worker()
+    assert "this run stopped" in caplog.text
+    assert not [record for record in caplog.records if record.levelname == "ERROR"]
+
+
+SAVES = {
+    "read_vcf": lambda store, state, ctx: asyncio.run(ingest.read_vcf(state, ctx)),
+    "detect_build": lambda store, state, ctx: asyncio.run(ingest.detect_build_step(state, ctx)),
+    "qc_filter": lambda store, state, ctx: asyncio.run(ingest.qc_filter_step(state, ctx)),
+    "annotate": lambda store, state, ctx: annotate_job(store, uuid.UUID(state.job_id), "GRCh38"),
+    "rank": lambda store, state, ctx: asyncio.run(pipeline.rank(state, ctx)),
+    "papers": lambda store, state, ctx: pipeline._save_papers(store, state.job_id, []),
+    "explain": lambda store, state, ctx: pipeline._save_claims(store, state.job_id, []),
+    "verdicts": lambda store, state, ctx: pipeline._save_verdicts(store, state.job_id, []),
+    "report": lambda store, state, ctx: report.save_report(store, state.job_id, "old"),
+}
+
+
+@pytest.mark.parametrize("step", SAVES)
+def test_an_old_run_cannot_save_the_results_of_a_step(user, db, monkeypatch, step):
+    """A worker that hangs loses its job; when it wakes up, a second worker is on that job."""
+    monkeypatch.setattr(annotation, "cached_call", lambda *_: {})
+    assert upload(user, vcf_bytes()).status_code == 202
+    old, new = (JobStore(settings.database_url, worker_id=name) for name in ("old", "new"))
+    job = old.claim_next()
+    state = pipeline._load_state(job)
+    asyncio.run(ingest.read_vcf(state, pipeline.StepContext(job, old)))
+    db.execute("UPDATE jobs SET heartbeat_at = now() - interval '1 hour'")
+    assert new.claim_next()
+
+    with pytest.raises(JobLost):
+        SAVES[step](old, state, pipeline.StepContext(job, old))
+    SAVES[step](new, state, pipeline.StepContext(job, new))  # the owner still can
+
+
+def test_a_cancel_waits_until_the_results_are_saved(user, db):
+    jid = upload(user, vcf_bytes()).json()["id"]
+    store = JobStore(settings.database_url)
+    assert store.claim_next()
+    with store.writing(jid):
+        store.add_event(jid, None, "events can still be written")
+        db.execute("SET lock_timeout = '200ms'")
+        with pytest.raises(psycopg.errors.LockNotAvailable):
+            db.execute("UPDATE jobs SET state = 'failed' WHERE id = %s", (jid,))
+        db.execute("RESET lock_timeout")
+    assert user.post(f"/api/jobs/{jid}/cancel").status_code == 200

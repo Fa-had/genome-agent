@@ -217,7 +217,7 @@ def report_markdown(
 
 
 def save_report(store, job_id: str, markdown: str) -> None:
-    with store.connect() as conn:
+    with store.writing(uuid.UUID(job_id)) as conn:
         conn.execute(
             "INSERT INTO reports (job_id, markdown) VALUES (%s, %s) "
             "ON CONFLICT (job_id) DO UPDATE SET markdown = EXCLUDED.markdown, created_at = now()",
