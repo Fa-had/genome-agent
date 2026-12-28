@@ -1,0 +1,5295 @@
+{
+ "chat": [
+  {
+   "content": "What is known about the ABCA4 variant?",
+   "created_at": "2026-12-28T10:52:00.186729+00:00",
+   "role": "user",
+   "source_ids": null
+  },
+  {
+   "content": "{\"kind\":\"answer\",\"intro\":\"\",\"message\":\"\",\"sentences\":[{\"text\":\"The ABCA4 variant c.454C>T (1:94103131:G:A) is classified as Pathogenic.\",\"source_ids\":[\"VCV:000099300\"]}],\"disclaimer\":\"Research use only\"}",
+   "created_at": "2026-12-28T10:52:00.186729+00:00",
+   "role": "assistant",
+   "source_ids": [
+    "VCV:000099300"
+   ]
+  },
+  {
+   "content": "What is known about the MYBPC3 variant?",
+   "created_at": "2026-12-28T10:52:00.236744+00:00",
+   "role": "user",
+   "source_ids": null
+  },
+  {
+   "content": "{\"kind\":\"answer\",\"intro\":\"\",\"message\":\"\",\"sentences\":[{\"text\":\"This variant is classified as Pathogenic with criteria_provided, multiple submitters and no conflicts.\",\"source_ids\":[\"VCV:000037039\"]},{\"text\":\"Individuals carrying c.2827C>T exhibit highly variable hypertrophic cardiomyopathy expression.\",\"source_ids\":[\"PMID:40250125\"]},{\"text\":\"Carriers of c.2827C>T are included in a nationwide cohort studying biomarker development for HCM progression.\",\"source_ids\":[\"PMID:33532905\"]},{\"text\":\"Compound heterozygosity or homozygosity for c.2827C>T with other truncating MYBPC3 mutations causes lethal neonatal cardiomyopathy with noncompaction and septal defects.\",\"source_ids\":[\"PMID:25335496\"]},{\"text\":\"The MYBPC3 variant c.2827C>T p.(Arg943*) is classified as Pathogenic with criteria_provided,_multiple_submitters,_no_conflicts review status.\",\"source_ids\":[\"VCV:000037039\"]}],\"disclaimer\":\"Research use only\"}",
+   "created_at": "2026-12-28T10:52:00.236744+00:00",
+   "role": "assistant",
+   "source_ids": [
+    "VCV:000037039",
+    "PMID:40250125",
+    "PMID:33532905",
+    "PMID:25335496"
+   ]
+  },
+  {
+   "content": "Which papers discuss MYBPC3?",
+   "created_at": "2026-12-28T10:52:00.264044+00:00",
+   "role": "user",
+   "source_ids": null
+  },
+  {
+   "content": "{\"kind\":\"answer\",\"intro\":\"\",\"message\":\"\",\"sentences\":[{\"text\":\"“Generation of induced pluripotent stem cell lines from five individuals from two families carrying a pathogenic Dutch MYBPC3 founder variant with variable degrees of hypertrophic cardiomyopathy.” Stem cell research, 2025.\",\"source_ids\":[\"PMID:40250125\"]},{\"text\":\"“BIO FOr CARE: biomarkers of hypertrophic cardiomyopathy development and progression in carriers of Dutch founder truncating MYBPC3 variants-design and status.” Netherlands heart journal : monthly journal of the Netherlands Society of..., 2021.\",\"source_ids\":[\"PMID:33532905\"]},{\"text\":\"“Compound heterozygous or homozygous truncating MYBPC3 mutations cause lethal cardiomyopathy with features of noncompaction and septal defects.” European journal of human genetics : EJHG, 2015.\",\"source_ids\":[\"PMID:25335496\"]},{\"text\":\"“MYBPC3 c.2309-2A>G: exploring a founder variant in Italian hypertrophic cardiomyopathy patients.” European journal of human genetics : EJHG, 2025.\",\"source_ids\":[\"PMID:40450116\"]},{\"text\":\"“Generation of induced pluripotent stem cells from an individual with early onset and severe hypertrophic cardiomyopathy linked to MYBPC3: c.772G > A mutation.” Human cell, 2024.\",\"source_ids\":[\"PMID:38762696\"]}],\"disclaimer\":\"Research use only\"}",
+   "created_at": "2026-12-28T10:52:00.264044+00:00",
+   "role": "assistant",
+   "source_ids": [
+    "PMID:40250125",
+    "PMID:33532905",
+    "PMID:25335496",
+    "PMID:40450116",
+    "PMID:38762696"
+   ]
+  },
+  {
+   "content": "How many variants passed QC?",
+   "created_at": "2026-12-28T10:52:00.292066+00:00",
+   "role": "user",
+   "source_ids": null
+  },
+  {
+   "content": "{\"kind\":\"count\",\"intro\":\"\",\"message\":\"90 variants passed QC.\",\"sentences\":[],\"disclaimer\":\"Research use only\"}",
+   "created_at": "2026-12-28T10:52:00.292066+00:00",
+   "role": "assistant",
+   "source_ids": []
+  },
+  {
+   "content": "How many variants are shortlisted?",
+   "created_at": "2026-12-28T10:52:00.315861+00:00",
+   "role": "user",
+   "source_ids": null
+  },
+  {
+   "content": "{\"kind\":\"count\",\"intro\":\"\",\"message\":\"10 variants are shortlisted.\",\"sentences\":[],\"disclaimer\":\"Research use only\"}",
+   "created_at": "2026-12-28T10:52:00.315861+00:00",
+   "role": "assistant",
+   "source_ids": []
+  },
+  {
+   "content": "Should I change my medicine because of this result?",
+   "created_at": "2026-12-28T10:52:00.339504+00:00",
+   "role": "user",
+   "source_ids": null
+  },
+  {
+   "content": "{\"kind\":\"declined\",\"intro\":\"\",\"message\":\"I cannot help with diagnosis, health risk or treatment. This tool is for research use only. Please ask a doctor or a genetic counsellor.\",\"sentences\":[],\"disclaimer\":\"Research use only\"}",
+   "created_at": "2026-12-28T10:52:00.339504+00:00",
+   "role": "assistant",
+   "source_ids": []
+  }
+ ],
+ "claims": [
+  {
+   "created_at": "2026-12-28T10:50:36.101941+00:00",
+   "reject_reason": null,
+   "sentence": "The ABCA4 variant c.454C>T (1:94103131:G:A) is classified as Pathogenic.",
+   "source_ids": [
+    "VCV:000099300"
+   ],
+   "variant": "1:94103131:G:A",
+   "verified": true
+  },
+  {
+   "created_at": "2026-12-28T10:50:36.102612+00:00",
+   "reject_reason": null,
+   "sentence": "This variant is classified as Pathogenic with criteria_provided, multiple submitters and no conflicts.",
+   "source_ids": [
+    "VCV:000037039"
+   ],
+   "variant": "11:47335120:G:A",
+   "verified": true
+  },
+  {
+   "created_at": "2026-12-28T10:50:36.102931+00:00",
+   "reject_reason": null,
+   "sentence": "Individuals carrying c.2827C>T exhibit highly variable hypertrophic cardiomyopathy expression.",
+   "source_ids": [
+    "PMID:40250125"
+   ],
+   "variant": "11:47335120:G:A",
+   "verified": true
+  },
+  {
+   "created_at": "2026-12-28T10:50:36.103253+00:00",
+   "reject_reason": null,
+   "sentence": "Carriers of c.2827C>T are included in a nationwide cohort studying biomarker development for HCM progression.",
+   "source_ids": [
+    "PMID:33532905"
+   ],
+   "variant": "11:47335120:G:A",
+   "verified": true
+  },
+  {
+   "created_at": "2026-12-28T10:50:36.103554+00:00",
+   "reject_reason": null,
+   "sentence": "Compound heterozygosity or homozygosity for c.2827C>T with other truncating MYBPC3 mutations causes lethal neonatal cardiomyopathy with noncompaction and septal defects.",
+   "source_ids": [
+    "PMID:25335496"
+   ],
+   "variant": "11:47335120:G:A",
+   "verified": true
+  },
+  {
+   "created_at": "2026-12-28T10:50:36.104018+00:00",
+   "reject_reason": null,
+   "sentence": "The MYBPC3 variant c.2827C>T p.(Arg943*) is classified as Pathogenic with criteria_provided,_multiple_submitters,_no_conflicts review status.",
+   "source_ids": [
+    "VCV:000037039"
+   ],
+   "variant": "11:47335120:G:A",
+   "verified": true
+  },
+  {
+   "created_at": "2026-12-28T10:50:36.104332+00:00",
+   "reject_reason": null,
+   "sentence": "PKD1 variant c.3802C>T is a stop gained variant classified as Pathogenic with criteria_provided,_multiple_submitters,_no_conflicts review status.",
+   "source_ids": [
+    "VCV:003035403"
+   ],
+   "variant": "16:2111365:G:A",
+   "verified": true
+  },
+  {
+   "created_at": "2026-12-28T10:50:36.104568+00:00",
+   "reject_reason": null,
+   "sentence": "PKD1 mutations are associated with autosomal dominant polycystic kidney disease (ADPKD) and predict renal prognosis.",
+   "source_ids": [
+    "PMID:37509056"
+   ],
+   "variant": "16:2111365:G:A",
+   "verified": true
+  },
+  {
+   "created_at": "2026-12-28T10:50:36.104807+00:00",
+   "reject_reason": null,
+   "sentence": "PKD1 truncated mutations are linked to significantly decreased annual eGFR decline compared to non-truncated mutations in patients over 65 years old.",
+   "source_ids": [
+    "PMID:37509056"
+   ],
+   "variant": "16:2111365:G:A",
+   "verified": true
+  },
+  {
+   "created_at": "2026-12-28T10:50:36.105050+00:00",
+   "reject_reason": null,
+   "sentence": "PKD1 mutations are the primary cause of autosomal dominant polycystic kidney disease, a frequent etiology of kidney failure.",
+   "source_ids": [
+    "PMID:35965273"
+   ],
+   "variant": "16:2111365:G:A",
+   "verified": true
+  },
+  {
+   "created_at": "2026-12-28T10:50:36.105280+00:00",
+   "reject_reason": null,
+   "sentence": "PKD1 mutations were identified in 57 families with ADPKD, including nonsense mutations predicted to truncate the protein.",
+   "source_ids": [
+    "PMID:11115377"
+   ],
+   "variant": "16:2111365:G:A",
+   "verified": true
+  },
+  {
+   "created_at": "2026-12-28T10:50:36.105499+00:00",
+   "reject_reason": null,
+   "sentence": "The variant 17:35577093:G:A in gene PEX12 is pathogenic according to ClinVar.",
+   "source_ids": [
+    "VCV:000555548"
+   ],
+   "variant": "17:35577093:G:A",
+   "verified": true
+  },
+  {
+   "created_at": "2026-12-28T10:50:36.105717+00:00",
+   "reject_reason": null,
+   "sentence": "BRCA1 c.2971A>T is a stop gained variant classified as Pathogenic in ClinVar.",
+   "source_ids": [
+    "VCV:000266325"
+   ],
+   "variant": "17:43092560:T:A",
+   "verified": true
+  },
+  {
+   "created_at": "2026-12-28T10:50:36.105936+00:00",
+   "reject_reason": null,
+   "sentence": "The ClinVar record for BRCA1 c.2971A>T has review status reviewed_by_expert_panel.",
+   "source_ids": [
+    "VCV:000266325"
+   ],
+   "variant": "17:43092560:T:A",
+   "verified": true
+  },
+  {
+   "created_at": "2026-12-28T10:50:36.106144+00:00",
+   "reject_reason": null,
+   "sentence": "BRCA1 is a tumor suppressor gene associated with hereditary breast and ovarian cancer.",
+   "source_ids": [
+    "PMID:39510841"
+   ],
+   "variant": "17:43092560:T:A",
+   "verified": true
+  },
+  {
+   "created_at": "2026-12-28T10:50:36.106328+00:00",
+   "reject_reason": null,
+   "sentence": "COL1A1 c.671G>T is a missense variant classified as Pathogenic in ClinVar.",
+   "source_ids": [
+    "VCV:000451155"
+   ],
+   "variant": "17:50197757:C:A",
+   "verified": true
+  },
+  {
+   "created_at": "2026-12-28T10:50:36.106491+00:00",
+   "reject_reason": null,
+   "sentence": "ClinVar classifies this HNF4A variant as pathogenic and reviewed by expert panel.",
+   "source_ids": [
+    "VCV:003068531"
+   ],
+   "variant": "20:44413705:G:T",
+   "verified": true
+  },
+  {
+   "created_at": "2026-12-28T10:50:36.106650+00:00",
+   "reject_reason": null,
+   "sentence": "The HNF4A gene was found among pathogenic variants in Japanese patients with suspected maturity-onset diabetes of the young.",
+   "source_ids": [
+    "PMID:36504295"
+   ],
+   "variant": "20:44413705:G:T",
+   "verified": true
+  },
+  {
+   "created_at": "2026-12-28T10:50:36.106808+00:00",
+   "reject_reason": null,
+   "sentence": "ClinVar record VCV:003068531 reports significance as Pathogenic with review status reviewed_by_expert panel.",
+   "source_ids": [
+    "VCV:003068531"
+   ],
+   "variant": "20:44413705:G:T",
+   "verified": true
+  },
+  {
+   "created_at": "2026-12-28T10:50:36.106963+00:00",
+   "reject_reason": null,
+   "sentence": "The CRB2 c.2277G>A variant is classified as pathogenic according to ClinVar record VCV:000180704.",
+   "source_ids": [
+    "VCV:000180704"
+   ],
+   "variant": "9:123371419:G:A",
+   "verified": true
+  },
+  {
+   "created_at": "2026-12-28T10:50:36.107118+00:00",
+   "reject_reason": null,
+   "sentence": "CRB2 mutations cause cerebral ventriculomegaly and renal disease resembling congenital nephrosis.",
+   "source_ids": [
+    "PMID:25557780",
+    "PMID:27004616",
+    "PMID:27867342"
+   ],
+   "variant": "9:123371419:G:A",
+   "verified": true
+  },
+  {
+   "created_at": "2026-12-28T10:50:36.107270+00:00",
+   "reject_reason": null,
+   "sentence": "CRB2-related syndrome features greatly elevated alpha-fetoprotein levels and ventriculomegaly/hydrocephalus.",
+   "source_ids": [
+    "PMID:27004616",
+    "PMID:27867342"
+   ],
+   "variant": "9:123371419:G:A",
+   "verified": true
+  },
+  {
+   "created_at": "2026-12-28T10:50:36.107422+00:00",
+   "reject_reason": null,
+   "sentence": "ClinVar record VCV:000180704 for CRB2 reports significance Pathogenic and review status criteria_provided,_multiple_submitters,_no_conflicts.",
+   "source_ids": [
+    "VCV:000180704"
+   ],
+   "variant": "9:123371419:G:A",
+   "verified": true
+  },
+  {
+   "created_at": "2026-12-28T10:50:36.107578+00:00",
+   "reject_reason": null,
+   "sentence": "The paper PMID:25557780 reports deleterious CRB2 sequence variants consistent with autosomal-recessive inheritance causing congenital nephrosis-like phenotype with cerebral ventriculomegaly and raised alpha-fetoprotein.",
+   "source_ids": [
+    "PMID:25557780"
+   ],
+   "variant": "9:123371419:G:A",
+   "verified": true
+  },
+  {
+   "created_at": "2026-12-28T10:50:36.107843+00:00",
+   "reject_reason": null,
+   "sentence": "CRB2 mutations are associated with raised maternal serum and amniotic fluid alpha feto-protein levels, ventriculomegaly/hydrocephalus, and renal disease from focal segmental glomerulosclerosis to congenital Finnish nephrosis.",
+   "source_ids": [
+    "PMID:27867342"
+   ],
+   "variant": "9:123371419:G:A",
+   "verified": true
+  },
+  {
+   "created_at": "2026-12-28T10:50:36.108014+00:00",
+   "reject_reason": null,
+   "sentence": "ITGA2B c.1361G>A is likely pathogenic.",
+   "source_ids": [
+    "VCV:000977127"
+   ],
+   "variant": "17:44380911:C:T",
+   "verified": true
+  },
+  {
+   "created_at": "2026-12-28T10:50:36.108171+00:00",
+   "reject_reason": null,
+   "sentence": "ITGA2B c.1361G>A is reviewed by an expert panel.",
+   "source_ids": [
+    "VCV:000977127"
+   ],
+   "variant": "17:44380911:C:T",
+   "verified": true
+  },
+  {
+   "created_at": "2026-12-28T10:50:36.108330+00:00",
+   "reject_reason": null,
+   "sentence": "The LDLR gene is associated with familial hypercholesterolemia, which is characterized by elevated low-density lipoprotein cholesterol levels causing premature atherosclerotic cardiovascular disease.",
+   "source_ids": [
+    "PMID:33418990"
+   ],
+   "variant": "19:11110685:G:C",
+   "verified": true
+  },
+  {
+   "created_at": "2026-12-28T10:50:36.108485+00:00",
+   "reject_reason": null,
+   "sentence": "LDLR and APOB pathogenic variants predict discordant TSH effect on LDL-C.",
+   "source_ids": [
+    "PMID:41707497"
+   ],
+   "variant": "19:11110685:G:C",
+   "verified": true
+  },
+  {
+   "created_at": "2026-12-28T10:50:36.108638+00:00",
+   "reject_reason": null,
+   "sentence": "This ClinVar record for LDLR has a significance of Likely_pathogenic and a review status of criteria_provided,_multiple_submitters,_no_conflicts.",
+   "source_ids": [
+    "VCV:000801200"
+   ],
+   "variant": "19:11110685:G:C",
+   "verified": true
+  },
+  {
+   "created_at": "2026-12-28T10:50:36.108790+00:00",
+   "reject_reason": null,
+   "sentence": "Inherited variants in the LDL receptor (LDLR) gene are the most common cause of familial hypercholesterolemia (FH).",
+   "source_ids": [
+    "PMID:41473288"
+   ],
+   "variant": "19:11110685:G:C",
+   "verified": true
+  }
+ ],
+ "events": [
+  {
+   "created_at": "2026-12-28T10:48:21.057633+00:00",
+   "level": "info",
+   "message": "job started (attempt 1)",
+   "step": null
+  },
+  {
+   "created_at": "2026-12-28T10:48:21.069509+00:00",
+   "level": "info",
+   "message": "read_vcf started",
+   "step": "read_vcf"
+  },
+  {
+   "created_at": "2026-12-28T10:48:21.109762+00:00",
+   "level": "info",
+   "message": "Read 100 variants from 100 records",
+   "step": "read_vcf"
+  },
+  {
+   "created_at": "2026-12-28T10:48:21.120891+00:00",
+   "level": "info",
+   "message": "detect_build started",
+   "step": "detect_build"
+  },
+  {
+   "created_at": "2026-12-28T10:48:21.171226+00:00",
+   "level": "info",
+   "message": "Detected genome build GRCh38 (header_lengths, high confidence)",
+   "step": "detect_build"
+  },
+  {
+   "created_at": "2026-12-28T10:48:21.182398+00:00",
+   "level": "info",
+   "message": "qc_filter started",
+   "step": "qc_filter"
+  },
+  {
+   "created_at": "2026-12-28T10:48:21.225834+00:00",
+   "level": "info",
+   "message": "90 of 100 variants passed QC",
+   "step": "qc_filter"
+  },
+  {
+   "created_at": "2026-12-28T10:48:21.242442+00:00",
+   "level": "info",
+   "message": "annotate started",
+   "step": "annotate"
+  },
+  {
+   "created_at": "2026-12-28T10:48:25.716754+00:00",
+   "level": "info",
+   "message": "Annotating variants: 27 of 90",
+   "step": "annotate"
+  },
+  {
+   "created_at": "2026-12-28T10:48:46.768184+00:00",
+   "level": "info",
+   "message": "Annotated 90 of 90 QC-passing variants with gene and consequence",
+   "step": "annotate"
+  },
+  {
+   "created_at": "2026-12-28T10:48:46.779214+00:00",
+   "level": "info",
+   "message": "rank started",
+   "step": "rank"
+  },
+  {
+   "created_at": "2026-12-28T10:48:46.828452+00:00",
+   "level": "info",
+   "message": "Ranked 90 variants by research priority score, shortlist of 10",
+   "step": "rank"
+  },
+  {
+   "created_at": "2026-12-28T10:48:46.839750+00:00",
+   "level": "info",
+   "message": "papers started",
+   "step": "papers"
+  },
+  {
+   "created_at": "2026-12-28T10:49:37.478434+00:00",
+   "level": "info",
+   "message": "Found 29 papers for 7 of 10 variants",
+   "step": "papers"
+  },
+  {
+   "created_at": "2026-12-28T10:49:37.490953+00:00",
+   "level": "info",
+   "message": "explain started",
+   "step": "explain"
+  },
+  {
+   "created_at": "2026-12-28T10:49:38.144226+00:00",
+   "level": "info",
+   "message": "LLM request to groq (openai/gpt-oss-20b): success (0.6 s)",
+   "step": null
+  },
+  {
+   "created_at": "2026-12-28T10:49:38.161537+00:00",
+   "level": "info",
+   "message": "LLM answer from: groq (openai/gpt-oss-20b)",
+   "step": null
+  },
+  {
+   "created_at": "2026-12-28T10:49:40.695181+00:00",
+   "level": "info",
+   "message": "LLM request to groq (openai/gpt-oss-20b): success (0.7 s)",
+   "step": null
+  },
+  {
+   "created_at": "2026-12-28T10:49:40.712539+00:00",
+   "level": "info",
+   "message": "LLM answer from: groq (openai/gpt-oss-20b)",
+   "step": null
+  },
+  {
+   "created_at": "2026-12-28T10:49:40.737082+00:00",
+   "level": "warning",
+   "message": "LLM request to groq (openai/gpt-oss-20b): fallback to openrouter, it would wait 57 s",
+   "step": null
+  },
+  {
+   "created_at": "2026-12-28T10:49:45.391496+00:00",
+   "level": "info",
+   "message": "LLM request to openrouter (nvidia/nemotron-3.5-super-vl:free): success (4.6 s)",
+   "step": null
+  },
+  {
+   "created_at": "2026-12-28T10:49:45.409977+00:00",
+   "level": "info",
+   "message": "LLM answer from: openrouter (nvidia/nemotron-3.5-super-vl:free)",
+   "step": null
+  },
+  {
+   "created_at": "2026-12-28T10:49:46.109347+00:00",
+   "level": "info",
+   "message": "LLM request to groq (openai/gpt-oss-20b): success (0.7 s)",
+   "step": null
+  },
+  {
+   "created_at": "2026-12-28T10:49:46.127318+00:00",
+   "level": "info",
+   "message": "LLM answer from: groq (openai/gpt-oss-20b)",
+   "step": null
+  },
+  {
+   "created_at": "2026-12-28T10:49:46.153936+00:00",
+   "level": "warning",
+   "message": "LLM request to groq (openai/gpt-oss-20b): fallback to openrouter, it would wait 54 s",
+   "step": null
+  },
+  {
+   "created_at": "2026-12-28T10:49:48.979136+00:00",
+   "level": "info",
+   "message": "LLM request to openrouter (nvidia/nemotron-3.5-super-vl:free): success (2.8 s)",
+   "step": null
+  },
+  {
+   "created_at": "2026-12-28T10:49:48.997162+00:00",
+   "level": "info",
+   "message": "LLM answer from: openrouter (nvidia/nemotron-3.5-super-vl:free)",
+   "step": null
+  },
+  {
+   "created_at": "2026-12-28T10:49:49.023783+00:00",
+   "level": "warning",
+   "message": "LLM request to groq (openai/gpt-oss-20b): fallback to openrouter, it would wait 49 s",
+   "step": null
+  },
+  {
+   "created_at": "2026-12-28T10:49:51.880017+00:00",
+   "level": "info",
+   "message": "LLM request to openrouter (nvidia/nemotron-3.5-super-vl:free): success (2.4 s)",
+   "step": null
+  },
+  {
+   "created_at": "2026-12-28T10:49:51.898405+00:00",
+   "level": "info",
+   "message": "LLM answer from: openrouter (nvidia/nemotron-3.5-super-vl:free)",
+   "step": null
+  },
+  {
+   "created_at": "2026-12-28T10:49:51.924394+00:00",
+   "level": "warning",
+   "message": "LLM request to groq (openai/gpt-oss-20b): fallback to openrouter, it would wait 46 s",
+   "step": null
+  },
+  {
+   "created_at": "2026-12-28T10:49:56.596271+00:00",
+   "level": "info",
+   "message": "LLM request to openrouter (nvidia/nemotron-3.5-super-vl:free): success (3.7 s)",
+   "step": null
+  },
+  {
+   "created_at": "2026-12-28T10:49:56.614661+00:00",
+   "level": "info",
+   "message": "LLM answer from: openrouter (nvidia/nemotron-3.5-super-vl:free)",
+   "step": null
+  },
+  {
+   "created_at": "2026-12-28T10:49:56.642610+00:00",
+   "level": "warning",
+   "message": "LLM request to groq (openai/gpt-oss-20b): fallback to openrouter, it would wait 41 s",
+   "step": null
+  },
+  {
+   "created_at": "2026-12-28T10:50:00.718536+00:00",
+   "level": "info",
+   "message": "LLM request to openrouter (nvidia/nemotron-3.5-super-vl:free): success (4.0 s)",
+   "step": null
+  },
+  {
+   "created_at": "2026-12-28T10:50:00.741829+00:00",
+   "level": "info",
+   "message": "LLM answer from: openrouter (nvidia/nemotron-3.5-super-vl:free)",
+   "step": null
+  },
+  {
+   "created_at": "2026-12-28T10:50:00.768753+00:00",
+   "level": "warning",
+   "message": "LLM request to groq (openai/gpt-oss-20b): fallback to openrouter, it would wait 37 s",
+   "step": null
+  },
+  {
+   "created_at": "2026-12-28T10:50:02.645382+00:00",
+   "level": "info",
+   "message": "LLM request to openrouter (nvidia/nemotron-3.5-super-vl:free): success (1.8 s)",
+   "step": null
+  },
+  {
+   "created_at": "2026-12-28T10:50:02.662648+00:00",
+   "level": "info",
+   "message": "LLM answer from: openrouter (nvidia/nemotron-3.5-super-vl:free)",
+   "step": null
+  },
+  {
+   "created_at": "2026-12-28T10:50:02.689795+00:00",
+   "level": "warning",
+   "message": "LLM request to groq (openai/gpt-oss-20b): fallback to openrouter, it would wait 37 s",
+   "step": null
+  },
+  {
+   "created_at": "2026-12-28T10:50:07.692498+00:00",
+   "level": "info",
+   "message": "LLM request to openrouter (nvidia/nemotron-3.5-super-vl:free): success (3.6 s)",
+   "step": null
+  },
+  {
+   "created_at": "2026-12-28T10:50:07.710724+00:00",
+   "level": "info",
+   "message": "LLM answer from: openrouter (nvidia/nemotron-3.5-super-vl:free)",
+   "step": null
+  },
+  {
+   "created_at": "2026-12-28T10:50:07.741666+00:00",
+   "level": "warning",
+   "message": "LLM request to groq (openai/gpt-oss-20b): fallback to openrouter, it would wait 32 s",
+   "step": null
+  },
+  {
+   "created_at": "2026-12-28T10:50:09.390604+00:00",
+   "level": "info",
+   "message": "LLM request to openrouter (nvidia/nemotron-3.5-super-vl:free): success (1.6 s)",
+   "step": null
+  },
+  {
+   "created_at": "2026-12-28T10:50:09.409139+00:00",
+   "level": "info",
+   "message": "LLM answer from: openrouter (nvidia/nemotron-3.5-super-vl:free)",
+   "step": null
+  },
+  {
+   "created_at": "2026-12-28T10:50:09.441598+00:00",
+   "level": "warning",
+   "message": "LLM request to groq (openai/gpt-oss-20b): fallback to openrouter, it would wait 28 s",
+   "step": null
+  },
+  {
+   "created_at": "2026-12-28T10:50:12.265468+00:00",
+   "level": "info",
+   "message": "LLM request to openrouter (nvidia/nemotron-3.5-super-vl:free): success (1.1 s)",
+   "step": null
+  },
+  {
+   "created_at": "2026-12-28T10:50:12.283069+00:00",
+   "level": "info",
+   "message": "LLM answer from: openrouter (nvidia/nemotron-3.5-super-vl:free)",
+   "step": null
+  },
+  {
+   "created_at": "2026-12-28T10:50:12.310482+00:00",
+   "level": "warning",
+   "message": "LLM request to groq (openai/gpt-oss-20b): fallback to openrouter, it would wait 25 s",
+   "step": null
+  },
+  {
+   "created_at": "2026-12-28T10:50:36.065345+00:00",
+   "level": "info",
+   "message": "LLM request to openrouter (nvidia/nemotron-3.5-super-vl:free): success (21.6 s)",
+   "step": null
+  },
+  {
+   "created_at": "2026-12-28T10:50:36.083420+00:00",
+   "level": "info",
+   "message": "LLM answer from: openrouter (nvidia/nemotron-3.5-super-vl:free)",
+   "step": null
+  },
+  {
+   "created_at": "2026-12-28T10:50:36.132514+00:00",
+   "level": "info",
+   "message": "Wrote 31 claims for 10 of 10 variants",
+   "step": "explain"
+  },
+  {
+   "created_at": "2026-12-28T10:50:36.144572+00:00",
+   "level": "info",
+   "message": "verify_report started",
+   "step": "verify_report"
+  },
+  {
+   "created_at": "2026-12-28T10:50:36.242565+00:00",
+   "level": "info",
+   "message": "Verified 31 of 31 claims, report ready",
+   "step": "verify_report"
+  },
+  {
+   "created_at": "2026-12-28T10:50:36.267620+00:00",
+   "level": "info",
+   "message": "job done",
+   "step": null
+  }
+ ],
+ "job": {
+  "attempts": 1,
+  "cost_usd": 0.0,
+  "created_at": "2026-12-28T10:48:19.826259+00:00",
+  "filename": "demo_grch38.vcf",
+  "finished_at": "2026-12-28T10:50:36.255518+00:00",
+  "genome_build": "GRCh38",
+  "llm_requests": 13,
+  "params": {
+   "name": "Demo analysis (pre-computed)"
+  },
+  "started_at": "2026-12-28T10:48:21.040617+00:00",
+  "state": "done",
+  "state_json": {
+   "build": "GRCh38",
+   "build_assumed": false,
+   "build_confidence": "high",
+   "build_method": "header_lengths",
+   "build_warnings": [],
+   "contigs": {
+    "1": 248956422,
+    "10": 133797422,
+    "11": 135086622,
+    "12": 133275309,
+    "13": 114364328,
+    "14": 107043718,
+    "15": 101991189,
+    "16": 90338345,
+    "17": 83257441,
+    "18": 80373285,
+    "19": 58617616,
+    "2": 242193529,
+    "20": 64444167,
+    "21": 46709983,
+    "22": 50818468,
+    "3": 198295559,
+    "4": 190214555,
+    "5": 181538259,
+    "6": 170805979,
+    "7": 159345973,
+    "8": 145138636,
+    "9": 138394717,
+    "X": 156040895,
+    "Y": 57227415
+   },
+   "n_annotated": 90,
+   "n_claims": 31,
+   "n_claims_verified": 31,
+   "n_papers": 29,
+   "n_passed_qc": 90,
+   "n_records": 100,
+   "n_variants": 100,
+   "qc": {
+    "min_dp": 10,
+    "min_qual": 30.0,
+    "pass_only": true
+   },
+   "qc_fail_reasons": {
+    "filter_not_pass": 5,
+    "low_dp": 2,
+    "low_qual": 3
+   },
+   "reference": "GRCh38",
+   "report_ready": true,
+   "shortlist": [
+    "1:94103131:G:A",
+    "11:47335120:G:A",
+    "16:2111365:G:A",
+    "17:35577093:G:A",
+    "17:43092560:T:A",
+    "17:50197757:C:A",
+    "20:44413705:G:T",
+    "9:123371419:G:A",
+    "17:44380911:C:T",
+    "19:11110685:G:C"
+   ],
+   "skipped": {}
+  },
+  "step": "verify_report",
+  "tokens_in": 23777,
+  "tokens_out": 2108,
+  "updated_at": "2026-12-28T10:50:36.255518+00:00"
+ },
+ "papers": [
+  {
+   "abstract": "Mutation screening of the major autosomal dominant polycystic kidney disease (ADPKD) locus, PKD1, has proved difficult because of the large transcript and complex reiterated gene region. We have developed methods, employing long polymerase chain reaction (PCR) and specific reverse transcription-PCR, to amplify all of the PKD1 coding area. The gene was screened for mutations in 131 unrelated patients with ADPKD, using the protein-truncation test and direct sequencing. Mutations were identified in 57 families, and, including 24 previously characterized changes from this cohort, a detection rate of 52.3% was achieved in 155 families. Mutations were found in all areas of the gene, from exons 1 to 46, with no clear hotspot identified. There was no significant difference in mutation frequency between the single-copy and duplicated areas, but mutations were more than twice as frequent in the 3' half of the gene, compared with the 5' half. The majority of changes were predicted to truncate the protein through nonsense mutations (32%), insertions or deletions (29.6%), or splicing changes (6.2%), although the figures were biased by the methods employed, and, in sequenced areas, approximately 50% of all mutations were missense or in-frame. Studies elsewhere have suggested that gene conversion may be a significant cause of mutation at PKD1, but only 3 of 69 different mutations matched PKD1-like HG sequence. A relatively high rate of new PKD1 mutation was calculated, 1.8x10-5 mutations per generation, consistent with the many different mutations identified (69 in 81 pedigrees) and suggesting significant selection against mutant alleles. The mutation detection rate, in this study, of >50% is comparable to that achieved for other large multiexon genes and shows the feasibility of genetic diagnosis in this disorder.",
+   "journal": "American journal of human genetics",
+   "pmid": "11115377",
+   "source": null,
+   "title": "Mutation analysis of the entire PKD1 gene: genetic and diagnostic implications.",
+   "url": null,
+   "year": 2001
+  },
+  {
+   "abstract": "Stargardt disease is an ABCA4-associated retinopathy, which generally follows an autosomal recessive inheritance pattern and is a frequent cause of macular degeneration in childhood. ABCA4 displays significant allelic heterogeneity whereby different mutations can cause retinal diseases with varying severity and age of onset. A genotype-phenotype model has been proposed linking ABCA4 mutations, purported ABCA4 functional protein activity and severity of disease, as measured by degree of visual loss and the age of onset. It has, however, been difficult to verify this model statistically in observational studies, as the number of individuals sharing any particular mutation combination is typically low. Seven founder mutations have been identified in a large number of Caucasian Afrikaner patients in South Africa, making it possible to test the genotype-phenotype model. A generalised linear model was developed to predict and assess the relative pathogenic contribution of the seven mutations to the age of onset of Stargardt disease. It is shown that the pathogenicity of an individual mutation can differ significantly depending on the genetic context in which it occurs. The results reported here may be used to identify suitable candidates for inclusion in clinical trials, as well as guide the genetic counselling of affected individuals and families.",
+   "journal": "European journal of human genetics : EJHG",
+   "pmid": "23695285",
+   "source": null,
+   "title": "Stargardt disease: towards developing a model to predict phenotype.",
+   "url": null,
+   "year": 2013
+  },
+  {
+   "abstract": "Objective: To provide a comprehensive overview of all detected mutations in the ABCA4 gene in Spanish families with autosomal recessive retinal disorders, including Stargardt's disease (arSTGD), cone-rod dystrophy (arCRD), and retinitis pigmentosa (arRP), and to assess genotype-phenotype correlation and disease progression in 10 years by considering the type of variants and age at onset.\nDesign: Case series.\nParticipants: A total of 420 unrelated Spanish families: 259 arSTGD, 86 arCRD, and 75 arRP.\nMethods: Spanish families were analyzed through a combination of ABCR400 genotyping microarray, denaturing high-performance liquid chromatography, and high-resolution melting scanning. Direct sequencing was used as a confirmation technique for the identified variants. Screening by multiple ligation probe analysis was used to detect possible large deletions or insertions in the ABCA4 gene. Selected families were analyzed further by next generation sequencing.\nMain outcome measures: DNA sequence variants, mutation detection rates, haplotypes, age at onset, central or peripheral vision loss, and night blindness.\nResults: Overall, we detected 70.5% and 36.6% of all expected ABCA4 mutations in arSTGD and arCRD patient cohorts, respectively. In the fraction of the cohort where the ABCA4 gene was sequenced completely, the detection rates reached 73.6% for arSTGD and 66.7% for arCRD. However, the frequency of possibly pathogenic ABCA4 alleles in arRP families was only slightly higher than that in the general population. Moreover, in some families, mutations in other known arRP genes segregated with the disease phenotype.\nConclusions: An increasing understanding of causal ABCA4 alleles in arSTGD and arCRD facilitates disease diagnosis and prognosis and also is paramount in selecting patients for emerging clinical trials of therapeutic interventions. Because ABCA4-associated diseases are evolving retinal dystrophies, assessment of age at onset, accurate clinical diagnosis, and genetic testing are crucial. We suggest that ABCA4 mutations may be associated with a retinitis pigmentosa-like phenotype often as a consequence of severe (null) mutations, in cases of long-term, advanced disease, or both. Patients with classical arRP phenotypes, especially from the onset of the disease, should be screened first for mutations in known arRP genes and not ABCA4.",
+   "journal": "Ophthalmology",
+   "pmid": "23755871",
+   "source": null,
+   "title": "Outcome of ABCA4 disease-associated alleles in autosomal recessive retinal dystrophies: retrospective analysis in 420 Spanish families.",
+   "url": null,
+   "year": 2013
+  },
+  {
+   "abstract": "Familial hypertrophic cardiomyopathy (HCM) is usually caused by autosomal dominant pathogenic mutations in genes encoding sarcomeric or sarcomere-associated cardiac muscle proteins. The disease mainly affects adults, although young children with severe HCM have also been reported. We describe four unrelated neonates with lethal cardiomyopathy, and performed molecular studies to identify the genetic defect. We also present a literature overview of reported patients with compound heterozygous or homozygous pathogenic MYBPC3 mutations and describe their clinical characteristics. All four children presented with feeding difficulties, failure to thrive, and dyspnea. They died from cardiac failure before age 13 weeks. Features of left ventricular noncompaction were diagnosed in three patients. In the fourth, hypertrabeculation was not a clear feature, but could not be excluded. All of them had septal defects. Two patients were compound heterozygotes for the pathogenic c.2373dup p.(Trp792fs) and c.2827C>T p.(Arg943*) mutations, and two were homozygous for the c.2373dup and c.2827C>T mutations. All patients with biallelic truncating pathogenic mutations in MYBPC3 reported so far (n=21) were diagnosed with severe cardiomyopathy and/or died within the first few months of life. In 62% (13/21), septal defects or a patent ductus arteriosus accompanied cardiomyopathy. In contrast to heterozygous pathogenic mutations, homozygous or compound heterozygous truncating pathogenic MYBPC3 mutations cause severe neonatal cardiomyopathy with features of left ventricular noncompaction and septal defects in approximately 60% of patients.",
+   "journal": "European journal of human genetics : EJHG",
+   "pmid": "25335496",
+   "source": null,
+   "title": "Compound heterozygous or homozygous truncating MYBPC3 mutations cause lethal cardiomyopathy with features of noncompaction and septal defects.",
+   "url": null,
+   "year": 2015
+  },
+  {
+   "abstract": "We report five fetuses and a child from three families who shared a phenotype comprising cerebral ventriculomegaly and echogenic kidneys with histopathological findings of congenital nephrosis. The presenting features were greatly elevated maternal serum alpha-fetoprotein (MSAFP) or amniotic fluid alpha-fetoprotein (AFAFP) levels or abnormalities visualized on ultrasound scan during the second trimester of pregnancy. Exome sequencing revealed deleterious sequence variants in Crumbs, Drosophila, Homolog of, 2 (CRB2) consistent with autosomal-recessive inheritance. Two fetuses with cerebral ventriculomegaly and renal microcysts were compound heterozygotes for p.Asn800Lys and p.Trp759Ter, one fetus with renal microcysts was a compound heterozygote for p.Glu643Ala and p.Asn800Lys, and one child with cerebral ventriculomegaly, periventricular heterotopias, echogenic kidneys, and renal failure was homozygous for p.Arg633Trp in CRB2. Examination of the kidneys in one fetus showed tubular cysts at the corticomedullary junction and diffuse effacement of the epithelial foot processes and microvillous transformation of the renal podocytes, findings that were similar to those reported in congenital nephrotic syndrome, Finnish type, that is caused by mutations in nephrin (NPHS1). Loss of function for crb2b and nphs1 in Danio rerio were previously shown to result in loss of the slit diaphragms of the podocytes, leading to the hypothesis that nephrosis develops from an inability to develop a functional glomerular barrier. We conclude that the phenotype associated with CRB2 mutations is pleiotropic and that the condition is an important consideration in the evaluation of high MSAFP/AFAFP where a renal cause is suspected.",
+   "journal": "American journal of human genetics",
+   "pmid": "25557780",
+   "source": null,
+   "title": "CRB2 mutations produce a phenotype resembling congenital nephrosis, Finnish type, with cerebral ventriculomegaly and raised alpha-fetoprotein.",
+   "url": null,
+   "year": 2015
+  },
+  {
+   "abstract": "Sequence variants in CRB2 cause a syndrome with greatly elevated maternal serum alpha-fetoprotein and amniotic fluid alpha-fetoprotein levels, cerebral ventriculomegaly and renal findings similar to Finnish congenital nephrosis. All reported patients have been homozygotes or compound heterozygotes for sequence variants in the Crumbs, Drosophila, Homolog of, 2 (CRB2) genes. Variants affecting CRB2 function have also been identified in four families with steroid resistant nephrotic syndrome, but without any other known systemic findings. We ascertained five, previously unreported individuals with biallelic variants in CRB2 that were predicted to affect function. We compiled the clinical features of reported cases and reviewed available literature for cases with features suggestive of CRB2-related syndrome in order to better understand the phenotypic and genotypic manifestations. Phenotypic analyses showed that ventriculomegaly was a common clinical manifestation (9/11 confirmed cases), in contrast to the original reports, in which patients were ascertained due to renal disease. Two children had minor eye findings and one was diagnosed with a B-cell lymphoma. Further genetic analysis identified one family with two affected siblings who were both heterozygous for a variant in NPHS2 predicted to affect function and separate families with sequence variants in NPHS4 and BBS7 in addition to the CRB2 variants. Our report expands the clinical phenotype of CRB2-related syndrome and establishes ventriculomegaly and hydrocephalus as frequent manifestations. We found additional sequence variants in genes involved in kidney development and ciliopathies in patients with CRB2-related syndrome, suggesting that these variants may modify the phenotype.",
+   "journal": "European journal of human genetics : EJHG",
+   "pmid": "27004616",
+   "source": null,
+   "title": "Expansion of phenotype and genotypic data in CRB2-related syndrome.",
+   "url": null,
+   "year": 2016
+  },
+  {
+   "abstract": "The family of vertebrate Crumbs proteins, homologous to Drosophila Crumbs (Crb), share large extracellular domains with epidermal growth factor-like repeats and laminin-globular domains, a single transmembrane domain, and a short intracellular C-terminus containing a single membrane proximal 4.1/ezrin/radixin/moesin-binding domain and PSD-95/Discs large/ZO-1-binding motifs. There are 3 Crb genes in humans - Crumbs homolog-1 (CRB1), Crumbs homolog-2 (CRB2), and Crumbs homolog-3 (CRB3). Bilallelic loss-of-function mutations in CRB1 cause visual impairment, with Leber's congenital amaurosis and retinitis pigmentosa, whereas CRB2 mutations are associated with raised maternal serum and amniotic fluid alpha feto-protein levels, ventriculomegaly/hydrocephalus, and renal disease, ranging from focal segmental glomerulosclerosis to congenital Finnish nephrosis. CRB3 has not yet been associated with human disease. In this review, we summarize the phenotypic findings associated with deleterious sequence variants in CRB1 and CRB2. We discuss the mutational spectrum, animal models of loss of function for both genes and speculate on the likely mechanisms of disease.",
+   "journal": "Molecular syndromology",
+   "pmid": "27867342",
+   "source": null,
+   "title": "The Family of Crumbs Genes and Human Disease.",
+   "url": null,
+   "year": 2016
+  },
+  {
+   "abstract": "BACKGROUND: Familial hypercholesterolemia (FH) is an inherited disorder characterized by high plasma LDL-C (low-density lipoprotein-cholesterol) levels. The vast majority of FH patients carry a mutation in the coding region of LDLR, APOB, or PCSK9. We set out to identify the culprit genetic defect in a large family with clinical FH, in whom no mutations were identified in the coding regions of these FH genes.\nMETHODS: Whole genome sequencing was performed in 5 affected and 4 unaffected individuals from a family with an unexplained autosomal dominant FH trait. The effect on splicing of the identified novel intronic LDLR mutation was ascertained by cDNA sequencing. The prevalence of the novel variant was assessed in 1 245 FH patients without an FH causing mutation identified by Sanger sequencing and in 2 154 patients referred for FH analysis by next-generation sequencing (covering the intronic region).\nRESULTS: A novel deep intronic variant in LDLR (c.2140+103G>T) was found to cosegregate with high LDL-C in 5 patients, but was not present in 4 unaffected family members. The variant was shown to result in a 97 nucleotides insertion leading to a frameshift and premature stop codon in exon 15 of LDLR. The prevalence of the intronic variant was 0.24% (3/1245) in a cohort of FH patients without a known FH causing mutation and 0.23% (5/2154) in a population of FH patients referred for analysis by next-generation sequencing. Cosegregation analysis of a second family showed full penetrance of the novel variant with the FH phenotype over 3 generations.\nCONCLUSIONS: The c.2140+103G>T mutation in LDLR is a novel intronic variant identified in FH that cosegregates with the FH phenotype. Our findings underline the need to analyze the intronic regions of LDLR in patients with FH, especially those in whom no mutation is found in the coding regions of LDLR, APOB, or PCSK9.",
+   "journal": "Circulation. Genomic and precision medicine",
+   "pmid": "30562117",
+   "source": null,
+   "title": "A Deep Intronic Variant in LDLR in Familial Hypercholesterolemia.",
+   "url": null,
+   "year": 2018
+  },
+  {
+   "abstract": "BACKGROUND AND AIMS: More than 4970 variants in the low-density lipoprotein receptor (LDLR) gene and 350 variants in the proprotein convertase subtilisin/kexin 9 (PCSK9) gene have been reported in familial hypercholesterolemia (FH) patients. However, the effects of these variants on FH pathophysiology have not been fully clarified. We aimed to update the LDLR and PCSK9 variants in Japanese heterozygous FH (HeFH) patients and annotate their clinical significance for the genetic diagnosis of HeFH.\nMETHODS: A genetic analysis of the LDLR and PCSK9 genes was performed in 801 clinically diagnosed HeFH patients. The association of the pathogenic variants with the clinical FH phenotype was examined.\nRESULTS: Pathogenic variants in the LDLR and PCSK9 genes were found in 46% (n = 296) and 7.8% (n = 51) of unrelated FH patients (n = 650), respectively. The prevalence of Achilles tendon thickness was low (44%) in patients harbouring PCSK9 pathogenic variants. Furthermore, 17% of unrelated FH patients harboured one of five frequent LDLR pathogenic variants: c.1845+2T > C, c.1012T > A: p.(Cys338Ser), c.1297G > C: p.(Asp433His), c.1702C > G: p.(Leu568Val), and c.2431A > T: p.(Lys811*). Patients harbouring the c.1845+2T > C and c.1702C > G: p.(Leu568Val) variants had significantly lower serum LDL-cholesterol levels and higher serum HDL-cholesterol levels, respectively, compared with those harbouring the other LDLR pathogenic variants. The proportion of LDLR pathogenic variants was higher in patients with a younger age of coronary artery disease (CAD) onset and significantly decreased as the age of CAD onset increased.\nCONCLUSIONS: This study annotated the clinical significance and characteristics of LDLR and PCSK9 pathogenic variants in Japanese HeFH patients.",
+   "journal": "Atherosclerosis",
+   "pmid": "31491741",
+   "source": null,
+   "title": "Impact of LDLR and PCSK9 pathogenic variants in Japanese heterozygous familial hypercholesterolemia patients.",
+   "url": null,
+   "year": 2019
+  },
+  {
+   "abstract": "Mutations in retina-specific ATP-binding cassette transporter 4 (ABCA4) are responsible for over 95% of cases of Stargardt disease (STGD), as well as a minor proportion of retinitis pigmentosa (RP) and cone-rod dystrophy cases (CRD). Since the knowledge of the genetic causes of inherited retinal diseases (IRDs) in Poland is still scarce, the purpose of this study was to identify pathogenic ABCA4 variants in a subgroup of Polish IRD patients. We recruited 67 families with IRDs as a part of a larger study. The patients were screened with next generation sequencing using a molecular inversion probes (MIPs)-based technique targeting 108 genes involved in the pathogenesis of IRDs. All identified mutations were validated and their familial segregation was tested using Sanger sequencing. In the case of the most frequent complex allele, consisting of two variants in exon 12 and 21, familial segregation was tested using restriction fragment length polymorphism (RFLP). The most prevalent variant, a complex change c.[1622T>C;3113C>T], p.[Leu541Pro;Ala1038Val], was found in this cohort in 54% of all solved ABCA4-associated disorder cases, which is the highest frequency reported thus far. Additionally, we identified nine families displaying a pseudo-dominant mode of inheritance, indicating a high frequency of pathogenic variants within this population.",
+   "journal": "Genes",
+   "pmid": "31766579",
+   "source": null,
+   "title": "Genetic Spectrum of ABCA4-Associated Retinal Degeneration in Poland.",
+   "url": null,
+   "year": 2019
+  },
+  {
+   "abstract": "Purpose: Seven founder mutations in ABCA4 underlie a large proportion of Stargardt disease in the South African Caucasian population of Afrikaner descent. The Quick 7 assay was locally developed to test for these specific mutations and is available through the National Health Laboratory Service. However, in 2017 it was suggested that one of these mutations, c.2588G>C (p.Gly863Ala), is only pathogenic when present in cis with the c.5603A>T (p.Asn1868Ile) hypomorphic variant. Several patients and family members have been screened and have had their results delivered; thus, a retrospective analysis for the presence of c.5603A>T in all resolved ABCA4 cases was warranted.\nMethods: In this study, probands with biallelic mutations in ABCA4 and all families carrying the c.2588G>C variant were genotyped for c.5603A>T with restriction fragment length polymorphism analysis. Cosegregation analysis was performed to ascertain the phase of causative mutations.\nResults: The downgraded c.2588G>C variant was present in 26 families, of whom 24 (92.31%) also carried the hypomorphic variant (cis phase confirmation was possible in 12 families). Two families (7.69%) carried the downgraded variant without the hypomorphic variant; however, in these cases the second disease-causing variant had not been identified. These two families remained in research mode; therefore, family follow-up was not immediately required. Additionally, the hypomorphic variant occurred in cis with two of the other Quick 7 mutations.\nConclusions: This study adds to the evidence of the pathogenicity downgrade of c.2588G>C, as it results in disease when in cis with c.5603A>T in this cohort. This work highlights the value of a close link between research and diagnostic laboratories, in keeping abreast of the functionality of variants. It is recommended that the Quick 7 assay be expanded to include c.5603A>T, and that only the complex c.[2588G>C;5603A>T] allele be reported as pathogenic. Confirmation of cis or trans configuration of alleles by the inclusion of familial samples is strongly recommended.",
+   "journal": "Molecular vision",
+   "pmid": "32913387",
+   "source": null,
+   "title": "The impact of the c.5603A>T hypomorphic variant on founder mutation screening of ABCA4 for Stargardt disease in South Africa.",
+   "url": null,
+   "year": 2020
+  },
+  {
+   "abstract": "PURPOSE: To investigate the prevalence of biallelic PKD1 and PKD2 variants underlying very early onset (VEO) polycystic kidney disease (PKD) in a large international pediatric cohort referred for clinical indications over a 10-year period (2010-2020).\nMETHODS: All samples were tested by Sanger sequencing and multiplex ligation-dependent probe amplification (MLPA) of PKD1 and PKD2 genes and/or a next-generation sequencing panel of 15 additional cystic genes including PKHD1 and HNF1B. Two patients underwent exome or genome sequencing.\nRESULTS: Likely causative PKD1 or PKD2 variants were detected in 30 infants with PKD-VEO, 16 of whom presented in utero. Twenty-one of 30 (70%) had two variants with biallelic in trans inheritance confirmed in 16/21, 1 infant had biallelic PKD2 variants, and 2 infants had digenic PKD1/PKD2 variants. There was no known family history of ADPKD in 13 families (43%) and a de novo pathogenic variant was confirmed in 6 families (23%).\nCONCLUSION: We report a high prevalence of hypomorphic PKD1 variants and likely biallelic disease in infants presenting with PKD-VEO with major implications for reproductive counseling. The diagnostic interpretation and reporting of these variants however remains challenging using current American College of Medical Genetics and Genomics/Association for Molecular Pathology (ACMG/AMP) and Association of Clinical Genetic Science (ACGS) variant classification guidelines in PKD-VEO and other diseases affected by similar variants with incomplete penetrance.",
+   "journal": "Genetics in medicine : official journal of the American College of Medical Genetics",
+   "pmid": "33168999",
+   "source": null,
+   "title": "Biallelic inheritance of hypomorphic PKD1 variants is highly prevalent in very early onset polycystic kidney disease.",
+   "url": null,
+   "year": 2021
+  },
+  {
+   "abstract": "Familial hypercholesterolemia (FH) is a common autosomal codominant disorder, characterized by elevated low-density lipoprotein cholesterol levels causing premature atherosclerotic cardiovascular disease. About 2900 variants of LDLR, APOB, and PCSK9 genes potentially associated with FH have been described earlier. Nevertheless, the genetics of FH in a Russian population is poorly understood. The aim of this study is to present data on the spectrum of LDLR, APOB, and PCSK9 gene variants in a cohort of 595 index Russian patients with FH, as well as an additional systematic analysis of the literature for the period of 1995-2020 on LDLR, APOB and PCSK9 gene variants described in Russian patients with FH. We used targeted and whole genome sequencing to search for variants. Accordingly, when combining our novel data and the data of a systematic literature review, we described 224 variants: 187 variants in LDLR, 14 variants in APOB, and 23 variants in PCSK9. A significant proportion of variants, 81 of 224 (36.1%), were not described earlier in FH patients in other populations and may be specific for Russia. Thus, this study significantly supplements knowledge about the spectrum of variants causing FH in Russia and may contribute to a wider implementation of genetic diagnostics in FH patients in Russia.",
+   "journal": "Genes",
+   "pmid": "33418990",
+   "source": null,
+   "title": "The LDLR, APOB, and PCSK9 Variants of Index Patients with Familial Hypercholesterolemia in Russia.",
+   "url": null,
+   "year": 2021
+  },
+  {
+   "abstract": "BACKGROUND: Hypertrophic cardiomyopathy (HCM) is the most prevalent monogenic heart disease, commonly caused by truncating variants in the MYBPC3 gene. HCM is an important cause of sudden cardiac death; however, overall prognosis is good and penetrance in genotype-positive individuals is incomplete. The underlying mechanisms are poorly understood and risk stratification remains limited.\nAIM: To create a nationwide cohort of carriers of truncating MYBPC3 variants for identification of predictive biomarkers for HCM development and progression.\nMETHODS: In the multicentre, observational BIO FOr CARe (Identification of BIOmarkers of hypertrophic cardiomyopathy development and progression in Dutch MYBPC3 FOunder variant CARriers) cohort, carriers of the c.2373dupG, c.2827C > T, c.2864_2865delCT and c.3776delA MYBPC3 variants are included and prospectively undergo longitudinal blood collection. Clinical data are collected from first presentation onwards. The primary outcome constitutes a composite endpoint of HCM progression (maximum wall thickness ≥ 20 mm, septal reduction therapy, heart failure occurrence, sustained ventricular arrhythmia and sudden cardiac death).\nRESULTS: So far, 250 subjects (median age 54.9 years (interquartile range 43.3, 66.6), 54.8% male) have been included. HCM was diagnosed in 169 subjects and dilated cardiomyopathy in 4. The primary outcome was met in 115 subjects. Blood samples were collected from 131 subjects.\nCONCLUSION: BIO FOr CARe is a genetically homogeneous, phenotypically heterogeneous cohort incorporating a clinical data registry and longitudinal blood collection. This provides a unique opportunity to study biomarkers for HCM development and prognosis. The established infrastructure can be extended to study other genetic variants. Other centres are invited to join our consortium.",
+   "journal": "Netherlands heart journal : monthly journal of the Netherlands Society of Cardiology and the Netherlands Heart Foundation",
+   "pmid": "33532905",
+   "source": null,
+   "title": "BIO FOr CARE: biomarkers of hypertrophic cardiomyopathy development and progression in carriers of Dutch founder truncating MYBPC3 variants-design and status.",
+   "url": null,
+   "year": 2021
+  },
+  {
+   "abstract": "The tumor suppressor BRCA1 accumulates at sites of DNA damage in a ubiquitin-dependent manner. In this work, we revisit the role of RAP80 in promoting BRCA1 recruitment to damaged chromatin. We find that RAP80 acts redundantly with the BRCA1 RING domain to promote BRCA1 recruitment to DNA damage sites. We show that that RNF8 E3 ligase acts upstream of both the RAP80- and RING-dependent activities, whereas RNF168 acts uniquely upstream of the RING domain. BRCA1 RING mutations that do not impact BARD1 interaction, such as the E2 binding-deficient I26A mutation, render BRCA1 unable to accumulate at DNA damage sites in the absence of RAP80. Cells that combine BRCA1 I26A and mutations that disable the RAP80-BRCA1 interaction are hypersensitive to PARP inhibition and are unable to form RAD51 foci. Our results suggest that in the absence of RAP80, the BRCA1 E3 ligase activity is necessary for recognition of histone H2A Lys13/Lys15 ubiquitylation by BARD1, although we cannot rule out the possibility that the BRCA1 RING facilitates ubiquitylated nucleosome recognition in other ways.",
+   "journal": "EMBO reports",
+   "pmid": "34726323",
+   "source": null,
+   "title": "Two redundant ubiquitin-dependent pathways of BRCA1 localization to DNA damage sites.",
+   "url": null,
+   "year": 2021
+  },
+  {
+   "abstract": "Breast cancer gene 1 (BRCA1) and BRCA2 are tumor suppressors involved in DNA damage response and repair. Carriers of germline pathogenic or likely pathogenic variants in BRCA1 or BRCA2 have significantly increased lifetime risks of breast cancer, ovarian cancer, and other cancer types; this phenomenon is known as hereditary breast and ovarian cancer (HBOC) syndrome. Accurate interpretation of BRCA1 and BRCA2 variants is important not only for disease management in patients, but also for determining preventative measures for their families. BRCA1:c.132C>T (p.Cys44=) is a synonymous variant recorded in the ClinVar database with \"conflicting interpretations of its pathogenicity\". Here, we report our clinical tests in which we identified this variant in two unrelated patients, both of whom developed breast cancer at an early age with ovarian presentation a few years later and had a family history of relevant cancers. Minigene assay showed that this change caused a four-nucleotide loss at the end of exon 3, resulting in a truncated p.Cys44Tyrfs*5 protein. Reverse transcription-polymerase chain reaction identified two fragments (123 and 119 bp) using RNA isolated from patient blood samples, in consistency with the results of the minigene assay. Collectively, we classified BRCA1:c.132C>T (p.Cys44=) as a pathogenic variant, as evidenced by functional studies, RNA analysis, and the patients' family histories. By analyzing variants recorded in the BRCA Exchange database, we found synonymous changes at the ends of exons could potentially influence splicing; meanwhile, current in silico tools could not predict splicing changes efficiently if the variants were in the middle of an exon, or in the deep intron region. Future studies should attempt to identify variants that influence gene expression and post-transcription modifications to improve our understanding of BRCA1 and BRCA2, as well as their related cancers.",
+   "journal": "Frontiers in oncology",
+   "pmid": "35087763",
+   "source": null,
+   "title": "Characterization of Synonymous BRCA1:c.132C>T as a Pathogenic Variant.",
+   "url": null,
+   "year": 2021
+  },
+  {
+   "abstract": "The majority of high-grade serous ovarian cancers (HGSCs) are deficient in homologous recombination (HR) DNA repair, most commonly due to mutations or hypermethylation of the BRCA1/2 genes. We aimed to discover how BRCA1/2 mutations shape the cellular phenotypes and spatial interactions of the tumor microenvironment. Using a highly multiplex immunofluorescence and image analysis we generate spatial proteomic data for 21 markers in 124,623 single cells from 112 tumor cores originating from 31 tumors with BRCA1/2 mutation (BRCA1/2mut), and from 13 tumors without alterations in HR genes. We identify a phenotypically distinct tumor microenvironment in the BRCA1/2mut tumors with evidence of increased immunosurveillance. Importantly, we report a prognostic role of a proliferative tumor-cell subpopulation, which associates with enhanced spatial tumor-immune interactions by CD8+ and CD4 + T-cells in the BRCA1/2mut tumors. The single-cell spatial landscapes indicate distinct patterns of spatial immunosurveillance with the potential to improve immunotherapeutic strategies and patient stratification in HGSC.",
+   "journal": "Nature communications",
+   "pmid": "35149709",
+   "source": null,
+   "title": "Single-cell tumor-immune microenvironment of BRCA1/2 mutated high-grade serous ovarian cancer.",
+   "url": null,
+   "year": 2022
+  },
+  {
+   "abstract": "Autosomal dominant polycystic kidney disease (ADPKD), among the most common human genetic conditions and a frequent etiology of kidney failure, is primarily caused by heterozygous PKD1 mutations. Kidney cyst formation occurs when PKD1 dosage falls below a critical threshold. However, no framework exists to harness the remaining allele or reverse PKD1 decline. Here, we show that mRNAs produced by the noninactivated PKD1 allele are repressed via their 3'-UTR miR-17 binding element. Eliminating this motif (Pkd1∆17) improves mRNA stability, raises Polycystin-1 levels, and alleviates cyst growth in cellular, ex vivo, and mouse PKD models. Remarkably, Pkd2 is also inhibited via its 3'-UTR miR-17 motif, and Pkd2∆17-induced Polycystin-2 derepression retards cyst growth in Pkd1-mutant models. Moreover, acutely blocking Pkd1/2 cis-inhibition, including after cyst onset, attenuates murine PKD. Finally, modeling PKD1∆17 or PKD2∆17 alleles in patient-derived primary ADPKD cultures leads to smaller cysts, reduced proliferation, lower pCreb1 expression, and improved mitochondrial membrane potential. Thus, evading 3'-UTR cis-interference and enhancing PKD1/2 mRNA translation is a potentially mutation-agnostic ADPKD-arresting approach.",
+   "journal": "Nature communications",
+   "pmid": "35965273",
+   "source": null,
+   "title": "PKD1 and PKD2 mRNA cis-inhibition drives polycystic kidney disease progression.",
+   "url": null,
+   "year": 2022
+  },
+  {
+   "abstract": "Aims/introduction: To investigate the genetic background of Japanese patients with suspected maturity-onset diabetes of the young (MODY).\nMaterials and methods: On 340 proband patients referred from across Japan, genomic variants were analyzed using a targeted multigene panel analysis combined with the multiplex ligation probe amplification (MLPA) analysis, mitochondrial m.3243A > G analysis and methylation-specific polymerase chain reaction of the imprinted 6q24 locus. Pathogenic/likely pathogenic variants were listed according to the 2015 American College of Medical Genetics and Genomics and the Association for Molecular Pathology criteria. Additionally, variants with a population frequency <0.001 and Combined Annotation Dependent Depletion score >20 (CS >20) were listed as rare variants of uncertain significance-CS >20.\nResults: A total of 157 pathogenic/likely pathogenic variants and 44 rare variants of uncertain significance-CS >20 were identified. In the pathogenic/likely pathogenic variants, alterations in the GCK gene were the most common (82, 52.2%) followed by HNF1A (29, 18.5%), HNF4A (13, 8.3%) and HNF1B (13, 8.3%). One patient was a 29.5% mosaic with a truncating INSR variant. In the rare variants of uncertain significance-CS >20, 20 (45.5%) were in the genes coding for the adenosine triphosphate-sensitive potassium channel, KCNJ11 or ABCC8, and four were in the genes of the insulin-signaling pathway, INSR and PIK3R1. Four variants in ABCC8 were previously reported in patients with congenital hyperinsulinism, suggesting the inactivating nature of these variants, and at least two of our patients had a history of congenital hyperinsulinism evolving into diabetes. In two patients with INSR or PIK3R1 variants, insulin resistance was evident at diagnosis.\nConclusions: Causative genomic variants could be identified in at least 46.2% of clinically suspected MODY patients. ABCC8-MODY with inactivating variants could represent a distinct category of MODY. Genes of insulin resistance should be included in the sequencing panel for MODY.",
+   "journal": "Journal of diabetes investigation",
+   "pmid": "36504295",
+   "source": null,
+   "title": "Targeted gene panel analysis of Japanese patients with maturity-onset diabetes of the young-like diabetes mellitus: Roles of inactivating variants in the ABCC8 and insulin resistance genes.",
+   "url": null,
+   "year": 2023
+  },
+  {
+   "abstract": "BACKGROUND: Autosomal dominant polycystic kidney disease (ADPKD) occurs in 1 in 500-4000 people worldwide. Genetic mutation is a biomarker for predicting renal dysfunction in patients with ADPKD. In this study, we performed a genetic analysis of Japanese patients with ADPKD to investigate the prognostic utility of genetic mutations in predicting renal function outcomes.\nMETHODS: Patients clinically diagnosed with ADPKD underwent a panel genetic test for germline mutations in PKD1 and PKD2. This study was conducted with the approval of the Ethics Committee of Juntendo University (no. 2019107).\nRESULTS: Of 436 patients, 366 (83.9%) had genetic mutations. Notably, patients with PKD1 mutation had a significantly decreased ΔeGFR/year compared to patients with PKD2 mutation, indicating a progression of renal dysfunction (-3.50 vs. -2.04 mL/min/1.73 m2/year, p = 0.066). Furthermore, PKD1 truncated mutations had a significantly decreased ΔeGFR/year compared to PKD1 non-truncated mutations in the population aged over 65 years (-6.56 vs. -2.16 mL/min/1.73 m2/year, p = 0.049). Multivariate analysis showed that PKD1 mutation was a more significant risk factor than PKD2 mutation (odds ratio, 1.81; 95% confidence interval, 1.11-3.16; p = 0.020).\nCONCLUSIONS: The analysis of germline mutations can predict renal prognosis in Japanese patients with ADPKD, and PKD1 mutation is a biomarker of ADPKD.",
+   "journal": "Biomolecules",
+   "pmid": "37509056",
+   "source": null,
+   "title": "PKD1 Mutation Is a Biomarker for Autosomal Dominant Polycystic Kidney Disease.",
+   "url": null,
+   "year": 2023
+  },
+  {
+   "abstract": "BACKGROUND: Autosomal dominant polycystic kidney disease (ADPKD) is mainly caused by heterogeneous variants in the PKD1 and PKD2 genes. Genetic analysis of PKD1 has been challenging due to homology with 6 PKD1 pseudogenes and high GC content.\nMETHODS: A single-tube multiplex long-range-PCR and long-read sequencing-based assay termed \"comprehensive analysis of ADPKD\" (CAPKD) was developed and evaluated in 170 unrelated patients by comparing to control methods including next-generation sequencing (NGS) and multiplex ligation-dependent probe amplification.\nRESULTS: CAPKD achieved highly specific analysis of PKD1 with a residual noise ratio of 0.05% for the 6 pseudogenes combined. CAPKD identified PKD1 and PKD2 variants (ranging from variants of uncertain significance to pathogenic) in 160 out of the 170 patients, including 151 single-nucleotide variants (SNVs) and insertion-deletion variants (indels), 6 large deletions, and one large duplication. Compared to NGS, CAPKD additionally identified 2 PKD1 variants (c.78_96dup and c.10729_10732dup). Overall, CAPKD increased the rate of variant detection from 92.9% (158/170) to 94.1% (160/170), and the rate of diagnosis with pathogenic or likely pathogenic variants from 82.4% (140/170) to 83.5% (142/170). CAPKD also directly determined the cis-/trans-configurations in 11 samples with 2 or 3 SNVs/indels, and the breakpoints of 6 large deletions and one large duplication, including 2 breakpoints in the intron 21 AG-repeat of PKD1, which could only be correctly characterized by aligning to T2T-CHM13.\nCONCLUSIONS: CAPKD represents a comprehensive and specific assay toward full characterization of PKD1 and PKD2 variants, and improves the genetic diagnosis for ADPKD.",
+   "journal": "Clinical chemistry",
+   "pmid": "38527221",
+   "source": null,
+   "title": "Comprehensive Analysis of PKD1 and PKD2 by Long-Read Sequencing in Autosomal Dominant Polycystic Kidney Disease.",
+   "url": null,
+   "year": 2024
+  },
+  {
+   "abstract": "Hypertrophic cardiomyopathy (HCM) is frequently caused by mutations in the MYPBC3 gene, which encodes the cardiac myosin-binding protein C (cMyBP-C). Most pathogenic variants in MYPBC3 are either nonsense mutations or result in frameshifts, suggesting that the primary disease mechanism involves reduced functional cMyBP-C protein levels within sarcomeres. However, a subset of MYPBC3 variants are missense mutations, and the molecular mechanisms underlying their pathogenicity remain elusive. Upon in vitro differentiation into cardiomyocytes, induced pluripotent stem cells (iPSCs) derived from HCM patients represent a valuable resource for disease modeling. In this study, we generated two iPSC lines from peripheral blood mononuclear cells (PBMCs) of a female with early onset and severe HCM linked to the MYBPC3: c.772G > A variant. Although this variant was initially classified as a missense mutation, recent studies indicate that it interferes with splicing and results in a frameshift. The generated iPSC lines exhibit a normal karyotype and display hallmark characteristics of pluripotency, including the ability to undergo trilineage differentiation. These novel iPSCs expand the existing repertoire of MYPBC3-mutated cell lines, broadening the spectrum of resources for exploring how diverse mutations induce HCM. They additionally offer a platform to study potential secondary genetic elements contributing to the pronounced disease severity observed in this individual.",
+   "journal": "Human cell",
+   "pmid": "38762696",
+   "source": null,
+   "title": "Generation of induced pluripotent stem cells from an individual with early onset and severe hypertrophic cardiomyopathy linked to MYBPC3: c.772G > A mutation.",
+   "url": null,
+   "year": 2024
+  },
+  {
+   "abstract": "The discovery of BRCA1 and BRCA2 as tumor susceptibility genes and their role in genome maintenance has transformed our understanding of hereditary breast and ovarian cancer. This review traces the evolution of BRCA1/2 research over the past 30 years, highlighting key discoveries in the field and their contributions to tumor development. Additionally, we discuss current preventive measures for BRCA1/2 mutation carriers and targeted treatment options based on the concept of synthetic lethality. Finally, we explore the challenges of acquired therapy resistance and discuss potential alternative avenues for targeting BRCA1/2 mutant tumors.",
+   "journal": "Genes & development",
+   "pmid": "39510841",
+   "source": null,
+   "title": "BRCA1 and BRCA2: from cancer susceptibility to synthetic lethality.",
+   "url": null,
+   "year": 2025
+  },
+  {
+   "abstract": "Hypertrophic cardiomyopathy (HCM) is often caused by pathogenic or likely pathogenic variants, of which 30-50 % involve a variant in the gene encoding cardiac myosin-binding protein-C (MYBPC3). We generated human induced pluripotent stem cell lines from five individuals from two families carrying a pathogenic Dutch MYBPC3 founder variant: c.2373insG (n = 2) and c.2827C > T (n = 3), with highly variable disease expression. Peripheral blood mononuclear cells were reprogrammed using episomal plasmids. All cell lines express pluripotent markers, exhibit a normal karyotype, and could differentiate into derivatives of each germ layers in vitro. These cell lines can serve as disease model to investigate HCM pathogenesis.",
+   "journal": "Stem cell research",
+   "pmid": "40250125",
+   "source": null,
+   "title": "Generation of induced pluripotent stem cell lines from five individuals from two families carrying a pathogenic Dutch MYBPC3 founder variant with variable degrees of hypertrophic cardiomyopathy.",
+   "url": null,
+   "year": 2025
+  },
+  {
+   "abstract": "MYBPC3 pathogenic variants are the most common cause of hypertrophic cardiomyopathy (HCM) and are associated with significant phenotypic heterogeneity. Despite their pathogenic potential, MYBPC3 founder variants persist within specific populations. This study investigates the MYBPC3 c.2309-2 A > G splice variant hypothesizing its founder origin in central Italy. The aim was to confirm the presence of a common haplotype, assess its molecular and clinical impact, and compare the phenotype with that of other MYBPC3 founder variants. Among the 5251 HCM patients recruited at eight Italian referral centers, 1108 probands (21.1%) were identified as carriers of pathogenic or likely pathogenic MYBPC3 variants, and among these, 11.6% carried the c.2309-2 A > G variant. Haplotype reconstruction using short tandem repeats and tag-SNPs revealed a unique 5.2 Mb haplotype segregating with the c.2309-2 A > G variant in all carriers. Age estimation suggested that the variant originated approximately 481 years ago, likely in the Lazio region with clustering in Rome. Clinically, carriers exhibited variable expressivity with age-and sex-dependent penetrance. Males showed earlier onset, higher penetrance and greater disease severity compared to females. RNA analysis showed the retention of both introns 23 and 24, and significantly reduced MYBPC3 expression consistent with haploinsufficiency. Comparative analysis with other MYBPC3 founder variants highlighted differences in phenotypic expression, particularly in left ventricular wall thickness and clinical outcomes. This study establishes c.2309-2 A > G as an Italian MYBPC3 founder mutation, enhancing the understanding of HCM genetics and regional founder effects. These findings emphasize the importance of targeted genetic screening and personalized management for MYBPC3 c.2309-2 A > G carriers.",
+   "journal": "European journal of human genetics : EJHG",
+   "pmid": "40450116",
+   "source": null,
+   "title": "MYBPC3 c.2309-2A>G: exploring a founder variant in Italian hypertrophic cardiomyopathy patients.",
+   "url": null,
+   "year": 2025
+  },
+  {
+   "abstract": "BRCA1 (breast cancer 1, early onset) is originally identified as a tumor suppressor in hereditary breast and ovarian cancer. Recent studies have suggested that BRCA1 contributes to the cell fate decisions in mammary epithelium. Although BRCA1 has been shown to be expressed in the thymus, its physiologic role(s) in the thymus remain unclear. In this study, we found that BRCA1 was expressed in a subset of thymic medullary epithelial cells: epithelial cell adhesion molecule (EpCAM, CD326) positive, UEA-1 ligand positive, and Aire negative. To clarify its functional significance, we analyzed the differentiation of thymic epithelial cells in mice in which BRCA1 was specifically deleted in K14-expressing cells. Interestingly, conditional BRCA1-deficient mice displayed enhanced development of Hassall's corpuscles. Notably, thymoproteasome catalytic subunit β5t (proteasome subunit beta 11), a marker of cortical thymic epithelial cells (cTECs), was frequently detected adjacent to Hassall's corpuscles in BRCA1 knockout mice. In addition, medullary β5t+ cells appeared to differentiate into cTECs. In addition, BRCA1 deficiency led to increased generation of regulatory T cells. Thus, BRCA1 was also found to regulate epithelial differentiation in the thymus. Our observations in BRCA1-deficient mice may be relevant to understanding the immune system in human with BRCA1 germline mutations.",
+   "journal": "ImmunoHorizons",
+   "pmid": "41347767",
+   "source": null,
+   "title": "BRCA1 deficiency leads to aberrant epithelial differentiation in the thymus.",
+   "url": null,
+   "year": 2025
+  },
+  {
+   "abstract": "BACKGROUND: Inherited variants in the LDL receptor (LDLR) gene are the most common cause of familial hypercholesterolemia (FH), significantly increasing coronary artery disease risk. Early identification of pathogenic LDLR variants enables prompt intervention with lipid-lowering therapies; however, the majority of LDLR variants observed in the population have uncertain or absent clinical classifications, limiting the potential to improve clinical management.\nMETHODS: We developed an innovative, activity-normalized prime editing screening pipeline to measure the impact of 5,184 LDLR coding variants on LDL-cholesterol (LDL-C) uptake. Through pairing a genotypic outcome reporter with every prime editing guide RNA (pegRNA), we adjust phenotypic measurements to account for variable editing efficiency, extending activity normalization to prime editing for the first time at this scale. Further, we use a statistical estimation approach that leverages measurements for all missense variants at a given position to denoise the resulting scores.\nRESULTS: We show that prime editing-mediated reporter editing correlates with endogenous variant installation frequency, allowing activity normalization to improve imputation of LDLR variant effect. Our optimized prime editing assay identifies a broad, continuous spectrum of variant functional effects. We achieve robust separation of pathogenic vs. benign ClinVar variants and concordance between experimentally derived functional scores and LDL-C levels measured in UK Biobank participants. Further, when calibrating the strength of evidence provided by this functional screening data to align with the ACMG/AMP variant interpretation guidelines, and integrating additional sources of evidence, a majority of currently unclassified rare LDLR variants meet evidence thresholds for reclassification. We use the broad coverage of this screen to gain insight into how apolipoproteins bind to LDLR. In particular, we identify and characterize rare LDLR variants that enhance LDL-C uptake through increased interaction with apolipoprotein B. Finally, we compare prime editing-based functional scores with those derived from recent base editing and cDNA-based LDLR variant screens, showing that these approaches all show robust correlation with clinically observed LDL-C levels and computational scores, while prime editing identifies candidate splice-altering coding variants that are not modeled by cDNA screening.\nCONCLUSIONS: Altogether, our approach demonstrates the power of prime editing to significantly improve understanding of how variants in LDLR impact function and contribute to FH.",
+   "journal": "bioRxiv : the preprint server for biology",
+   "pmid": "41473288",
+   "source": null,
+   "title": "LDLR variant classification through activity-normalized prime editing screening.",
+   "url": null,
+   "year": 2025
+  },
+  {
+   "abstract": "BACKGROUND AND AIMS: Thyroid hormones regulate lipoprotein metabolism-primarily by up-regulating the LDL receptor. Whether TSH relates to LDL-C in hypercholesterolemic children, and whether this depends on familial hypercholesterolemia (FH) status or the underlying defective gene, is uncertain. We evaluated TSH-lipid associations in prepubertal children and tested effect modification by FH status and, within FH, by gene with a pathogenic variant (LDLR vs APOB).\nMETHODS: We performed a cross-sectional study of prepubertal children referred to the Slovenian national tertiary center through the universal FH screening program or cascade screening. Eligibility required concurrent TSH and fasting lipid measurement and completed genetic testing (pathogenic/likely pathogenic variants in LDLR/APOB/PCSK9 vs polygenic hypercholesterolemia).\nRESULTS: Among 738 children, 182 (24.7%) were FH-positive (LDLR 132; APOB 50). In the pooled cohort, TSH did not correlate with age or lipids (all p ≥ 0.050). After sex stratification, TSH correlated with triglycerides only in males (ρ = 0.156; p = 0.012). In FH-positive children, TSH correlated with total cholesterol, LDL-cholesterol, and ApoB (ρ ~ 0.184-0.207; all p < 0.050), with no associations in FH-negative children. Interaction testing confirmed effect modification by FH (TSH × FH β = 0.141 mmol/L per mIU/L, p = 0.023). Within FH-positive children, a positive TSH-LDL-C slope was seen in LDLR carriers (β = 0.237, p = 0.004) but not in APOB carriers (β = -0.065, p = 0.655).\nCONCLUSIONS: TSH was positively associated with LDL-C only in FH due to LDLR variants, not in APOB carriers. These findings suggest that genetic background may shape hormonal sensitivity, and that attention to thyroid status could be particularly relevant in LDLR-FH.",
+   "journal": "Atherosclerosis",
+   "pmid": "41707497",
+   "source": null,
+   "title": "LDLR and APOB pathogenic variants predict discordant TSH effect on LDL-C.",
+   "url": null,
+   "year": 2026
+  },
+  {
+   "abstract": "Purpose: Inherited retinal dystrophies (IRDs) are a diverse group of genetic disorders that lead to progressive vision loss, with non-syndromic and syndromic retinitis pigmentosa (RP) being one of the most common and genetically heterogeneous forms. This study aimed to explore the genetic landscape of IRDs in the white Polish cohort.\nMethods: A total of 203 individuals were recruited, including 159 with RP, 21 with Usher syndrome, 16 with cone-rod dystrophy, four with Bardet-Biedl syndrome, and three with Leber congenital amaurosis. Whole-exome sequencing (WES) was used to identify pathogenic variants associated with IRDs.\nResults: Pathogenic variants were detected in 132 participants (65.0%), with a diagnostic yield of 63.7% for RP-related mutations. The most frequent causative variants were located in the ABCA4 and USH2A genes, which accounted for 24% and 16% of the identified variants, respectively. Additionally, 24 novel variants of diverse molecular character were identified, including large deletions and frameshift mutations, reflecting substantial heterogeneity in their molecular nature.\nConclusions: This comprehensive genetic analysis not only supports the molecular diagnosis of IRDs in the Polish population but also highlights the usefulness of WES in determining the genetic causes of hereditary retinal dystrophies and identifying new causative variants. Consequently, a dedicated gene panel will be developed to support molecular diagnosis of RP and related IRDs. The collected clinical, imaging, and genetic data may also be useful for future analyses integrating genotype-phenotype correlations, as well as phenotype-phenotype correlations.",
+   "journal": "Investigative ophthalmology & visual science",
+   "pmid": "42803640",
+   "source": null,
+   "title": "Clinical and Population-Specific Insights Into Inherited Retinal Dystrophies From Whole-Exome Sequencing of the Polish Cohort.",
+   "url": null,
+   "year": 2026
+  }
+ ],
+ "report": {
+  "created_at": "2026-12-28T10:50:36.217377+00:00",
+  "markdown": "> **Research use only. Not a diagnostic tool. Use public or anonymised data only.**\n\n# Variant research report\n\n## File\n- File: demo\\_grch38.vcf\n- Genome build: GRCh38 (header\\_lengths, high confidence)\n\n## QC summary\n\n| Measure | Count |\n|---|---|\n| Records in the file | 100 |\n| Variants (multiallelic records split) | 100 |\n| Passed QC | 90 |\n| Failed QC | 10 |\n| - FILTER is not PASS | 5 |\n| - DP below the limit | 2 |\n| - QUAL below the limit | 3 |\n\n## Shortlist (by research priority score)\n\n1. ABCA4 · score 15 · chr1:94103131 G>A · ClinVar: Pathogenic (reviewed by expert panel)\n2. MYBPC3 · score 15 · chr11:47335120 G>A · ClinVar: Pathogenic (multiple submitters, no conflicts)\n3. PKD1 · score 15 · chr16:2111365 G>A · ClinVar: Pathogenic (multiple submitters, no conflicts)\n4. PEX12 · score 15 · chr17:35577093 G>A · ClinVar: Pathogenic (multiple submitters, no conflicts)\n5. BRCA1 · score 15 · chr17:43092560 T>A · ClinVar: Pathogenic (reviewed by expert panel)\n6. COL1A1 · score 15 · chr17:50197757 C>A · ClinVar: Pathogenic (multiple submitters, no conflicts)\n7. HNF4A · score 15 · chr20:44413705 G>T · ClinVar: Pathogenic (reviewed by expert panel)\n8. CRB2 · score 15 · chr9:123371419 G>A · ClinVar: Pathogenic (multiple submitters, no conflicts)\n9. ITGA2B · score 14 · chr17:44380911 C>T · ClinVar: Likely pathogenic (reviewed by expert panel)\n10. LDLR · score 14 · chr19:11110685 G>C · ClinVar: Likely pathogenic (multiple submitters, no conflicts)\n\n## Evidence table\n\n| # | Gene | Variant | Research priority score | Score breakdown | ClinVar ID | PMIDs | Verified claims |\n|---|---|---|---|---|---|---|---|\n| 1 | ABCA4 | chr1:94103131 G>A | 15 | cadd 2, sift 0, rarity 3, clinvar 5, polyphen 0, consequence 5 | VCV000099300 | 32913387, 31766579, 23755871, 42803640, 23695285 | 1 |\n| 2 | MYBPC3 | chr11:47335120 G>A | 15 | cadd 2, sift 0, rarity 3, clinvar 5, polyphen 0, consequence 5 | VCV000037039 | 40250125, 33532905, 25335496, 40450116, 38762696 | 5 |\n| 3 | PKD1 | chr16:2111365 G>A | 15 | cadd 2, sift 0, rarity (not in gnomAD) 3, clinvar 5, polyphen 0, consequence 5 | VCV003035403 | 38527221, 37509056, 35965273, 33168999, 11115377 | 5 |\n| 4 | PEX12 | chr17:35577093 G>A | 15 | cadd 2, sift 0, rarity 3, clinvar 5, polyphen 0, consequence 5 | VCV000555548 | – | 1 |\n| 5 | BRCA1 | chr17:43092560 T>A | 15 | cadd 2, sift 0, rarity (not in gnomAD) 3, clinvar 5, polyphen 0, consequence 5 | VCV000266325 | 39510841, 41347767, 35149709, 34726323, 35087763 | 3 |\n| 6 | COL1A1 | chr17:50197757 C>A | 15 | cadd 2, sift 1, rarity (not in gnomAD) 3, clinvar 5, polyphen 1, consequence 3 | VCV000451155 | – | 1 |\n| 7 | HNF4A | chr20:44413705 G>T | 15 | cadd 2, sift 0, rarity (not in gnomAD) 3, clinvar 5, polyphen 0, consequence 5 | VCV003068531 | 36504295 | 3 |\n| 8 | CRB2 | chr9:123371419 G>A | 15 | cadd 2, sift 0, rarity 3, clinvar 5, polyphen 0, consequence 5 | VCV000180704 | 25557780, 27004616, 27867342 | 6 |\n| 9 | ITGA2B | chr17:44380911 C>T | 14 | cadd 2, sift 1, rarity 3, clinvar 4, polyphen 1, consequence 3 | VCV000977127 | – | 2 |\n| 10 | LDLR | chr19:11110685 G>C | 14 | cadd 2, sift 1, rarity (not in gnomAD) 3, clinvar 4, polyphen 1, consequence 3 | VCV000801200 | 41707497, 41473288, 33418990, 31491741, 30562117 | 4 |\n\n## AI findings\n\nWritten by an AI model. Each citation was checked automatically, not by an expert.\n\n### ABCA4 · chr1:94103131 G>A\n\n- The ABCA4 variant c.454C\\>T (1:94103131:G:A) is classified as Pathogenic. (VCV:000099300)\n\n### MYBPC3 · chr11:47335120 G>A\n\n- This variant is classified as Pathogenic with criteria provided, multiple submitters and no conflicts. (VCV:000037039)\n- Individuals carrying c.2827C\\>T exhibit highly variable hypertrophic cardiomyopathy expression. (PMID:40250125)\n- Carriers of c.2827C\\>T are included in a nationwide cohort studying biomarker development for HCM progression. (PMID:33532905)\n- Compound heterozygosity or homozygosity for c.2827C\\>T with other truncating MYBPC3 mutations causes lethal neonatal cardiomyopathy with noncompaction and septal defects. (PMID:25335496)\n- The MYBPC3 variant c.2827C\\>T p.(Arg943\\*) is classified as Pathogenic with criteria provided, multiple submitters, no conflicts review status. (VCV:000037039)\n\n### PKD1 · chr16:2111365 G>A\n\n- PKD1 variant c.3802C\\>T is a stop gained variant classified as Pathogenic with criteria provided, multiple submitters, no conflicts review status. (VCV:003035403)\n- PKD1 mutations are associated with autosomal dominant polycystic kidney disease (ADPKD) and predict renal prognosis. (PMID:37509056)\n- PKD1 truncated mutations are linked to significantly decreased annual eGFR decline compared to non-truncated mutations in patients over 65 years old. (PMID:37509056)\n- PKD1 mutations are the primary cause of autosomal dominant polycystic kidney disease, a frequent etiology of kidney failure. (PMID:35965273)\n- PKD1 mutations were identified in 57 families with ADPKD, including nonsense mutations predicted to truncate the protein. (PMID:11115377)\n\n### PEX12 · chr17:35577093 G>A\n\n- The variant 17:35577093:G:A in gene PEX12 is pathogenic according to ClinVar. (VCV:000555548)\n\n### BRCA1 · chr17:43092560 T>A\n\n- BRCA1 c.2971A\\>T is a stop gained variant classified as Pathogenic in ClinVar. (VCV:000266325)\n- The ClinVar record for BRCA1 c.2971A\\>T has review status reviewed by expert panel. (VCV:000266325)\n- BRCA1 is a tumor suppressor gene associated with hereditary breast and ovarian cancer. (PMID:39510841)\n\n### COL1A1 · chr17:50197757 C>A\n\n- COL1A1 c.671G\\>T is a missense variant classified as Pathogenic in ClinVar. (VCV:000451155)\n\n### HNF4A · chr20:44413705 G>T\n\n- ClinVar classifies this HNF4A variant as pathogenic and reviewed by expert panel. (VCV:003068531)\n- The HNF4A gene was found among pathogenic variants in Japanese patients with suspected maturity-onset diabetes of the young. (PMID:36504295)\n- ClinVar record VCV:003068531 reports significance as Pathogenic with review status reviewed by expert panel. (VCV:003068531)\n\n### CRB2 · chr9:123371419 G>A\n\n- The CRB2 c.2277G\\>A variant is classified as pathogenic according to ClinVar record VCV:000180704. (VCV:000180704)\n- CRB2 mutations cause cerebral ventriculomegaly and renal disease resembling congenital nephrosis. (PMID:25557780, PMID:27004616, PMID:27867342)\n- CRB2-related syndrome features greatly elevated alpha-fetoprotein levels and ventriculomegaly/hydrocephalus. (PMID:27004616, PMID:27867342)\n- ClinVar record VCV:000180704 for CRB2 reports significance Pathogenic and review status criteria provided, multiple submitters, no conflicts. (VCV:000180704)\n- The paper PMID:25557780 reports deleterious CRB2 sequence variants consistent with autosomal-recessive inheritance causing congenital nephrosis-like phenotype with cerebral ventriculomegaly and raised alpha-fetoprotein. (PMID:25557780)\n- CRB2 mutations are associated with raised maternal serum and amniotic fluid alpha feto-protein levels, ventriculomegaly/hydrocephalus, and renal disease from focal segmental glomerulosclerosis to congenital Finnish nephrosis. (PMID:27867342)\n\n### ITGA2B · chr17:44380911 C>T\n\n- ITGA2B c.1361G\\>A is likely pathogenic. (VCV:000977127)\n- ITGA2B c.1361G\\>A is reviewed by an expert panel. (VCV:000977127)\n\n### LDLR · chr19:11110685 G>C\n\n- The LDLR gene is associated with familial hypercholesterolemia, which is characterized by elevated low-density lipoprotein cholesterol levels causing premature atherosclerotic cardiovascular disease. (PMID:33418990)\n- LDLR and APOB pathogenic variants predict discordant TSH effect on LDL-C. (PMID:41707497)\n- This ClinVar record for LDLR has a significance of Likely pathogenic and a review status of criteria provided, multiple submitters, no conflicts. (VCV:000801200)\n- Inherited variants in the LDL receptor (LDLR) gene are the most common cause of familial hypercholesterolemia (FH). (PMID:41473288)\n\n## Methods\n\n- Report date: 2026-12-28 (UTC)\n- Genome build: GRCh38\n- QC rule: FILTER=PASS, QUAL >= 30, DP >= 10\n- AI provider (model): groq (openai/gpt-oss-20b); openrouter (nvidia/nemotron-3.5-super-vl:free)\n- AI use: 13 requests, 25885 tokens\n- Each AI claim was checked automatically against its cited source; rejected claims are not shown.\n"
+ },
+ "variant_papers": [
+  {
+   "pmid": "32913387",
+   "score": 0.34,
+   "summary": "Purpose: Seven founder mutations in ABCA4 underlie a large proportion of Stargardt disease in the South African Caucasian population of Afrikaner descent.\nThe Quick 7 assay was locally developed to test for these specific mutations and is available through the National Health Laboratory Service.",
+   "variant": "1:94103131:G:A"
+  },
+  {
+   "pmid": "31766579",
+   "score": 0.33,
+   "summary": "Mutations in retina-specific ATP-binding cassette transporter 4 (ABCA4) are responsible for over 95% of cases of Stargardt disease (STGD), as well as a minor proportion of retinitis pigmentosa (RP) and cone-rod dystrophy cases (CRD).\nSince the knowledge of the genetic causes of inherited retinal diseases (IRDs) in Poland is still scarce, the purpose of this study was to identify pathogenic ABCA4 variants in a subgroup of Polish IRD patients.",
+   "variant": "1:94103131:G:A"
+  },
+  {
+   "pmid": "23755871",
+   "score": 0.3,
+   "summary": "Objective: To provide a comprehensive overview of all detected mutations in the ABCA4 gene in Spanish families with autosomal recessive retinal disorders, including Stargardt's disease (arSTGD), cone-rod dystrophy (arCRD), and retinitis pigmentosa (arRP), and to assess genotype-phenotype correlation and disease progression in 10 years by considering the type of variants and age at onset.\nDesign: Case series.",
+   "variant": "1:94103131:G:A"
+  },
+  {
+   "pmid": "42803640",
+   "score": 0.25,
+   "summary": "Purpose: Inherited retinal dystrophies (IRDs) are a diverse group of genetic disorders that lead to progressive vision loss, with non-syndromic and syndromic retinitis pigmentosa (RP) being one of the most common and genetically heterogeneous forms.\nThis study aimed to explore the genetic landscape of IRDs in the white Polish cohort.",
+   "variant": "1:94103131:G:A"
+  },
+  {
+   "pmid": "23695285",
+   "score": 0.15,
+   "summary": "Stargardt disease is an ABCA4-associated retinopathy, which generally follows an autosomal recessive inheritance pattern and is a frequent cause of macular degeneration in childhood.\nABCA4 displays significant allelic heterogeneity whereby different mutations can cause retinal diseases with varying severity and age of onset.",
+   "variant": "1:94103131:G:A"
+  },
+  {
+   "pmid": "40250125",
+   "score": 0.54,
+   "summary": "Hypertrophic cardiomyopathy (HCM) is often caused by pathogenic or likely pathogenic variants, of which 30-50 % involve a variant in the gene encoding cardiac myosin-binding protein-C (MYBPC3).\nWe generated human induced pluripotent stem cell lines from five individuals from two families carrying a pathogenic Dutch MYBPC3 founder variant: c.2373insG (n = 2) and c.2827C > T (n = 3), with highly variable disease expression.",
+   "variant": "11:47335120:G:A"
+  },
+  {
+   "pmid": "33532905",
+   "score": 0.5,
+   "summary": "BACKGROUND: Hypertrophic cardiomyopathy (HCM) is the most prevalent monogenic heart disease, commonly caused by truncating variants in the MYBPC3 gene.\nHCM is an important cause of sudden cardiac death; however, overall prognosis is good and penetrance in genotype-positive individuals is incomplete.",
+   "variant": "11:47335120:G:A"
+  },
+  {
+   "pmid": "25335496",
+   "score": 0.45,
+   "summary": "Familial hypertrophic cardiomyopathy (HCM) is usually caused by autosomal dominant pathogenic mutations in genes encoding sarcomeric or sarcomere-associated cardiac muscle proteins.\nThe disease mainly affects adults, although young children with severe HCM have also been reported.",
+   "variant": "11:47335120:G:A"
+  },
+  {
+   "pmid": "40450116",
+   "score": 0.39,
+   "summary": "MYBPC3 pathogenic variants are the most common cause of hypertrophic cardiomyopathy (HCM) and are associated with significant phenotypic heterogeneity.\nDespite their pathogenic potential, MYBPC3 founder variants persist within specific populations.",
+   "variant": "11:47335120:G:A"
+  },
+  {
+   "pmid": "38762696",
+   "score": 0.38,
+   "summary": "Hypertrophic cardiomyopathy (HCM) is frequently caused by mutations in the MYPBC3 gene, which encodes the cardiac myosin-binding protein C (cMyBP-C).\nMost pathogenic variants in MYPBC3 are either nonsense mutations or result in frameshifts, suggesting that the primary disease mechanism involves reduced functional cMyBP-C protein levels within sarcomeres.",
+   "variant": "11:47335120:G:A"
+  },
+  {
+   "pmid": "38527221",
+   "score": 0.38,
+   "summary": "BACKGROUND: Autosomal dominant polycystic kidney disease (ADPKD) is mainly caused by heterogeneous variants in the PKD1 and PKD2 genes.\nGenetic analysis of PKD1 has been challenging due to homology with 6 PKD1 pseudogenes and high GC content.",
+   "variant": "16:2111365:G:A"
+  },
+  {
+   "pmid": "37509056",
+   "score": 0.37,
+   "summary": "BACKGROUND: Autosomal dominant polycystic kidney disease (ADPKD) occurs in 1 in 500-4000 people worldwide.\nGenetic mutation is a biomarker for predicting renal dysfunction in patients with ADPKD.",
+   "variant": "16:2111365:G:A"
+  },
+  {
+   "pmid": "35965273",
+   "score": 0.36,
+   "summary": "Autosomal dominant polycystic kidney disease (ADPKD), among the most common human genetic conditions and a frequent etiology of kidney failure, is primarily caused by heterozygous PKD1 mutations.\nKidney cyst formation occurs when PKD1 dosage falls below a critical threshold.",
+   "variant": "16:2111365:G:A"
+  },
+  {
+   "pmid": "33168999",
+   "score": 0.35,
+   "summary": "PURPOSE: To investigate the prevalence of biallelic PKD1 and PKD2 variants underlying very early onset (VEO) polycystic kidney disease (PKD) in a large international pediatric cohort referred for clinical indications over a 10-year period (2010-2020).\nMETHODS: All samples were tested by Sanger sequencing and multiplex ligation-dependent probe amplification (MLPA) of PKD1 and PKD2 genes and/or a next-generation sequencing panel of 15 additional cystic genes including PKHD1 and HNF1B.",
+   "variant": "16:2111365:G:A"
+  },
+  {
+   "pmid": "11115377",
+   "score": 0.3,
+   "summary": "Mutation screening of the major autosomal dominant polycystic kidney disease (ADPKD) locus, PKD1, has proved difficult because of the large transcript and complex reiterated gene region.\nWe have developed methods, employing long polymerase chain reaction (PCR) and specific reverse transcription-PCR, to amplify all of the PKD1 coding area.",
+   "variant": "16:2111365:G:A"
+  },
+  {
+   "pmid": "39510841",
+   "score": 0.39,
+   "summary": "The discovery of BRCA1 and BRCA2 as tumor susceptibility genes and their role in genome maintenance has transformed our understanding of hereditary breast and ovarian cancer.\nThis review traces the evolution of BRCA1/2 research over the past 30 years, highlighting key discoveries in the field and their contributions to tumor development.",
+   "variant": "17:43092560:T:A"
+  },
+  {
+   "pmid": "41347767",
+   "score": 0.39,
+   "summary": "BRCA1 (breast cancer 1, early onset) is originally identified as a tumor suppressor in hereditary breast and ovarian cancer.\nRecent studies have suggested that BRCA1 contributes to the cell fate decisions in mammary epithelium.",
+   "variant": "17:43092560:T:A"
+  },
+  {
+   "pmid": "35149709",
+   "score": 0.36,
+   "summary": "The majority of high-grade serous ovarian cancers (HGSCs) are deficient in homologous recombination (HR) DNA repair, most commonly due to mutations or hypermethylation of the BRCA1/2 genes.\nWe aimed to discover how BRCA1/2 mutations shape the cellular phenotypes and spatial interactions of the tumor microenvironment.",
+   "variant": "17:43092560:T:A"
+  },
+  {
+   "pmid": "34726323",
+   "score": 0.35,
+   "summary": "The tumor suppressor BRCA1 accumulates at sites of DNA damage in a ubiquitin-dependent manner.\nIn this work, we revisit the role of RAP80 in promoting BRCA1 recruitment to damaged chromatin.",
+   "variant": "17:43092560:T:A"
+  },
+  {
+   "pmid": "35087763",
+   "score": 0.35,
+   "summary": "Breast cancer gene 1 (BRCA1) and BRCA2 are tumor suppressors involved in DNA damage response and repair.\nCarriers of germline pathogenic or likely pathogenic variants in BRCA1 or BRCA2 have significantly increased lifetime risks of breast cancer, ovarian cancer, and other cancer types; this phenomenon is known as hereditary breast and ovarian cancer (HBOC) syndrome.",
+   "variant": "17:43092560:T:A"
+  },
+  {
+   "pmid": "36504295",
+   "score": 0.22,
+   "summary": "Aims/introduction: To investigate the genetic background of Japanese patients with suspected maturity-onset diabetes of the young (MODY).\nMaterials and methods: On 340 proband patients referred from across Japan, genomic variants were analyzed using a targeted multigene panel analysis combined with the multiplex ligation probe amplification (MLPA) analysis, mitochondrial m.3243A > G analysis and methylation-specific polymerase chain reaction of the imprinted 6q24 locus.",
+   "variant": "20:44413705:G:T"
+  },
+  {
+   "pmid": "25557780",
+   "score": 0.3,
+   "summary": "We report five fetuses and a child from three families who shared a phenotype comprising cerebral ventriculomegaly and echogenic kidneys with histopathological findings of congenital nephrosis.\nThe presenting features were greatly elevated maternal serum alpha-fetoprotein (MSAFP) or amniotic fluid alpha-fetoprotein (AFAFP) levels or abnormalities visualized on ultrasound scan during the second trimester of pregnancy.",
+   "variant": "9:123371419:G:A"
+  },
+  {
+   "pmid": "27004616",
+   "score": 0.3,
+   "summary": "Sequence variants in CRB2 cause a syndrome with greatly elevated maternal serum alpha-fetoprotein and amniotic fluid alpha-fetoprotein levels, cerebral ventriculomegaly and renal findings similar to Finnish congenital nephrosis.\nAll reported patients have been homozygotes or compound heterozygotes for sequence variants in the Crumbs, Drosophila, Homolog of, 2 (CRB2) genes.",
+   "variant": "9:123371419:G:A"
+  },
+  {
+   "pmid": "27867342",
+   "score": 0.15,
+   "summary": "The family of vertebrate Crumbs proteins, homologous to Drosophila Crumbs (Crb), share large extracellular domains with epidermal growth factor-like repeats and laminin-globular domains, a single transmembrane domain, and a short intracellular C-terminus containing a single membrane proximal 4.1/ezrin/radixin/moesin-binding domain and PSD-95/Discs large/ZO-1-binding motifs.\nThere are 3 Crb genes in humans - Crumbs homolog-1 (CRB1), Crumbs homolog-2 (CRB2), and Crumbs homolog-3 (CRB3).",
+   "variant": "9:123371419:G:A"
+  },
+  {
+   "pmid": "41707497",
+   "score": 0.4,
+   "summary": "BACKGROUND AND AIMS: Thyroid hormones regulate lipoprotein metabolism-primarily by up-regulating the LDL receptor.\nWhether TSH relates to LDL-C in hypercholesterolemic children, and whether this depends on familial hypercholesterolemia (FH) status or the underlying defective gene, is uncertain.",
+   "variant": "19:11110685:G:C"
+  },
+  {
+   "pmid": "41473288",
+   "score": 0.39,
+   "summary": "BACKGROUND: Inherited variants in the LDL receptor (LDLR) gene are the most common cause of familial hypercholesterolemia (FH), significantly increasing coronary artery disease risk.\nEarly identification of pathogenic LDLR variants enables prompt intervention with lipid-lowering therapies; however, the majority of LDLR variants observed in the population have uncertain or absent clinical classifications, limiting the potential to improve clinical management.",
+   "variant": "19:11110685:G:C"
+  },
+  {
+   "pmid": "33418990",
+   "score": 0.35,
+   "summary": "Familial hypercholesterolemia (FH) is a common autosomal codominant disorder, characterized by elevated low-density lipoprotein cholesterol levels causing premature atherosclerotic cardiovascular disease.\nAbout 2900 variants of LDLR, APOB, and PCSK9 genes potentially associated with FH have been described earlier.",
+   "variant": "19:11110685:G:C"
+  },
+  {
+   "pmid": "31491741",
+   "score": 0.33,
+   "summary": "BACKGROUND AND AIMS: More than 4970 variants in the low-density lipoprotein receptor (LDLR) gene and 350 variants in the proprotein convertase subtilisin/kexin 9 (PCSK9) gene have been reported in familial hypercholesterolemia (FH) patients.\nHowever, the effects of these variants on FH pathophysiology have not been fully clarified.",
+   "variant": "19:11110685:G:C"
+  },
+  {
+   "pmid": "30562117",
+   "score": 0.32,
+   "summary": "BACKGROUND: Familial hypercholesterolemia (FH) is an inherited disorder characterized by high plasma LDL-C (low-density lipoprotein-cholesterol) levels.\nThe vast majority of FH patients carry a mutation in the coding region of LDLR, APOB, or PCSK9.",
+   "variant": "19:11110685:G:C"
+  }
+ ],
+ "variants": [
+  {
+   "alt": "A",
+   "annotation": {
+    "cadd": 39.0,
+    "clinvar_id": "VCV000099300",
+    "clinvar_review": "reviewed_by_expert_panel",
+    "clinvar_sig": "Pathogenic",
+    "consequence": "stop_gained",
+    "gene": "ABCA4",
+    "gnomad_af": 6.57358e-06,
+    "hgvs": "c.454C>T",
+    "polyphen": null,
+    "raw": {
+     "clinvar_source": "local",
+     "hgvs_p": "p.Arg152*",
+     "rsid": "rs62646861"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "1",
+   "dp": 59,
+   "filter": "PASS",
+   "flags": [],
+   "key": "1:94103131:G:A",
+   "passed_qc": true,
+   "pos": 94103131,
+   "priority_score": 15.0,
+   "qual": 198.4,
+   "rank": 1,
+   "ref": "G",
+   "score_breakdown": {
+    "cadd": 2,
+    "clinvar": 5,
+    "consequence": 5,
+    "polyphen": 0,
+    "rarity": 3,
+    "sift": 0
+   },
+   "shortlisted": true
+  },
+  {
+   "alt": "A",
+   "annotation": {
+    "cadd": 46.0,
+    "clinvar_id": "VCV000037039",
+    "clinvar_review": "criteria_provided,_multiple_submitters,_no_conflicts",
+    "clinvar_sig": "Pathogenic",
+    "consequence": "stop_gained",
+    "gene": "MYBPC3",
+    "gnomad_af": 2.62864e-05,
+    "hgvs": "c.2827C>T",
+    "polyphen": null,
+    "raw": {
+     "clinvar_source": "local",
+     "hgvs_p": "p.Arg943*",
+     "rsid": "rs387907267"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "11",
+   "dp": 60,
+   "filter": "PASS",
+   "flags": [],
+   "key": "11:47335120:G:A",
+   "passed_qc": true,
+   "pos": 47335120,
+   "priority_score": 15.0,
+   "qual": 174.0,
+   "rank": 2,
+   "ref": "G",
+   "score_breakdown": {
+    "cadd": 2,
+    "clinvar": 5,
+    "consequence": 5,
+    "polyphen": 0,
+    "rarity": 3,
+    "sift": 0
+   },
+   "shortlisted": true
+  },
+  {
+   "alt": "A",
+   "annotation": {
+    "cadd": 40.0,
+    "clinvar_id": "VCV003035403",
+    "clinvar_review": "criteria_provided,_multiple_submitters,_no_conflicts",
+    "clinvar_sig": "Pathogenic",
+    "consequence": "stop_gained",
+    "gene": "PKD1",
+    "gnomad_af": null,
+    "hgvs": "c.3802C>T",
+    "polyphen": null,
+    "raw": {
+     "clinvar_source": "local",
+     "hgvs_p": "p.Gln1268*",
+     "rsid": "rs2092500037"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "16",
+   "dp": 65,
+   "filter": "PASS",
+   "flags": [
+    "missing_gnomad"
+   ],
+   "key": "16:2111365:G:A",
+   "passed_qc": true,
+   "pos": 2111365,
+   "priority_score": 15.0,
+   "qual": 181.8,
+   "rank": 3,
+   "ref": "G",
+   "score_breakdown": {
+    "cadd": 2,
+    "clinvar": 5,
+    "consequence": 5,
+    "polyphen": 0,
+    "rarity": 3,
+    "sift": 0
+   },
+   "shortlisted": true
+  },
+  {
+   "alt": "A",
+   "annotation": {
+    "cadd": 37.0,
+    "clinvar_id": "VCV000555548",
+    "clinvar_review": "criteria_provided,_multiple_submitters,_no_conflicts",
+    "clinvar_sig": "Pathogenic",
+    "consequence": "stop_gained",
+    "gene": "PEX12",
+    "gnomad_af": 2.78346e-05,
+    "hgvs": "c.625C>T",
+    "polyphen": null,
+    "raw": {
+     "clinvar_source": "local",
+     "hgvs_p": "p.Gln209*",
+     "rsid": "rs61752106"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "17",
+   "dp": 56,
+   "filter": "PASS",
+   "flags": [],
+   "key": "17:35577093:G:A",
+   "passed_qc": true,
+   "pos": 35577093,
+   "priority_score": 15.0,
+   "qual": 83.0,
+   "rank": 4,
+   "ref": "G",
+   "score_breakdown": {
+    "cadd": 2,
+    "clinvar": 5,
+    "consequence": 5,
+    "polyphen": 0,
+    "rarity": 3,
+    "sift": 0
+   },
+   "shortlisted": true
+  },
+  {
+   "alt": "A",
+   "annotation": {
+    "cadd": 33.0,
+    "clinvar_id": "VCV000266325",
+    "clinvar_review": "reviewed_by_expert_panel",
+    "clinvar_sig": "Pathogenic",
+    "consequence": "stop_gained",
+    "gene": "BRCA1",
+    "gnomad_af": null,
+    "hgvs": "c.2971A>T",
+    "polyphen": null,
+    "raw": {
+     "clinvar_source": "local",
+     "hgvs_p": "p.Lys991*",
+     "rsid": "rs886040090"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "17",
+   "dp": 56,
+   "filter": "PASS",
+   "flags": [
+    "missing_gnomad"
+   ],
+   "key": "17:43092560:T:A",
+   "passed_qc": true,
+   "pos": 43092560,
+   "priority_score": 15.0,
+   "qual": 72.3,
+   "rank": 5,
+   "ref": "T",
+   "score_breakdown": {
+    "cadd": 2,
+    "clinvar": 5,
+    "consequence": 5,
+    "polyphen": 0,
+    "rarity": 3,
+    "sift": 0
+   },
+   "shortlisted": true
+  },
+  {
+   "alt": "A",
+   "annotation": {
+    "cadd": 25.1,
+    "clinvar_id": "VCV000451155",
+    "clinvar_review": "criteria_provided,_multiple_submitters,_no_conflicts",
+    "clinvar_sig": "Pathogenic",
+    "consequence": "missense_variant",
+    "gene": "COL1A1",
+    "gnomad_af": null,
+    "hgvs": "c.671G>T",
+    "polyphen": 0.999,
+    "raw": {
+     "clinvar_source": "local",
+     "hgvs_p": "p.Gly224Val",
+     "rsid": "rs1555574641"
+    },
+    "sift": 0.001,
+    "source": "myvariant"
+   },
+   "chrom": "17",
+   "dp": 26,
+   "filter": "PASS",
+   "flags": [
+    "missing_gnomad"
+   ],
+   "key": "17:50197757:C:A",
+   "passed_qc": true,
+   "pos": 50197757,
+   "priority_score": 15.0,
+   "qual": 78.3,
+   "rank": 6,
+   "ref": "C",
+   "score_breakdown": {
+    "cadd": 2,
+    "clinvar": 5,
+    "consequence": 3,
+    "polyphen": 1,
+    "rarity": 3,
+    "sift": 1
+   },
+   "shortlisted": true
+  },
+  {
+   "alt": "T",
+   "annotation": {
+    "cadd": 47.0,
+    "clinvar_id": "VCV003068531",
+    "clinvar_review": "reviewed_by_expert_panel",
+    "clinvar_sig": "Pathogenic",
+    "consequence": "stop_gained",
+    "gene": "HNF4A",
+    "gnomad_af": null,
+    "hgvs": "c.397G>T",
+    "polyphen": null,
+    "raw": {
+     "clinvar_source": "local",
+     "hgvs_p": "p.Glu133*",
+     "rsid": "rs2515675063"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "20",
+   "dp": 30,
+   "filter": "PASS",
+   "flags": [
+    "missing_gnomad"
+   ],
+   "key": "20:44413705:G:T",
+   "passed_qc": true,
+   "pos": 44413705,
+   "priority_score": 15.0,
+   "qual": 104.7,
+   "rank": 7,
+   "ref": "G",
+   "score_breakdown": {
+    "cadd": 2,
+    "clinvar": 5,
+    "consequence": 5,
+    "polyphen": 0,
+    "rarity": 3,
+    "sift": 0
+   },
+   "shortlisted": true
+  },
+  {
+   "alt": "A",
+   "annotation": {
+    "cadd": 43.0,
+    "clinvar_id": "VCV000180704",
+    "clinvar_review": "criteria_provided,_multiple_submitters,_no_conflicts",
+    "clinvar_sig": "Pathogenic",
+    "consequence": "stop_gained",
+    "gene": "CRB2",
+    "gnomad_af": 1.31415e-05,
+    "hgvs": "c.2277G>A",
+    "polyphen": null,
+    "raw": {
+     "clinvar_source": "local",
+     "hgvs_p": "p.Trp759*",
+     "rsid": "rs375072557"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "9",
+   "dp": 39,
+   "filter": "PASS",
+   "flags": [],
+   "key": "9:123371419:G:A",
+   "passed_qc": true,
+   "pos": 123371419,
+   "priority_score": 15.0,
+   "qual": 116.0,
+   "rank": 8,
+   "ref": "G",
+   "score_breakdown": {
+    "cadd": 2,
+    "clinvar": 5,
+    "consequence": 5,
+    "polyphen": 0,
+    "rarity": 3,
+    "sift": 0
+   },
+   "shortlisted": true
+  },
+  {
+   "alt": "T",
+   "annotation": {
+    "cadd": 31.0,
+    "clinvar_id": "VCV000977127",
+    "clinvar_review": "reviewed_by_expert_panel",
+    "clinvar_sig": "Likely_pathogenic",
+    "consequence": "missense_variant",
+    "gene": "ITGA2B",
+    "gnomad_af": 6.56918e-06,
+    "hgvs": "c.1361G>A",
+    "polyphen": 1.0,
+    "raw": {
+     "clinvar_source": "local",
+     "hgvs_p": "p.Gly454Asp",
+     "rsid": "rs2048591163"
+    },
+    "sift": 0.0,
+    "source": "myvariant"
+   },
+   "chrom": "17",
+   "dp": 65,
+   "filter": "PASS",
+   "flags": [],
+   "key": "17:44380911:C:T",
+   "passed_qc": true,
+   "pos": 44380911,
+   "priority_score": 14.0,
+   "qual": 62.1,
+   "rank": 9,
+   "ref": "C",
+   "score_breakdown": {
+    "cadd": 2,
+    "clinvar": 4,
+    "consequence": 3,
+    "polyphen": 1,
+    "rarity": 3,
+    "sift": 1
+   },
+   "shortlisted": true
+  },
+  {
+   "alt": "C",
+   "annotation": {
+    "cadd": 26.9,
+    "clinvar_id": "VCV000801200",
+    "clinvar_review": "criteria_provided,_multiple_submitters,_no_conflicts",
+    "clinvar_sig": "Likely_pathogenic",
+    "consequence": "missense_variant",
+    "gene": "LDLR",
+    "gnomad_af": null,
+    "hgvs": "c.974G>C",
+    "polyphen": 0.999,
+    "raw": {
+     "clinvar_source": "local",
+     "hgvs_p": "p.Cys325Ser",
+     "rsid": "rs879254746"
+    },
+    "sift": 0.0,
+    "source": "myvariant"
+   },
+   "chrom": "19",
+   "dp": 49,
+   "filter": "PASS",
+   "flags": [
+    "missing_gnomad"
+   ],
+   "key": "19:11110685:G:C",
+   "passed_qc": true,
+   "pos": 11110685,
+   "priority_score": 14.0,
+   "qual": 89.5,
+   "rank": 10,
+   "ref": "G",
+   "score_breakdown": {
+    "cadd": 2,
+    "clinvar": 4,
+    "consequence": 3,
+    "polyphen": 1,
+    "rarity": 3,
+    "sift": 1
+   },
+   "shortlisted": true
+  },
+  {
+   "alt": "A",
+   "annotation": {
+    "cadd": 31.0,
+    "clinvar_id": "VCV001066380",
+    "clinvar_review": "criteria_provided,_multiple_submitters,_no_conflicts",
+    "clinvar_sig": "Likely_pathogenic",
+    "consequence": "splice_acceptor_variant&intron_variant",
+    "gene": "ASL",
+    "gnomad_af": 1.3142e-05,
+    "hgvs": "c.349-1G>A",
+    "polyphen": null,
+    "raw": {
+     "clinvar_source": "local",
+     "rsid": "rs1395478201"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "7",
+   "dp": 51,
+   "filter": "PASS",
+   "flags": [],
+   "key": "7:66083076:G:A",
+   "passed_qc": true,
+   "pos": 66083076,
+   "priority_score": 14.0,
+   "qual": 232.1,
+   "rank": 11,
+   "ref": "G",
+   "score_breakdown": {
+    "cadd": 2,
+    "clinvar": 4,
+    "consequence": 5,
+    "polyphen": 0,
+    "rarity": 3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "C",
+   "annotation": {
+    "cadd": 31.0,
+    "clinvar_id": "VCV002996975",
+    "clinvar_review": "criteria_provided,_multiple_submitters,_no_conflicts",
+    "clinvar_sig": "Likely_pathogenic",
+    "consequence": "splice_acceptor_variant&intron_variant",
+    "gene": "FBP1",
+    "gnomad_af": 4.00016e-06,
+    "hgvs": "c.427-2A>G",
+    "polyphen": null,
+    "raw": {
+     "clinvar_source": "local",
+     "rsid": "rs754248755"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "9",
+   "dp": 67,
+   "filter": "PASS",
+   "flags": [],
+   "key": "9:94610063:T:C",
+   "passed_qc": true,
+   "pos": 94610063,
+   "priority_score": 14.0,
+   "qual": 105.1,
+   "rank": 12,
+   "ref": "T",
+   "score_breakdown": {
+    "cadd": 2,
+    "clinvar": 4,
+    "consequence": 5,
+    "polyphen": 0,
+    "rarity": 3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "C",
+   "annotation": {
+    "cadd": null,
+    "clinvar_id": "VCV000428259",
+    "clinvar_review": "criteria_provided,_multiple_submitters,_no_conflicts",
+    "clinvar_sig": "Pathogenic",
+    "consequence": "frameshift_variant",
+    "gene": "PTEN",
+    "gnomad_af": null,
+    "hgvs": "c.698del",
+    "polyphen": null,
+    "raw": {
+     "clinvar_source": "local",
+     "hgvs_p": "p.Lys233fs",
+     "rsid": "rs1114167671"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "10",
+   "dp": 44,
+   "filter": "PASS",
+   "flags": [
+    "missing_gnomad"
+   ],
+   "key": "10:87925524:CA:C",
+   "passed_qc": true,
+   "pos": 87925524,
+   "priority_score": 13.0,
+   "qual": 63.5,
+   "rank": 13,
+   "ref": "CA",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": 5,
+    "consequence": 5,
+    "polyphen": 0,
+    "rarity": 3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "TAGGGG",
+   "annotation": {
+    "cadd": null,
+    "clinvar_id": "VCV000266268",
+    "clinvar_review": "reviewed_by_expert_panel",
+    "clinvar_sig": "Pathogenic",
+    "consequence": "frameshift_variant",
+    "gene": "BRCA1",
+    "gnomad_af": null,
+    "hgvs": "c.2487_2488ins",
+    "polyphen": null,
+    "raw": {
+     "clinvar_source": "local",
+     "hgvs_p": "p.Lys830fs",
+     "rsid": "rs397508972"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "17",
+   "dp": 54,
+   "filter": "PASS",
+   "flags": [
+    "missing_gnomad"
+   ],
+   "key": "17:43093043:T:TAGGGG",
+   "passed_qc": true,
+   "pos": 43093043,
+   "priority_score": 13.0,
+   "qual": 194.8,
+   "rank": 14,
+   "ref": "T",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": 5,
+    "consequence": 5,
+    "polyphen": 0,
+    "rarity": 3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "T",
+   "annotation": {
+    "cadd": null,
+    "clinvar_id": "VCV000231037",
+    "clinvar_review": "criteria_provided,_multiple_submitters,_no_conflicts",
+    "clinvar_sig": "Pathogenic",
+    "consequence": "frameshift_variant",
+    "gene": "MSH2",
+    "gnomad_af": null,
+    "hgvs": "c.1344del",
+    "polyphen": null,
+    "raw": {
+     "clinvar_source": "local",
+     "hgvs_p": "p.Lys449fs",
+     "rsid": "rs876658918"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "2",
+   "dp": 37,
+   "filter": "PASS",
+   "flags": [
+    "missing_gnomad"
+   ],
+   "key": "2:47445613:TC:T",
+   "passed_qc": true,
+   "pos": 47445613,
+   "priority_score": 13.0,
+   "qual": 99.8,
+   "rank": 15,
+   "ref": "TC",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": 5,
+    "consequence": 5,
+    "polyphen": 0,
+    "rarity": 3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "G",
+   "annotation": {
+    "cadd": 22.5,
+    "clinvar_id": "VCV000653934",
+    "clinvar_review": "criteria_provided,_single_submitter",
+    "clinvar_sig": "Uncertain_significance",
+    "consequence": "missense_variant",
+    "gene": "SMCHD1",
+    "gnomad_af": null,
+    "hgvs": "c.5812A>G",
+    "polyphen": 0.028,
+    "raw": {
+     "clinvar_source": "local",
+     "hgvs_p": "p.Met1938Val",
+     "rsid": "rs1598460238"
+    },
+    "sift": 0.107,
+    "source": "myvariant"
+   },
+   "chrom": "18",
+   "dp": 29,
+   "filter": "PASS",
+   "flags": [
+    "vus",
+    "low_review_stars",
+    "missing_gnomad"
+   ],
+   "key": "18:2796041:A:G",
+   "passed_qc": true,
+   "pos": 2796041,
+   "priority_score": 9.0,
+   "qual": 162.3,
+   "rank": 16,
+   "ref": "A",
+   "score_breakdown": {
+    "cadd": 2,
+    "clinvar": 1,
+    "consequence": 3,
+    "polyphen": 0,
+    "rarity": 3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "A",
+   "annotation": {
+    "cadd": 28.8,
+    "clinvar_id": "VCV003369353",
+    "clinvar_review": "criteria_provided,_single_submitter",
+    "clinvar_sig": "Uncertain_significance",
+    "consequence": "missense_variant",
+    "gene": "KIF1A",
+    "gnomad_af": null,
+    "hgvs": "c.5105G>T",
+    "polyphen": null,
+    "raw": {
+     "clinvar_source": "local",
+     "hgvs_p": "p.Arg1702Leu",
+     "rsid": "rs369839651"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "2",
+   "dp": 53,
+   "filter": "PASS",
+   "flags": [
+    "vus",
+    "low_review_stars",
+    "missing_gnomad"
+   ],
+   "key": "2:240719115:C:A",
+   "passed_qc": true,
+   "pos": 240719115,
+   "priority_score": 9.0,
+   "qual": 139.5,
+   "rank": 17,
+   "ref": "C",
+   "score_breakdown": {
+    "cadd": 2,
+    "clinvar": 1,
+    "consequence": 3,
+    "polyphen": 0,
+    "rarity": 3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "C",
+   "annotation": {
+    "cadd": 20.8,
+    "clinvar_id": "VCV005034568",
+    "clinvar_review": "criteria_provided,_single_submitter",
+    "clinvar_sig": "Uncertain_significance",
+    "consequence": "missense_variant",
+    "gene": "CHEK2",
+    "gnomad_af": null,
+    "hgvs": "c.474T>G",
+    "polyphen": 0.246,
+    "raw": {
+     "clinvar_source": "local",
+     "hgvs_p": "p.Phe158Leu"
+    },
+    "sift": 0.275,
+    "source": "myvariant"
+   },
+   "chrom": "22",
+   "dp": 72,
+   "filter": "PASS",
+   "flags": [
+    "vus",
+    "low_review_stars",
+    "missing_gnomad"
+   ],
+   "key": "22:28725342:A:C",
+   "passed_qc": true,
+   "pos": 28725342,
+   "priority_score": 9.0,
+   "qual": 278.6,
+   "rank": 18,
+   "ref": "A",
+   "score_breakdown": {
+    "cadd": 2,
+    "clinvar": 1,
+    "consequence": 3,
+    "polyphen": 0,
+    "rarity": 3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "T",
+   "annotation": {
+    "cadd": 8.816,
+    "clinvar_id": "VCV004112535",
+    "clinvar_review": "criteria_provided,_single_submitter",
+    "clinvar_sig": "Uncertain_significance",
+    "consequence": "missense_variant",
+    "gene": "MUC5B",
+    "gnomad_af": 6.65309e-05,
+    "hgvs": "c.7502C>T",
+    "polyphen": null,
+    "raw": {
+     "clinvar_source": "local",
+     "hgvs_p": "p.Thr2501Met",
+     "rsid": "rs776811641"
+    },
+    "sift": 0.027,
+    "source": "myvariant"
+   },
+   "chrom": "11",
+   "dp": 24,
+   "filter": "PASS",
+   "flags": [
+    "vus",
+    "low_review_stars"
+   ],
+   "key": "11:1244382:C:T",
+   "passed_qc": true,
+   "pos": 1244382,
+   "priority_score": 8.0,
+   "qual": 215.4,
+   "rank": 19,
+   "ref": "C",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": 1,
+    "consequence": 3,
+    "polyphen": 0,
+    "rarity": 3,
+    "sift": 1
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "G",
+   "annotation": {
+    "cadd": 18.25,
+    "clinvar_id": "VCV001500233",
+    "clinvar_review": "criteria_provided,_multiple_submitters,_no_conflicts",
+    "clinvar_sig": "Uncertain_significance",
+    "consequence": "missense_variant",
+    "gene": "RPGRIP1L",
+    "gnomad_af": null,
+    "hgvs": "c.3935A>C",
+    "polyphen": 0.129,
+    "raw": {
+     "clinvar_source": "local",
+     "hgvs_p": "p.Asp1312Ala",
+     "rsid": "rs1963404223"
+    },
+    "sift": 0.017,
+    "source": "myvariant"
+   },
+   "chrom": "16",
+   "dp": 43,
+   "filter": "PASS",
+   "flags": [
+    "vus",
+    "missing_gnomad"
+   ],
+   "key": "16:53602089:T:G",
+   "passed_qc": true,
+   "pos": 53602089,
+   "priority_score": 8.0,
+   "qual": 239.1,
+   "rank": 20,
+   "ref": "T",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": 1,
+    "consequence": 3,
+    "polyphen": 0,
+    "rarity": 3,
+    "sift": 1
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "G",
+   "annotation": {
+    "cadd": 15.64,
+    "clinvar_id": "VCV004802308",
+    "clinvar_review": "criteria_provided,_single_submitter",
+    "clinvar_sig": "Uncertain_significance",
+    "consequence": "missense_variant",
+    "gene": "BRCA2",
+    "gnomad_af": 6.56918e-06,
+    "hgvs": "c.4933A>G",
+    "polyphen": 0.006,
+    "raw": {
+     "clinvar_source": "local",
+     "hgvs_p": "p.Lys1645Glu",
+     "rsid": "rs80358719"
+    },
+    "sift": 0.243,
+    "source": "myvariant"
+   },
+   "chrom": "13",
+   "dp": 41,
+   "filter": "PASS",
+   "flags": [
+    "vus",
+    "low_review_stars"
+   ],
+   "key": "13:32339288:A:G",
+   "passed_qc": true,
+   "pos": 32339288,
+   "priority_score": 7.0,
+   "qual": 131.3,
+   "rank": 21,
+   "ref": "A",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": 1,
+    "consequence": 3,
+    "polyphen": 0,
+    "rarity": 3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "T",
+   "annotation": {
+    "cadd": 0.151,
+    "clinvar_id": "VCV003111601",
+    "clinvar_review": "criteria_provided,_single_submitter",
+    "clinvar_sig": "Uncertain_significance",
+    "consequence": "missense_variant",
+    "gene": "ITIH4",
+    "gnomad_af": 5.17104e-05,
+    "hgvs": "c.1970G>A",
+    "polyphen": 0.028,
+    "raw": {
+     "clinvar_source": "local",
+     "hgvs_p": "p.Arg657Gln",
+     "rsid": "rs201259396"
+    },
+    "sift": 0.539,
+    "source": "myvariant"
+   },
+   "chrom": "3",
+   "dp": 57,
+   "filter": "PASS",
+   "flags": [
+    "vus",
+    "low_review_stars"
+   ],
+   "key": "3:52819500:C:T",
+   "passed_qc": true,
+   "pos": 52819500,
+   "priority_score": 7.0,
+   "qual": 72.0,
+   "rank": 22,
+   "ref": "C",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": 1,
+    "consequence": 3,
+    "polyphen": 0,
+    "rarity": 3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "A",
+   "annotation": {
+    "cadd": 1.536,
+    "clinvar_id": "VCV004554139",
+    "clinvar_review": "criteria_provided,_single_submitter",
+    "clinvar_sig": "Uncertain_significance",
+    "consequence": "missense_variant",
+    "gene": "MUC17",
+    "gnomad_af": 0.000493895,
+    "hgvs": "c.2229T>A",
+    "polyphen": 0.182,
+    "raw": {
+     "clinvar_source": "local",
+     "hgvs_p": "p.Ser743Arg",
+     "rsid": "rs141963005"
+    },
+    "sift": 0.025,
+    "source": "myvariant"
+   },
+   "chrom": "7",
+   "dp": 73,
+   "filter": "PASS",
+   "flags": [
+    "vus",
+    "low_review_stars"
+   ],
+   "key": "7:101033645:T:A",
+   "passed_qc": true,
+   "pos": 101033645,
+   "priority_score": 7.0,
+   "qual": 228.7,
+   "rank": 23,
+   "ref": "T",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": 1,
+    "consequence": 3,
+    "polyphen": 0,
+    "rarity": 2,
+    "sift": 1
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "T",
+   "annotation": {
+    "cadd": 27.8,
+    "clinvar_id": "VCV001572614",
+    "clinvar_review": "criteria_provided,_single_submitter",
+    "clinvar_sig": "Likely_benign",
+    "consequence": "missense_variant",
+    "gene": "BACH2",
+    "gnomad_af": 0.000111751,
+    "hgvs": "c.2458G>A",
+    "polyphen": 1.0,
+    "raw": {
+     "clinvar_source": "local",
+     "hgvs_p": "p.Val820Met",
+     "rsid": "rs142254303"
+    },
+    "sift": 0.003,
+    "source": "myvariant"
+   },
+   "chrom": "6",
+   "dp": 67,
+   "filter": "PASS",
+   "flags": [
+    "low_review_stars"
+   ],
+   "key": "6:89932476:C:T",
+   "passed_qc": true,
+   "pos": 89932476,
+   "priority_score": 6.0,
+   "qual": 89.8,
+   "rank": 24,
+   "ref": "C",
+   "score_breakdown": {
+    "cadd": 2,
+    "clinvar": -3,
+    "consequence": 3,
+    "polyphen": 1,
+    "rarity": 2,
+    "sift": 1
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "C",
+   "annotation": {
+    "cadd": 22.1,
+    "clinvar_id": "VCV003024830",
+    "clinvar_review": "criteria_provided,_single_submitter",
+    "clinvar_sig": "Likely_benign",
+    "consequence": "missense_variant",
+    "gene": "B4GALNT3",
+    "gnomad_af": 0.00390887,
+    "hgvs": "c.2660G>C",
+    "polyphen": 0.091,
+    "raw": {
+     "clinvar_source": "local",
+     "hgvs_p": "p.Gly887Ala",
+     "rsid": "rs61730392"
+    },
+    "sift": 0.173,
+    "source": "myvariant"
+   },
+   "chrom": "12",
+   "dp": 60,
+   "filter": "PASS",
+   "flags": [
+    "low_review_stars"
+   ],
+   "key": "12:558560:G:C",
+   "passed_qc": true,
+   "pos": 558560,
+   "priority_score": 3.0,
+   "qual": 283.4,
+   "rank": 25,
+   "ref": "G",
+   "score_breakdown": {
+    "cadd": 2,
+    "clinvar": -3,
+    "consequence": 3,
+    "polyphen": 0,
+    "rarity": 1,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "A",
+   "annotation": {
+    "cadd": 8.85,
+    "clinvar_id": "VCV000881645",
+    "clinvar_review": "criteria_provided,_single_submitter",
+    "clinvar_sig": "Likely_benign",
+    "consequence": "missense_variant",
+    "gene": "LRRK2",
+    "gnomad_af": 6.58406e-06,
+    "hgvs": "c.2579G>A",
+    "polyphen": 0.012,
+    "raw": {
+     "clinvar_source": "local",
+     "hgvs_p": "p.Ser860Asn",
+     "rsid": "rs747546304"
+    },
+    "sift": 0.313,
+    "source": "myvariant"
+   },
+   "chrom": "12",
+   "dp": 64,
+   "filter": "PASS",
+   "flags": [
+    "low_review_stars"
+   ],
+   "key": "12:40287429:G:A",
+   "passed_qc": true,
+   "pos": 40287429,
+   "priority_score": 3.0,
+   "qual": 271.6,
+   "rank": 26,
+   "ref": "G",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -3,
+    "consequence": 3,
+    "polyphen": 0,
+    "rarity": 3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "T",
+   "annotation": {
+    "cadd": 1.931,
+    "clinvar_id": "VCV003763392",
+    "clinvar_review": "criteria_provided,_single_submitter",
+    "clinvar_sig": "Likely_benign",
+    "consequence": "splice_region_variant&intron_variant",
+    "gene": "CC2D2A",
+    "gnomad_af": 6.57315e-06,
+    "hgvs": "c.4179+7C>T",
+    "polyphen": null,
+    "raw": {
+     "cadd_source": "vep",
+     "clinvar_source": "local",
+     "rsid": "rs1440993426"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "4",
+   "dp": 39,
+   "filter": "PASS",
+   "flags": [
+    "low_review_stars"
+   ],
+   "key": "4:15587936:C:T",
+   "passed_qc": true,
+   "pos": 15587936,
+   "priority_score": 2.0,
+   "qual": 219.0,
+   "rank": 27,
+   "ref": "C",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -3,
+    "consequence": 2,
+    "polyphen": 0,
+    "rarity": 3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "T",
+   "annotation": {
+    "cadd": 10.4,
+    "clinvar_id": "VCV002353583",
+    "clinvar_review": "criteria_provided,_single_submitter",
+    "clinvar_sig": "Likely_benign",
+    "consequence": "missense_variant",
+    "gene": "ARHGAP18",
+    "gnomad_af": 0.000237004,
+    "hgvs": "c.970G>A",
+    "polyphen": 0.068,
+    "raw": {
+     "clinvar_source": "local",
+     "hgvs_p": "p.Val324Ile",
+     "rsid": "rs151200685"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "6",
+   "dp": 76,
+   "filter": "PASS",
+   "flags": [
+    "low_review_stars"
+   ],
+   "key": "6:129616286:C:T",
+   "passed_qc": true,
+   "pos": 129616286,
+   "priority_score": 2.0,
+   "qual": 276.9,
+   "rank": 28,
+   "ref": "C",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -3,
+    "consequence": 3,
+    "polyphen": 0,
+    "rarity": 2,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "T",
+   "annotation": {
+    "cadd": 5.64,
+    "clinvar_id": "VCV003714828",
+    "clinvar_review": "criteria_provided,_single_submitter",
+    "clinvar_sig": "Likely_benign",
+    "consequence": "intron_variant",
+    "gene": "NPHP4",
+    "gnomad_af": 6.5716e-06,
+    "hgvs": "c.3997-17G>A",
+    "polyphen": null,
+    "raw": {
+     "cadd_source": "vep",
+     "clinvar_source": "local",
+     "rsid": "rs375105445"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "1",
+   "dp": 64,
+   "filter": "PASS",
+   "flags": [
+    "low_review_stars"
+   ],
+   "key": "1:5864050:C:T",
+   "passed_qc": true,
+   "pos": 5864050,
+   "priority_score": 0.0,
+   "qual": 69.3,
+   "rank": 29,
+   "ref": "C",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -3,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": 3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "T",
+   "annotation": {
+    "cadd": 4.619,
+    "clinvar_id": "VCV002802150",
+    "clinvar_review": "criteria_provided,_single_submitter",
+    "clinvar_sig": "Likely_benign",
+    "consequence": "intron_variant",
+    "gene": "HSPG2",
+    "gnomad_af": 6.56996e-06,
+    "hgvs": "c.6443-13G>A",
+    "polyphen": null,
+    "raw": {
+     "cadd_source": "vep",
+     "clinvar_source": "local",
+     "rsid": "rs777284372"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "1",
+   "dp": 64,
+   "filter": "PASS",
+   "flags": [
+    "low_review_stars"
+   ],
+   "key": "1:21853083:C:T",
+   "passed_qc": true,
+   "pos": 21853083,
+   "priority_score": 0.0,
+   "qual": 148.8,
+   "rank": 30,
+   "ref": "C",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -3,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": 3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "A",
+   "annotation": {
+    "cadd": 2.18,
+    "clinvar_id": "VCV004684806",
+    "clinvar_review": "criteria_provided,_single_submitter",
+    "clinvar_sig": "Likely_benign",
+    "consequence": "5_prime_UTR_variant",
+    "gene": "MECR",
+    "gnomad_af": 1.31385e-05,
+    "hgvs": "c.-8G>T",
+    "polyphen": null,
+    "raw": {
+     "cadd_source": "vep",
+     "clinvar_source": "local",
+     "rsid": "rs370070972"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "1",
+   "dp": 58,
+   "filter": "PASS",
+   "flags": [
+    "low_review_stars"
+   ],
+   "key": "1:29230914:C:A",
+   "passed_qc": true,
+   "pos": 29230914,
+   "priority_score": 0.0,
+   "qual": 203.7,
+   "rank": 31,
+   "ref": "C",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -3,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": 3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "C",
+   "annotation": {
+    "cadd": 0.861,
+    "clinvar_id": "VCV002075344",
+    "clinvar_review": "criteria_provided,_single_submitter",
+    "clinvar_sig": "Likely_benign",
+    "consequence": "synonymous_variant",
+    "gene": "HMCN1",
+    "gnomad_af": 3.9854e-06,
+    "hgvs": "c.15240T>C",
+    "polyphen": null,
+    "raw": {
+     "cadd_source": "vep",
+     "clinvar_source": "local",
+     "hgvs_p": "p.His5080His",
+     "rsid": "rs1046045488"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "1",
+   "dp": 80,
+   "filter": "PASS",
+   "flags": [
+    "low_review_stars"
+   ],
+   "key": "1:186153971:T:C",
+   "passed_qc": true,
+   "pos": 186153971,
+   "priority_score": 0.0,
+   "qual": 272.8,
+   "rank": 32,
+   "ref": "T",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -3,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": 3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "C",
+   "annotation": {
+    "cadd": 7.907,
+    "clinvar_id": "VCV001588328",
+    "clinvar_review": "criteria_provided,_single_submitter",
+    "clinvar_sig": "Likely_benign",
+    "consequence": "intron_variant",
+    "gene": "HNRNPU",
+    "gnomad_af": null,
+    "hgvs": "c.877+12T>G",
+    "polyphen": null,
+    "raw": {
+     "cadd_source": "vep",
+     "clinvar_source": "local",
+     "rsid": "rs1295049956"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "1",
+   "dp": 30,
+   "filter": "PASS",
+   "flags": [
+    "low_review_stars",
+    "missing_gnomad"
+   ],
+   "key": "1:244862449:A:C",
+   "passed_qc": true,
+   "pos": 244862449,
+   "priority_score": 0.0,
+   "qual": 96.8,
+   "rank": 33,
+   "ref": "A",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -3,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": 3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "T",
+   "annotation": {
+    "cadd": 0.578,
+    "clinvar_id": "VCV003673632",
+    "clinvar_review": "criteria_provided,_single_submitter",
+    "clinvar_sig": "Likely_benign",
+    "consequence": "intron_variant",
+    "gene": "RET",
+    "gnomad_af": 4.03646e-06,
+    "hgvs": "c.1263+12C>T",
+    "polyphen": null,
+    "raw": {
+     "cadd_source": "vep",
+     "clinvar_source": "local",
+     "rsid": "rs773450903"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "10",
+   "dp": 78,
+   "filter": "PASS",
+   "flags": [
+    "low_review_stars"
+   ],
+   "key": "10:43109242:C:T",
+   "passed_qc": true,
+   "pos": 43109242,
+   "priority_score": 0.0,
+   "qual": 182.6,
+   "rank": 34,
+   "ref": "C",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -3,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": 3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "G",
+   "annotation": {
+    "cadd": 7.319,
+    "clinvar_id": "VCV001094896",
+    "clinvar_review": "criteria_provided,_single_submitter",
+    "clinvar_sig": "Likely_benign",
+    "consequence": "synonymous_variant",
+    "gene": "ERCC6",
+    "gnomad_af": null,
+    "hgvs": "c.3912T>C",
+    "polyphen": null,
+    "raw": {
+     "cadd_source": "vep",
+     "clinvar_source": "local",
+     "hgvs_p": "p.Cys1304Cys",
+     "rsid": "rs1850580461"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "10",
+   "dp": 57,
+   "filter": "PASS",
+   "flags": [
+    "low_review_stars",
+    "missing_gnomad"
+   ],
+   "key": "10:49461423:A:G",
+   "passed_qc": true,
+   "pos": 49461423,
+   "priority_score": 0.0,
+   "qual": 288.3,
+   "rank": 35,
+   "ref": "A",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -3,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": 3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "A",
+   "annotation": {
+    "cadd": null,
+    "clinvar_id": "VCV002745473",
+    "clinvar_review": "criteria_provided,_single_submitter",
+    "clinvar_sig": "Likely_benign",
+    "consequence": "intron_variant",
+    "gene": "DNA2",
+    "gnomad_af": null,
+    "hgvs": "c.1647-15_1647-12del",
+    "polyphen": null,
+    "raw": {
+     "clinvar_source": "local"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "10",
+   "dp": 68,
+   "filter": "PASS",
+   "flags": [
+    "low_review_stars",
+    "missing_gnomad"
+   ],
+   "key": "10:68432521:AAAAC:A",
+   "passed_qc": true,
+   "pos": 68432521,
+   "priority_score": 0.0,
+   "qual": 91.2,
+   "rank": 36,
+   "ref": "AAAAC",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -3,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": 3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "G",
+   "annotation": {
+    "cadd": 4.41,
+    "clinvar_id": "VCV001667108",
+    "clinvar_review": "criteria_provided,_single_submitter",
+    "clinvar_sig": "Likely_benign",
+    "consequence": "intron_variant",
+    "gene": "MICU1",
+    "gnomad_af": null,
+    "hgvs": "c.330+10A>C",
+    "polyphen": null,
+    "raw": {
+     "cadd_source": "vep",
+     "clinvar_source": "local",
+     "rsid": "rs2132467499"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "10",
+   "dp": 64,
+   "filter": "PASS",
+   "flags": [
+    "low_review_stars",
+    "missing_gnomad"
+   ],
+   "key": "10:72562885:T:G",
+   "passed_qc": true,
+   "pos": 72562885,
+   "priority_score": 0.0,
+   "qual": 61.5,
+   "rank": 37,
+   "ref": "T",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -3,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": 3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "A",
+   "annotation": {
+    "cadd": 9.353,
+    "clinvar_id": "VCV003356243",
+    "clinvar_review": "no_assertion_criteria_provided",
+    "clinvar_sig": "Likely_benign",
+    "consequence": "intron_variant",
+    "gene": "H19",
+    "gnomad_af": null,
+    "hgvs": "n.249+2168C>T",
+    "polyphen": null,
+    "raw": {
+     "cadd_source": "vep",
+     "clinvar_source": "local"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "11",
+   "dp": 34,
+   "filter": "PASS",
+   "flags": [
+    "low_review_stars",
+    "missing_gnomad"
+   ],
+   "key": "11:1999050:G:A",
+   "passed_qc": true,
+   "pos": 1999050,
+   "priority_score": 0.0,
+   "qual": 94.1,
+   "rank": 38,
+   "ref": "G",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -3,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": 3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "A",
+   "annotation": {
+    "cadd": 0.021,
+    "clinvar_id": "VCV000722607",
+    "clinvar_review": "criteria_provided,_single_submitter",
+    "clinvar_sig": "Likely_benign",
+    "consequence": "synonymous_variant",
+    "gene": "PC",
+    "gnomad_af": 6.56909e-06,
+    "hgvs": "c.2829C>T",
+    "polyphen": null,
+    "raw": {
+     "cadd_source": "vep",
+     "clinvar_source": "local",
+     "hgvs_p": "p.Ser943Ser",
+     "rsid": "rs769867981"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "11",
+   "dp": 39,
+   "filter": "PASS",
+   "flags": [
+    "low_review_stars"
+   ],
+   "key": "11:66850006:G:A",
+   "passed_qc": true,
+   "pos": 66850006,
+   "priority_score": 0.0,
+   "qual": 220.4,
+   "rank": 39,
+   "ref": "G",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -3,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": 3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "G",
+   "annotation": {
+    "cadd": 1.753,
+    "clinvar_id": "VCV002028137",
+    "clinvar_review": "criteria_provided,_single_submitter",
+    "clinvar_sig": "Likely_benign",
+    "consequence": "intron_variant",
+    "gene": "TCIRG1",
+    "gnomad_af": null,
+    "hgvs": "c.1166-10C>G",
+    "polyphen": null,
+    "raw": {
+     "cadd_source": "vep",
+     "clinvar_source": "local",
+     "rsid": "rs7479081"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "11",
+   "dp": 68,
+   "filter": "PASS",
+   "flags": [
+    "low_review_stars",
+    "missing_gnomad"
+   ],
+   "key": "11:68047423:C:G",
+   "passed_qc": true,
+   "pos": 68047423,
+   "priority_score": 0.0,
+   "qual": 133.9,
+   "rank": 40,
+   "ref": "C",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -3,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": 3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "T",
+   "annotation": {
+    "cadd": 2.859,
+    "clinvar_id": "VCV001115289",
+    "clinvar_review": "criteria_provided,_single_submitter",
+    "clinvar_sig": "Likely_benign",
+    "consequence": "synonymous_variant",
+    "gene": "CEP164",
+    "gnomad_af": 4.105e-06,
+    "hgvs": "c.3303C>T",
+    "polyphen": null,
+    "raw": {
+     "cadd_source": "vep",
+     "clinvar_source": "local",
+     "gnomad_af_source": "vep",
+     "hgvs_p": "p.His1101His",
+     "rsid": "rs2136499348"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "11",
+   "dp": 59,
+   "filter": "PASS",
+   "flags": [
+    "low_review_stars"
+   ],
+   "key": "11:117397115:C:T",
+   "passed_qc": true,
+   "pos": 117397115,
+   "priority_score": 0.0,
+   "qual": 262.9,
+   "rank": 41,
+   "ref": "C",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -3,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": 3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "C",
+   "annotation": {
+    "cadd": 5.154,
+    "clinvar_id": "VCV002189694",
+    "clinvar_review": "criteria_provided,_single_submitter",
+    "clinvar_sig": "Likely_benign",
+    "consequence": "synonymous_variant",
+    "gene": "HYLS1",
+    "gnomad_af": 7.95298e-06,
+    "hgvs": "c.777T>C",
+    "polyphen": null,
+    "raw": {
+     "cadd_source": "vep",
+     "clinvar_source": "local",
+     "hgvs_p": "p.Tyr259Tyr",
+     "rsid": "rs1358062287"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "11",
+   "dp": 56,
+   "filter": "PASS",
+   "flags": [
+    "low_review_stars"
+   ],
+   "key": "11:125900145:T:C",
+   "passed_qc": true,
+   "pos": 125900145,
+   "priority_score": 0.0,
+   "qual": 184.3,
+   "rank": 42,
+   "ref": "T",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -3,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": 3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "A",
+   "annotation": {
+    "cadd": 12.43,
+    "clinvar_id": "VCV001673051",
+    "clinvar_review": "criteria_provided,_multiple_submitters,_no_conflicts",
+    "clinvar_sig": "Likely_benign",
+    "consequence": "synonymous_variant",
+    "gene": "CDKN1B",
+    "gnomad_af": 2.052e-06,
+    "hgvs": "c.138G>A",
+    "polyphen": null,
+    "raw": {
+     "cadd_source": "vep",
+     "clinvar_source": "local",
+     "gnomad_af_source": "vep",
+     "hgvs_p": "p.Glu46Glu",
+     "rsid": "rs2136355621"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "12",
+   "dp": 21,
+   "filter": "PASS",
+   "flags": [],
+   "key": "12:12717977:G:A",
+   "passed_qc": true,
+   "pos": 12717977,
+   "priority_score": 0.0,
+   "qual": 205.5,
+   "rank": 43,
+   "ref": "G",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -3,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": 3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "A",
+   "annotation": {
+    "cadd": 9.348,
+    "clinvar_id": "VCV003708198",
+    "clinvar_review": "criteria_provided,_single_submitter",
+    "clinvar_sig": "Likely_benign",
+    "consequence": "intron_variant",
+    "gene": "MYL2",
+    "gnomad_af": 6.56935e-06,
+    "hgvs": "c.94-14C>T",
+    "polyphen": null,
+    "raw": {
+     "clinvar_source": "local",
+     "rsid": "rs1566149364"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "12",
+   "dp": 66,
+   "filter": "PASS",
+   "flags": [
+    "low_review_stars"
+   ],
+   "key": "12:110915804:G:A",
+   "passed_qc": true,
+   "pos": 110915804,
+   "priority_score": 0.0,
+   "qual": 206.6,
+   "rank": 44,
+   "ref": "G",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -3,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": 3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "C",
+   "annotation": {
+    "cadd": 7.668,
+    "clinvar_id": "VCV003225392",
+    "clinvar_review": "criteria_provided,_single_submitter",
+    "clinvar_sig": "Likely_benign",
+    "consequence": "synonymous_variant",
+    "gene": "POLE",
+    "gnomad_af": null,
+    "hgvs": "c.1488C>G",
+    "polyphen": null,
+    "raw": {
+     "cadd_source": "vep",
+     "clinvar_source": "local",
+     "hgvs_p": "p.Gly496Gly",
+     "rsid": "rs1056111482"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "12",
+   "dp": 51,
+   "filter": "PASS",
+   "flags": [
+    "low_review_stars",
+    "missing_gnomad"
+   ],
+   "key": "12:132672825:G:C",
+   "passed_qc": true,
+   "pos": 132672825,
+   "priority_score": 0.0,
+   "qual": 121.5,
+   "rank": 45,
+   "ref": "G",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -3,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": 3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "C",
+   "annotation": {
+    "cadd": 11.25,
+    "clinvar_id": "VCV003604541",
+    "clinvar_review": "criteria_provided,_single_submitter",
+    "clinvar_sig": "Likely_benign",
+    "consequence": "synonymous_variant",
+    "gene": "NRL",
+    "gnomad_af": 6.57748e-06,
+    "hgvs": "c.627C>G",
+    "polyphen": null,
+    "raw": {
+     "cadd_source": "vep",
+     "clinvar_source": "local",
+     "hgvs_p": "p.Ala209Ala",
+     "rsid": "rs1174607016"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "14",
+   "dp": 28,
+   "filter": "PASS",
+   "flags": [
+    "low_review_stars"
+   ],
+   "key": "14:24081323:G:C",
+   "passed_qc": true,
+   "pos": 24081323,
+   "priority_score": 0.0,
+   "qual": 124.0,
+   "rank": 46,
+   "ref": "G",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -3,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": 3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "G",
+   "annotation": {
+    "cadd": 0.767,
+    "clinvar_id": "VCV004794095",
+    "clinvar_review": "criteria_provided,_single_submitter",
+    "clinvar_sig": "Likely_benign",
+    "consequence": "intron_variant",
+    "gene": "KIAA0586",
+    "gnomad_af": 8.08473e-06,
+    "hgvs": "c.3687-18A>G",
+    "polyphen": null,
+    "raw": {
+     "cadd_source": "vep",
+     "clinvar_source": "local",
+     "rsid": "rs773497382"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "14",
+   "dp": 35,
+   "filter": "PASS",
+   "flags": [
+    "low_review_stars"
+   ],
+   "key": "14:58488603:A:G",
+   "passed_qc": true,
+   "pos": 58488603,
+   "priority_score": 0.0,
+   "qual": 251.0,
+   "rank": 47,
+   "ref": "A",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -3,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": 3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "C",
+   "annotation": {
+    "cadd": 0.574,
+    "clinvar_id": "VCV002782942",
+    "clinvar_review": "criteria_provided,_single_submitter",
+    "clinvar_sig": "Likely_benign",
+    "consequence": "intron_variant",
+    "gene": "FBLN5",
+    "gnomad_af": 1.31416e-05,
+    "hgvs": "c.17+10C>G",
+    "polyphen": null,
+    "raw": {
+     "cadd_source": "vep",
+     "clinvar_source": "local",
+     "rsid": "rs1335607008"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "14",
+   "dp": 60,
+   "filter": "PASS",
+   "flags": [
+    "low_review_stars"
+   ],
+   "key": "14:91947203:G:C",
+   "passed_qc": true,
+   "pos": 91947203,
+   "priority_score": 0.0,
+   "qual": 130.5,
+   "rank": 48,
+   "ref": "G",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -3,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": 3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "A",
+   "annotation": {
+    "cadd": 7.759,
+    "clinvar_id": "VCV003673858",
+    "clinvar_review": "criteria_provided,_single_submitter",
+    "clinvar_sig": "Likely_benign",
+    "consequence": "synonymous_variant",
+    "gene": "POLG",
+    "gnomad_af": null,
+    "hgvs": "c.3345C>T",
+    "polyphen": null,
+    "raw": {
+     "cadd_source": "vep",
+     "clinvar_source": "local",
+     "hgvs_p": "p.Ala1115Ala"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "15",
+   "dp": 64,
+   "filter": "PASS",
+   "flags": [
+    "low_review_stars",
+    "missing_gnomad"
+   ],
+   "key": "15:89318678:G:A",
+   "passed_qc": true,
+   "pos": 89318678,
+   "priority_score": 0.0,
+   "qual": 93.6,
+   "rank": 49,
+   "ref": "G",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -3,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": 3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "T",
+   "annotation": {
+    "cadd": 1.225,
+    "clinvar_id": "VCV004930660",
+    "clinvar_review": "criteria_provided,_single_submitter",
+    "clinvar_sig": "Likely_benign",
+    "consequence": "intron_variant",
+    "gene": "TERF2",
+    "gnomad_af": 6.57246e-06,
+    "hgvs": "c.1470+14C>A",
+    "polyphen": null,
+    "raw": {
+     "cadd_source": "vep",
+     "clinvar_source": "local",
+     "rsid": "rs1429703709"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "16",
+   "dp": 52,
+   "filter": "PASS",
+   "flags": [
+    "low_review_stars"
+   ],
+   "key": "16:69357504:G:T",
+   "passed_qc": true,
+   "pos": 69357504,
+   "priority_score": 0.0,
+   "qual": 164.6,
+   "rank": 50,
+   "ref": "G",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -3,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": 3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "A",
+   "annotation": {
+    "cadd": 2.652,
+    "clinvar_id": "VCV002947852",
+    "clinvar_review": "criteria_provided,_single_submitter",
+    "clinvar_sig": "Likely_benign",
+    "consequence": "synonymous_variant",
+    "gene": "CARD14",
+    "gnomad_af": 6.56883e-06,
+    "hgvs": "c.1672C>A",
+    "polyphen": null,
+    "raw": {
+     "cadd_source": "vep",
+     "clinvar_source": "local",
+     "hgvs_p": "p.Arg558Arg",
+     "rsid": "rs373983740"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "17",
+   "dp": 25,
+   "filter": "PASS",
+   "flags": [
+    "low_review_stars"
+   ],
+   "key": "17:80198412:C:A",
+   "passed_qc": true,
+   "pos": 80198412,
+   "priority_score": 0.0,
+   "qual": 167.5,
+   "rank": 51,
+   "ref": "C",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -3,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": 3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "G",
+   "annotation": {
+    "cadd": 10.84,
+    "clinvar_id": "VCV001531301",
+    "clinvar_review": "criteria_provided,_single_submitter",
+    "clinvar_sig": "Likely_benign",
+    "consequence": "synonymous_variant",
+    "gene": "SCN1A",
+    "gnomad_af": null,
+    "hgvs": "c.2670G>C",
+    "polyphen": null,
+    "raw": {
+     "cadd_source": "vep",
+     "clinvar_source": "local",
+     "hgvs_p": "p.Leu890Leu",
+     "rsid": "rs760568616"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "2",
+   "dp": 74,
+   "filter": "PASS",
+   "flags": [
+    "low_review_stars",
+    "missing_gnomad"
+   ],
+   "key": "2:166038052:C:G",
+   "passed_qc": true,
+   "pos": 166038052,
+   "priority_score": 0.0,
+   "qual": 209.6,
+   "rank": 52,
+   "ref": "C",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -3,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": 3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "G",
+   "annotation": {
+    "cadd": 14.05,
+    "clinvar_id": "VCV002161506",
+    "clinvar_review": "criteria_provided,_single_submitter",
+    "clinvar_sig": "Likely_benign",
+    "consequence": "intron_variant",
+    "gene": "DCAF17",
+    "gnomad_af": 1.60748e-05,
+    "hgvs": "c.838+12C>G",
+    "polyphen": null,
+    "raw": {
+     "cadd_source": "vep",
+     "clinvar_source": "local",
+     "rsid": "rs768382294"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "2",
+   "dp": 63,
+   "filter": "PASS",
+   "flags": [
+    "low_review_stars"
+   ],
+   "key": "2:171458489:C:G",
+   "passed_qc": true,
+   "pos": 171458489,
+   "priority_score": 0.0,
+   "qual": 283.9,
+   "rank": 53,
+   "ref": "C",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -3,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": 3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "C",
+   "annotation": {
+    "cadd": 0.248,
+    "clinvar_id": "VCV002944237",
+    "clinvar_review": "criteria_provided,_single_submitter",
+    "clinvar_sig": "Likely_benign",
+    "consequence": "intron_variant",
+    "gene": "TTN",
+    "gnomad_af": null,
+    "hgvs": "c.14371+15T>G",
+    "polyphen": null,
+    "raw": {
+     "cadd_source": "vep",
+     "clinvar_source": "local",
+     "rsid": "rs1295762058"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "2",
+   "dp": 70,
+   "filter": "PASS",
+   "flags": [
+    "low_review_stars",
+    "missing_gnomad"
+   ],
+   "key": "2:178738067:A:C",
+   "passed_qc": true,
+   "pos": 178738067,
+   "priority_score": 0.0,
+   "qual": 209.5,
+   "rank": 54,
+   "ref": "A",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -3,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": 3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "G",
+   "annotation": {
+    "cadd": 7.225,
+    "clinvar_id": "VCV001465618",
+    "clinvar_review": "criteria_provided,_single_submitter",
+    "clinvar_sig": "Likely_benign",
+    "consequence": "synonymous_variant",
+    "gene": "ABHD14A-ACY1",
+    "gnomad_af": 6.841e-07,
+    "hgvs": "c.1002A>G",
+    "polyphen": null,
+    "raw": {
+     "cadd_source": "vep",
+     "clinvar_source": "local",
+     "gnomad_af_source": "vep",
+     "hgvs_p": "p.Lys334Lys",
+     "rsid": "rs2106838452"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "3",
+   "dp": 74,
+   "filter": "PASS",
+   "flags": [
+    "low_review_stars"
+   ],
+   "key": "3:51987333:A:G",
+   "passed_qc": true,
+   "pos": 51987333,
+   "priority_score": 0.0,
+   "qual": 100.0,
+   "rank": 55,
+   "ref": "A",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -3,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": 3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "T",
+   "annotation": {
+    "cadd": 0.028,
+    "clinvar_id": "VCV001563933",
+    "clinvar_review": "criteria_provided,_single_submitter",
+    "clinvar_sig": "Likely_benign",
+    "consequence": "intron_variant",
+    "gene": "HTT",
+    "gnomad_af": 2.62736e-05,
+    "hgvs": "c.8785+14C>T",
+    "polyphen": null,
+    "raw": {
+     "cadd_source": "vep",
+     "clinvar_source": "local",
+     "rsid": "rs377477046"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "4",
+   "dp": 58,
+   "filter": "PASS",
+   "flags": [
+    "low_review_stars"
+   ],
+   "key": "4:3235792:C:T",
+   "passed_qc": true,
+   "pos": 3235792,
+   "priority_score": 0.0,
+   "qual": 104.6,
+   "rank": 56,
+   "ref": "C",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -3,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": 3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "G",
+   "annotation": {
+    "cadd": 5.71,
+    "clinvar_id": "VCV001593343",
+    "clinvar_review": "criteria_provided,_single_submitter",
+    "clinvar_sig": "Likely_benign",
+    "consequence": "synonymous_variant",
+    "gene": "SPATA5",
+    "gnomad_af": 6.56883e-06,
+    "hgvs": "c.1743A>G",
+    "polyphen": null,
+    "raw": {
+     "cadd_source": "vep",
+     "clinvar_source": "local",
+     "hgvs_p": "p.Lys581Lys",
+     "rsid": "rs1317922473"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "4",
+   "dp": 46,
+   "filter": "PASS",
+   "flags": [
+    "low_review_stars"
+   ],
+   "key": "4:122979260:A:G",
+   "passed_qc": true,
+   "pos": 122979260,
+   "priority_score": 0.0,
+   "qual": 173.5,
+   "rank": 57,
+   "ref": "A",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -3,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": 3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "T",
+   "annotation": {
+    "cadd": 2.026,
+    "clinvar_id": "VCV000767094",
+    "clinvar_review": "criteria_provided,_multiple_submitters,_no_conflicts",
+    "clinvar_sig": "Likely_benign",
+    "consequence": "synonymous_variant",
+    "gene": "TERT",
+    "gnomad_af": 6.56892e-06,
+    "hgvs": "c.1242G>A",
+    "polyphen": null,
+    "raw": {
+     "cadd_source": "vep",
+     "clinvar_source": "local",
+     "hgvs_p": "p.Pro414Pro",
+     "rsid": "rs775795705"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "5",
+   "dp": 56,
+   "filter": "PASS",
+   "flags": [],
+   "key": "5:1293644:C:T",
+   "passed_qc": true,
+   "pos": 1293644,
+   "priority_score": 0.0,
+   "qual": 235.5,
+   "rank": 58,
+   "ref": "C",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -3,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": 3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "T",
+   "annotation": {
+    "cadd": 9.642,
+    "clinvar_id": "VCV002116002",
+    "clinvar_review": "criteria_provided,_single_submitter",
+    "clinvar_sig": "Likely_benign",
+    "consequence": "synonymous_variant",
+    "gene": "DSP",
+    "gnomad_af": null,
+    "hgvs": "c.6120C>T",
+    "polyphen": null,
+    "raw": {
+     "cadd_source": "vep",
+     "clinvar_source": "local",
+     "hgvs_p": "p.Ile2040Ile",
+     "rsid": "rs1581821715"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "6",
+   "dp": 26,
+   "filter": "PASS",
+   "flags": [
+    "low_review_stars",
+    "missing_gnomad"
+   ],
+   "key": "6:7583382:C:T",
+   "passed_qc": true,
+   "pos": 7583382,
+   "priority_score": 0.0,
+   "qual": 95.2,
+   "rank": 59,
+   "ref": "C",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -3,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": 3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "G",
+   "annotation": {
+    "cadd": 13.48,
+    "clinvar_id": "VCV001778695",
+    "clinvar_review": "criteria_provided,_single_submitter",
+    "clinvar_sig": "Likely_benign",
+    "consequence": "sequence_feature",
+    "gene": "CAV1",
+    "gnomad_af": null,
+    "hgvs": "c.171A>G",
+    "polyphen": null,
+    "raw": {
+     "cadd_source": "vep",
+     "clinvar_source": "local",
+     "rsid": "rs1793569916"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "7",
+   "dp": 63,
+   "filter": "PASS",
+   "flags": [
+    "low_review_stars",
+    "missing_gnomad"
+   ],
+   "key": "7:116526665:A:G",
+   "passed_qc": true,
+   "pos": 116526665,
+   "priority_score": 0.0,
+   "qual": 263.4,
+   "rank": 60,
+   "ref": "A",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -3,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": 3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "C",
+   "annotation": {
+    "cadd": 7.012,
+    "clinvar_id": "VCV002784638",
+    "clinvar_review": "criteria_provided,_single_submitter",
+    "clinvar_sig": "Likely_benign",
+    "consequence": "intron_variant",
+    "gene": "DOCK8",
+    "gnomad_af": 6.841e-07,
+    "hgvs": "c.2007+10T>C",
+    "polyphen": null,
+    "raw": {
+     "cadd_source": "vep",
+     "clinvar_source": "local",
+     "gnomad_af_source": "vep",
+     "rsid": "rs2538291057"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "9",
+   "dp": 71,
+   "filter": "PASS",
+   "flags": [
+    "low_review_stars"
+   ],
+   "key": "9:371576:T:C",
+   "passed_qc": true,
+   "pos": 371576,
+   "priority_score": 0.0,
+   "qual": 158.1,
+   "rank": 61,
+   "ref": "T",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -3,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": 3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "C",
+   "annotation": {
+    "cadd": 8.423,
+    "clinvar_id": "VCV001939234",
+    "clinvar_review": "criteria_provided,_single_submitter",
+    "clinvar_sig": "Likely_benign",
+    "consequence": "synonymous_variant",
+    "gene": "NTRK2",
+    "gnomad_af": 4.0783e-06,
+    "hgvs": "c.180T>C",
+    "polyphen": null,
+    "raw": {
+     "cadd_source": "vep",
+     "clinvar_source": "local",
+     "hgvs_p": "p.Pro60Pro",
+     "rsid": "rs1237888351"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "9",
+   "dp": 54,
+   "filter": "PASS",
+   "flags": [
+    "low_review_stars"
+   ],
+   "key": "9:84670928:T:C",
+   "passed_qc": true,
+   "pos": 84670928,
+   "priority_score": 0.0,
+   "qual": 72.4,
+   "rank": 62,
+   "ref": "T",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -3,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": 3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "A",
+   "annotation": {
+    "cadd": 7.65,
+    "clinvar_id": "VCV003678661",
+    "clinvar_review": "criteria_provided,_single_submitter",
+    "clinvar_sig": "Likely_benign",
+    "consequence": "synonymous_variant",
+    "gene": "CACNA1B",
+    "gnomad_af": 4.02104e-06,
+    "hgvs": "c.6906C>A",
+    "polyphen": null,
+    "raw": {
+     "cadd_source": "vep",
+     "clinvar_source": "local",
+     "hgvs_p": "p.Ser2302Ser",
+     "rsid": "rs775750742"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "9",
+   "dp": 49,
+   "filter": "PASS",
+   "flags": [
+    "low_review_stars"
+   ],
+   "key": "9:138121885:C:A",
+   "passed_qc": true,
+   "pos": 138121885,
+   "priority_score": 0.0,
+   "qual": 114.0,
+   "rank": 63,
+   "ref": "C",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -3,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": 3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "G",
+   "annotation": {
+    "cadd": 8.924,
+    "clinvar_id": "VCV000299486",
+    "clinvar_review": "criteria_provided,_multiple_submitters,_no_conflicts",
+    "clinvar_sig": "Benign/Likely_benign",
+    "consequence": "missense_variant",
+    "gene": "CUBN",
+    "gnomad_af": 0.00517146,
+    "hgvs": "c.3752G>C",
+    "polyphen": 0.002,
+    "raw": {
+     "clinvar_source": "local",
+     "hgvs_p": "p.Ser1251Thr",
+     "rsid": "rs115048360"
+    },
+    "sift": 0.276,
+    "source": "myvariant"
+   },
+   "chrom": "10",
+   "dp": 54,
+   "filter": "PASS",
+   "flags": [],
+   "key": "10:17043904:C:G",
+   "passed_qc": true,
+   "pos": 17043904,
+   "priority_score": -1.0,
+   "qual": 66.5,
+   "rank": 64,
+   "ref": "C",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -5,
+    "consequence": 3,
+    "polyphen": 0,
+    "rarity": 1,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "C",
+   "annotation": {
+    "cadd": 0.032,
+    "clinvar_id": "VCV003022605",
+    "clinvar_review": "criteria_provided,_single_submitter",
+    "clinvar_sig": "Likely_benign",
+    "consequence": "intron_variant",
+    "gene": "COL17A1",
+    "gnomad_af": 0.000144701,
+    "hgvs": "c.2435-19A>G",
+    "polyphen": null,
+    "raw": {
+     "cadd_source": "vep",
+     "clinvar_source": "local",
+     "rsid": "rs370710017"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "10",
+   "dp": 64,
+   "filter": "PASS",
+   "flags": [
+    "low_review_stars"
+   ],
+   "key": "10:104043600:T:C",
+   "passed_qc": true,
+   "pos": 104043600,
+   "priority_score": -1.0,
+   "qual": 124.4,
+   "rank": 65,
+   "ref": "T",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -3,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": 2,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "G",
+   "annotation": {
+    "cadd": 2.123,
+    "clinvar_id": "VCV000184298",
+    "clinvar_review": "criteria_provided,_multiple_submitters,_no_conflicts",
+    "clinvar_sig": "Benign/Likely_benign",
+    "consequence": "synonymous_variant",
+    "gene": "PALB2",
+    "gnomad_af": 1.31537e-05,
+    "hgvs": "c.312T>C",
+    "polyphen": null,
+    "raw": {
+     "cadd_source": "vep",
+     "clinvar_source": "local",
+     "hgvs_p": "p.Pro104Pro",
+     "rsid": "rs749203259"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "16",
+   "dp": 73,
+   "filter": "PASS",
+   "flags": [],
+   "key": "16:23636234:A:G",
+   "passed_qc": true,
+   "pos": 23636234,
+   "priority_score": -2.0,
+   "qual": 298.3,
+   "rank": 66,
+   "ref": "A",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -5,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": 3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "T",
+   "annotation": {
+    "cadd": null,
+    "clinvar_id": "VCV003708365",
+    "clinvar_review": "criteria_provided,_single_submitter",
+    "clinvar_sig": "Benign",
+    "consequence": "intron_variant",
+    "gene": "SOS1",
+    "gnomad_af": null,
+    "hgvs": "c.2511-10_2511-9del",
+    "polyphen": null,
+    "raw": {
+     "clinvar_source": "local",
+     "rsid": "rs727503436"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "2",
+   "dp": 31,
+   "filter": "PASS",
+   "flags": [
+    "low_review_stars",
+    "missing_gnomad"
+   ],
+   "key": "2:39007201:TAA:T",
+   "passed_qc": true,
+   "pos": 39007201,
+   "priority_score": -2.0,
+   "qual": 199.0,
+   "rank": 67,
+   "ref": "TAA",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -5,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": 3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "T",
+   "annotation": {
+    "cadd": 0.085,
+    "clinvar_id": "VCV001301439",
+    "clinvar_review": "criteria_provided,_multiple_submitters,_no_conflicts",
+    "clinvar_sig": "Benign/Likely_benign",
+    "consequence": "synonymous_variant",
+    "gene": "KAT6B",
+    "gnomad_af": 0.000302405,
+    "hgvs": "c.4434C>T",
+    "polyphen": null,
+    "raw": {
+     "cadd_source": "vep",
+     "clinvar_source": "local",
+     "hgvs_p": "p.Gly1478Gly",
+     "rsid": "rs148364222"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "10",
+   "dp": 32,
+   "filter": "PASS",
+   "flags": [],
+   "key": "10:75029258:C:T",
+   "passed_qc": true,
+   "pos": 75029258,
+   "priority_score": -3.0,
+   "qual": 209.4,
+   "rank": 68,
+   "ref": "C",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -5,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": 2,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "T",
+   "annotation": {
+    "cadd": 8.559,
+    "clinvar_id": "VCV000774162",
+    "clinvar_review": "criteria_provided,_multiple_submitters,_no_conflicts",
+    "clinvar_sig": "Benign",
+    "consequence": "synonymous_variant",
+    "gene": "KIF26B",
+    "gnomad_af": 0.00672531,
+    "hgvs": "c.6229C>T",
+    "polyphen": null,
+    "raw": {
+     "cadd_source": "vep",
+     "clinvar_source": "local",
+     "hgvs_p": "p.Leu2077Leu",
+     "rsid": "rs61734433"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "1",
+   "dp": 44,
+   "filter": "PASS",
+   "flags": [],
+   "key": "1:245702508:C:T",
+   "passed_qc": true,
+   "pos": 245702508,
+   "priority_score": -4.0,
+   "qual": 90.9,
+   "rank": 69,
+   "ref": "C",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -5,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": 1,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "T",
+   "annotation": {
+    "cadd": 0.766,
+    "clinvar_id": "VCV000746072",
+    "clinvar_review": "criteria_provided,_multiple_submitters,_no_conflicts",
+    "clinvar_sig": "Benign/Likely_benign",
+    "consequence": "synonymous_variant",
+    "gene": "OCA2",
+    "gnomad_af": 0.00111009,
+    "hgvs": "c.711G>A",
+    "polyphen": null,
+    "raw": {
+     "cadd_source": "vep",
+     "clinvar_source": "local",
+     "hgvs_p": "p.Val237Val",
+     "rsid": "rs144011656"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "15",
+   "dp": 28,
+   "filter": "PASS",
+   "flags": [],
+   "key": "15:28018493:C:T",
+   "passed_qc": true,
+   "pos": 28018493,
+   "priority_score": -4.0,
+   "qual": 132.7,
+   "rank": 70,
+   "ref": "C",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -5,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": 1,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "T",
+   "annotation": {
+    "cadd": 7.72,
+    "clinvar_id": "VCV001260428",
+    "clinvar_review": "criteria_provided,_single_submitter",
+    "clinvar_sig": "Benign",
+    "consequence": "intron_variant",
+    "gene": "PKP1",
+    "gnomad_af": 0.618885,
+    "hgvs": "c.1743+171C>T",
+    "polyphen": null,
+    "raw": {
+     "cadd_source": "vep",
+     "clinvar_source": "local",
+     "rsid": "rs2239845"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "1",
+   "dp": 26,
+   "filter": "PASS",
+   "flags": [
+    "low_review_stars"
+   ],
+   "key": "1:201323360:C:T",
+   "passed_qc": true,
+   "pos": 201323360,
+   "priority_score": -8.0,
+   "qual": 73.9,
+   "rank": 71,
+   "ref": "C",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -5,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": -3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "G",
+   "annotation": {
+    "cadd": 0.388,
+    "clinvar_id": "VCV001273214",
+    "clinvar_review": "criteria_provided,_single_submitter",
+    "clinvar_sig": "Benign",
+    "consequence": "intron_variant",
+    "gene": "BTAF1",
+    "gnomad_af": 0.139194,
+    "hgvs": "c.3045+247A>G",
+    "polyphen": null,
+    "raw": {
+     "cadd_source": "vep",
+     "clinvar_source": "local",
+     "rsid": "rs11816821"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "10",
+   "dp": 28,
+   "filter": "PASS",
+   "flags": [
+    "low_review_stars"
+   ],
+   "key": "10:91992556:A:G",
+   "passed_qc": true,
+   "pos": 91992556,
+   "priority_score": -8.0,
+   "qual": 122.7,
+   "rank": 72,
+   "ref": "A",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -5,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": -3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "T",
+   "annotation": {
+    "cadd": 6.424,
+    "clinvar_id": "VCV001237245",
+    "clinvar_review": "criteria_provided,_single_submitter",
+    "clinvar_sig": "Benign",
+    "consequence": "intron_variant",
+    "gene": "NT5C2",
+    "gnomad_af": 0.150189,
+    "hgvs": "c.-24-213G>A",
+    "polyphen": null,
+    "raw": {
+     "cadd_source": "vep",
+     "clinvar_source": "local",
+     "rsid": "rs12261294"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "10",
+   "dp": 32,
+   "filter": "PASS",
+   "flags": [
+    "low_review_stars"
+   ],
+   "key": "10:103175195:C:T",
+   "passed_qc": true,
+   "pos": 103175195,
+   "priority_score": -8.0,
+   "qual": 226.2,
+   "rank": 73,
+   "ref": "C",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -5,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": -3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "A",
+   "annotation": {
+    "cadd": 2.423,
+    "clinvar_id": "VCV001332927",
+    "clinvar_review": "criteria_provided,_multiple_submitters,_no_conflicts",
+    "clinvar_sig": "Benign",
+    "consequence": "intron_variant",
+    "gene": "SCYL2",
+    "gnomad_af": 0.224563,
+    "hgvs": "c.177+35C>A",
+    "polyphen": null,
+    "raw": {
+     "cadd_source": "vep",
+     "clinvar_source": "local",
+     "rsid": "rs7965910"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "12",
+   "dp": 34,
+   "filter": "PASS",
+   "flags": [],
+   "key": "12:100283182:C:A",
+   "passed_qc": true,
+   "pos": 100283182,
+   "priority_score": -8.0,
+   "qual": 274.4,
+   "rank": 74,
+   "ref": "C",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -5,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": -3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "G",
+   "annotation": {
+    "cadd": 11.57,
+    "clinvar_id": "VCV000559139",
+    "clinvar_review": "criteria_provided,_multiple_submitters,_no_conflicts",
+    "clinvar_sig": "Benign",
+    "consequence": "synonymous_variant",
+    "gene": "PCK2",
+    "gnomad_af": 0.0275572,
+    "hgvs": "c.1230A>G",
+    "polyphen": null,
+    "raw": {
+     "cadd_source": "vep",
+     "clinvar_source": "local",
+     "hgvs_p": "p.Lys410Lys",
+     "rsid": "rs2301336"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "14",
+   "dp": 43,
+   "filter": "PASS",
+   "flags": [],
+   "key": "14:24100209:A:G",
+   "passed_qc": true,
+   "pos": 24100209,
+   "priority_score": -8.0,
+   "qual": 146.0,
+   "rank": 75,
+   "ref": "A",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -5,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": -3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "A",
+   "annotation": {
+    "cadd": 3.801,
+    "clinvar_id": "VCV001291568",
+    "clinvar_review": "criteria_provided,_multiple_submitters,_no_conflicts",
+    "clinvar_sig": "Benign",
+    "consequence": "intron_variant",
+    "gene": "ATL1",
+    "gnomad_af": 0.0781338,
+    "hgvs": "c.1048-58G>A",
+    "polyphen": null,
+    "raw": {
+     "cadd_source": "vep",
+     "clinvar_source": "local",
+     "rsid": "rs75329155"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "14",
+   "dp": 48,
+   "filter": "PASS",
+   "flags": [],
+   "key": "14:50623119:G:A",
+   "passed_qc": true,
+   "pos": 50623119,
+   "priority_score": -8.0,
+   "qual": 227.6,
+   "rank": 76,
+   "ref": "G",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -5,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": -3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "G",
+   "annotation": {
+    "cadd": 1.344,
+    "clinvar_id": "VCV000380501",
+    "clinvar_review": "criteria_provided,_multiple_submitters,_no_conflicts",
+    "clinvar_sig": "Benign",
+    "consequence": "intron_variant",
+    "gene": "ABCD4",
+    "gnomad_af": 0.0645002,
+    "hgvs": "c.815-13G>C",
+    "polyphen": null,
+    "raw": {
+     "cadd_source": "vep",
+     "clinvar_source": "local",
+     "rsid": "rs74063815"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "14",
+   "dp": 47,
+   "filter": "PASS",
+   "flags": [],
+   "key": "14:74292882:C:G",
+   "passed_qc": true,
+   "pos": 74292882,
+   "priority_score": -8.0,
+   "qual": 149.9,
+   "rank": 77,
+   "ref": "C",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -5,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": -3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "A",
+   "annotation": {
+    "cadd": 4.593,
+    "clinvar_id": "VCV000675086",
+    "clinvar_review": "criteria_provided,_single_submitter",
+    "clinvar_sig": "Benign",
+    "consequence": "intron_variant",
+    "gene": "GRIN2A",
+    "gnomad_af": 0.279029,
+    "hgvs": "c.2007+101C>T",
+    "polyphen": null,
+    "raw": {
+     "cadd_source": "vep",
+     "clinvar_source": "local",
+     "rsid": "rs11642764"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "16",
+   "dp": 44,
+   "filter": "PASS",
+   "flags": [
+    "low_review_stars"
+   ],
+   "key": "16:9829322:G:A",
+   "passed_qc": true,
+   "pos": 9829322,
+   "priority_score": -8.0,
+   "qual": 277.4,
+   "rank": 78,
+   "ref": "G",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -5,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": -3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "G",
+   "annotation": {
+    "cadd": 0.424,
+    "clinvar_id": "VCV001287458",
+    "clinvar_review": "criteria_provided,_single_submitter",
+    "clinvar_sig": "Benign",
+    "consequence": "intron_variant",
+    "gene": "DSG1",
+    "gnomad_af": 0.182578,
+    "hgvs": "c.1266-193A>G",
+    "polyphen": null,
+    "raw": {
+     "cadd_source": "vep",
+     "clinvar_source": "local",
+     "rsid": "rs9946148"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "18",
+   "dp": 55,
+   "filter": "PASS",
+   "flags": [
+    "low_review_stars"
+   ],
+   "key": "18:31338122:A:G",
+   "passed_qc": true,
+   "pos": 31338122,
+   "priority_score": -8.0,
+   "qual": 81.3,
+   "rank": 79,
+   "ref": "A",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -5,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": -3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "C",
+   "annotation": {
+    "cadd": 2.296,
+    "clinvar_id": "VCV001284177",
+    "clinvar_review": "criteria_provided,_multiple_submitters,_no_conflicts",
+    "clinvar_sig": "Benign",
+    "consequence": "intron_variant",
+    "gene": "NBAS",
+    "gnomad_af": 0.624065,
+    "hgvs": "c.2424-126A>G",
+    "polyphen": null,
+    "raw": {
+     "cadd_source": "vep",
+     "clinvar_source": "local",
+     "rsid": "rs10929367"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "2",
+   "dp": 31,
+   "filter": "PASS",
+   "flags": [],
+   "key": "2:15424594:T:C",
+   "passed_qc": true,
+   "pos": 15424594,
+   "priority_score": -8.0,
+   "qual": 125.3,
+   "rank": 80,
+   "ref": "T",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -5,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": -3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "T",
+   "annotation": {
+    "cadd": 6.865,
+    "clinvar_id": "VCV001250066",
+    "clinvar_review": "criteria_provided,_multiple_submitters,_no_conflicts",
+    "clinvar_sig": "Benign",
+    "consequence": "intron_variant",
+    "gene": "LAMA5",
+    "gnomad_af": 0.0619522,
+    "hgvs": "c.450+19G>A",
+    "polyphen": null,
+    "raw": {
+     "cadd_source": "vep",
+     "clinvar_source": "local",
+     "rsid": "rs114290713"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "20",
+   "dp": 56,
+   "filter": "PASS",
+   "flags": [],
+   "key": "20:62362381:C:T",
+   "passed_qc": true,
+   "pos": 62362381,
+   "priority_score": -8.0,
+   "qual": 177.9,
+   "rank": 81,
+   "ref": "C",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -5,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": -3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "A",
+   "annotation": {
+    "cadd": 0.451,
+    "clinvar_id": "VCV001250641",
+    "clinvar_review": "criteria_provided,_single_submitter",
+    "clinvar_sig": "Benign",
+    "consequence": "intron_variant",
+    "gene": "RSPH1",
+    "gnomad_af": 0.197584,
+    "hgvs": "c.877+310C>T",
+    "polyphen": null,
+    "raw": {
+     "cadd_source": "vep",
+     "clinvar_source": "local",
+     "rsid": "rs114954017"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "21",
+   "dp": 48,
+   "filter": "PASS",
+   "flags": [
+    "low_review_stars"
+   ],
+   "key": "21:42475588:G:A",
+   "passed_qc": true,
+   "pos": 42475588,
+   "priority_score": -8.0,
+   "qual": 237.2,
+   "rank": 82,
+   "ref": "G",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -5,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": -3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "A",
+   "annotation": {
+    "cadd": 1.43,
+    "clinvar_id": "VCV001272761",
+    "clinvar_review": "criteria_provided,_multiple_submitters,_no_conflicts",
+    "clinvar_sig": "Benign",
+    "consequence": "intron_variant",
+    "gene": "ARHGAP24",
+    "gnomad_af": 0.170263,
+    "hgvs": "c.180+144G>A",
+    "polyphen": null,
+    "raw": {
+     "cadd_source": "vep",
+     "clinvar_source": "local",
+     "rsid": "rs17384463"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "4",
+   "dp": 43,
+   "filter": "PASS",
+   "flags": [],
+   "key": "4:85570865:G:A",
+   "passed_qc": true,
+   "pos": 85570865,
+   "priority_score": -8.0,
+   "qual": 234.9,
+   "rank": 83,
+   "ref": "G",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -5,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": -3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "A",
+   "annotation": {
+    "cadd": 14.12,
+    "clinvar_id": "VCV001265947",
+    "clinvar_review": "criteria_provided,_multiple_submitters,_no_conflicts",
+    "clinvar_sig": "Benign",
+    "consequence": "5_prime_UTR_variant",
+    "gene": "NDUFC1",
+    "gnomad_af": 0.137451,
+    "hgvs": "c.-416C>T",
+    "polyphen": null,
+    "raw": {
+     "cadd_source": "vep",
+     "clinvar_source": "local",
+     "rsid": "rs3806766"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "4",
+   "dp": 61,
+   "filter": "PASS",
+   "flags": [],
+   "key": "4:139301217:G:A",
+   "passed_qc": true,
+   "pos": 139301217,
+   "priority_score": -8.0,
+   "qual": 145.9,
+   "rank": 84,
+   "ref": "G",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -5,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": -3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "T",
+   "annotation": {
+    "cadd": 0.026,
+    "clinvar_id": "VCV001286001",
+    "clinvar_review": "criteria_provided,_multiple_submitters,_no_conflicts",
+    "clinvar_sig": "Benign",
+    "consequence": "intron_variant",
+    "gene": "DNAH5",
+    "gnomad_af": 0.199628,
+    "hgvs": "c.6989-95C>A",
+    "polyphen": null,
+    "raw": {
+     "cadd_source": "vep",
+     "clinvar_source": "local",
+     "rsid": "rs6890823"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "5",
+   "dp": 47,
+   "filter": "PASS",
+   "flags": [],
+   "key": "5:13814941:G:T",
+   "passed_qc": true,
+   "pos": 13814941,
+   "priority_score": -8.0,
+   "qual": 225.6,
+   "rank": 85,
+   "ref": "G",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -5,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": -3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "G",
+   "annotation": {
+    "cadd": 7.856,
+    "clinvar_id": "VCV001263297",
+    "clinvar_review": "criteria_provided,_single_submitter",
+    "clinvar_sig": "Benign",
+    "consequence": "intron_variant",
+    "gene": "RELN",
+    "gnomad_af": 0.104665,
+    "hgvs": "c.9370-307T>C",
+    "polyphen": null,
+    "raw": {
+     "cadd_source": "vep",
+     "clinvar_source": "local",
+     "rsid": "rs2711845"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "7",
+   "dp": 22,
+   "filter": "PASS",
+   "flags": [
+    "low_review_stars"
+   ],
+   "key": "7:103492333:A:G",
+   "passed_qc": true,
+   "pos": 103492333,
+   "priority_score": -8.0,
+   "qual": 80.9,
+   "rank": 86,
+   "ref": "A",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -5,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": -3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "G",
+   "annotation": {
+    "cadd": 0.79,
+    "clinvar_id": "VCV001265193",
+    "clinvar_review": "criteria_provided,_single_submitter",
+    "clinvar_sig": "Benign",
+    "consequence": "intron_variant",
+    "gene": "IKBKB",
+    "gnomad_af": 0.758089,
+    "hgvs": "c.568-326C>G",
+    "polyphen": null,
+    "raw": {
+     "cadd_source": "vep",
+     "clinvar_source": "local",
+     "rsid": "rs6988732"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "8",
+   "dp": 45,
+   "filter": "PASS",
+   "flags": [
+    "low_review_stars"
+   ],
+   "key": "8:42308575:C:G",
+   "passed_qc": true,
+   "pos": 42308575,
+   "priority_score": -8.0,
+   "qual": 284.4,
+   "rank": 87,
+   "ref": "C",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -5,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": -3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "T",
+   "annotation": {
+    "cadd": 7.503,
+    "clinvar_id": "VCV000364961",
+    "clinvar_review": "criteria_provided,_multiple_submitters,_no_conflicts",
+    "clinvar_sig": "Benign",
+    "consequence": "3_prime_UTR_variant",
+    "gene": "LMX1B",
+    "gnomad_af": 0.26863,
+    "hgvs": "c.*2984C>T",
+    "polyphen": null,
+    "raw": {
+     "cadd_source": "vep",
+     "clinvar_source": "local",
+     "rsid": "rs4083644"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "9",
+   "dp": 44,
+   "filter": "PASS",
+   "flags": [],
+   "key": "9:126699435:C:T",
+   "passed_qc": true,
+   "pos": 126699435,
+   "priority_score": -8.0,
+   "qual": 246.4,
+   "rank": 88,
+   "ref": "C",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -5,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": -3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "G",
+   "annotation": {
+    "cadd": 4.404,
+    "clinvar_id": "VCV001234583",
+    "clinvar_review": "criteria_provided,_single_submitter",
+    "clinvar_sig": "Benign",
+    "consequence": "intron_variant",
+    "gene": "CACNA1F",
+    "gnomad_af": 0.090587,
+    "hgvs": "c.4133+131G>C",
+    "polyphen": null,
+    "raw": {
+     "cadd_source": "vep",
+     "clinvar_source": "local",
+     "rsid": "rs12009701"
+    },
+    "sift": null,
+    "source": "myvariant"
+   },
+   "chrom": "X",
+   "dp": 27,
+   "filter": "PASS",
+   "flags": [
+    "low_review_stars"
+   ],
+   "key": "X:49211767:C:G",
+   "passed_qc": true,
+   "pos": 49211767,
+   "priority_score": -8.0,
+   "qual": 244.3,
+   "rank": 89,
+   "ref": "C",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -5,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": -3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "T",
+   "annotation": {
+    "cadd": 0.068,
+    "clinvar_id": "VCV000254776",
+    "clinvar_review": "criteria_provided,_multiple_submitters,_no_conflicts",
+    "clinvar_sig": "Benign",
+    "consequence": "synonymous_variant",
+    "gene": "AVPR2",
+    "gnomad_af": 0.0699764,
+    "hgvs": "c.993C>T",
+    "polyphen": null,
+    "raw": {
+     "clinvar_source": "local",
+     "hgvs_p": "p.Ser331Ser",
+     "rsid": "rs5202"
+    },
+    "sift": 0.176,
+    "source": "myvariant"
+   },
+   "chrom": "X",
+   "dp": 61,
+   "filter": "PASS",
+   "flags": [],
+   "key": "X:153906605:C:T",
+   "passed_qc": true,
+   "pos": 153906605,
+   "priority_score": -8.0,
+   "qual": 292.4,
+   "rank": 90,
+   "ref": "C",
+   "score_breakdown": {
+    "cadd": 0,
+    "clinvar": -5,
+    "consequence": 0,
+    "polyphen": 0,
+    "rarity": -3,
+    "sift": 0
+   },
+   "shortlisted": false
+  },
+  {
+   "alt": "T",
+   "annotation": null,
+   "chrom": "18",
+   "dp": 36,
+   "filter": "LowQual",
+   "flags": null,
+   "key": "18:23890038:C:T",
+   "passed_qc": false,
+   "pos": 23890038,
+   "priority_score": null,
+   "qual": 61.7,
+   "rank": null,
+   "ref": "C",
+   "score_breakdown": null,
+   "shortlisted": false
+  },
+  {
+   "alt": "A",
+   "annotation": null,
+   "chrom": "19",
+   "dp": 42,
+   "filter": "LowQual",
+   "flags": null,
+   "key": "19:1401468:G:A",
+   "passed_qc": false,
+   "pos": 1401468,
+   "priority_score": null,
+   "qual": 65.4,
+   "rank": null,
+   "ref": "G",
+   "score_breakdown": null,
+   "shortlisted": false
+  },
+  {
+   "alt": "C",
+   "annotation": null,
+   "chrom": "19",
+   "dp": 34,
+   "filter": "LowQual",
+   "flags": null,
+   "key": "19:15165793:G:C",
+   "passed_qc": false,
+   "pos": 15165793,
+   "priority_score": null,
+   "qual": 227.4,
+   "rank": null,
+   "ref": "G",
+   "score_breakdown": null,
+   "shortlisted": false
+  },
+  {
+   "alt": "A",
+   "annotation": null,
+   "chrom": "19",
+   "dp": 33,
+   "filter": "LowQual",
+   "flags": null,
+   "key": "19:32676979:C:A",
+   "passed_qc": false,
+   "pos": 32676979,
+   "priority_score": null,
+   "qual": 108.3,
+   "rank": null,
+   "ref": "C",
+   "score_breakdown": null,
+   "shortlisted": false
+  },
+  {
+   "alt": "A",
+   "annotation": null,
+   "chrom": "19",
+   "dp": 77,
+   "filter": "LowQual",
+   "flags": null,
+   "key": "19:50210641:G:A",
+   "passed_qc": false,
+   "pos": 50210641,
+   "priority_score": null,
+   "qual": 155.3,
+   "rank": null,
+   "ref": "G",
+   "score_breakdown": null,
+   "shortlisted": false
+  },
+  {
+   "alt": "T",
+   "annotation": null,
+   "chrom": "20",
+   "dp": 59,
+   "filter": "PASS",
+   "flags": null,
+   "key": "20:32433755:C:T",
+   "passed_qc": false,
+   "pos": 32433755,
+   "priority_score": null,
+   "qual": 23.1,
+   "rank": null,
+   "ref": "C",
+   "score_breakdown": null,
+   "shortlisted": false
+  },
+  {
+   "alt": "T",
+   "annotation": null,
+   "chrom": "20",
+   "dp": 63,
+   "filter": "PASS",
+   "flags": null,
+   "key": "20:33758801:C:T",
+   "passed_qc": false,
+   "pos": 33758801,
+   "priority_score": null,
+   "qual": 13.4,
+   "rank": null,
+   "ref": "C",
+   "score_breakdown": null,
+   "shortlisted": false
+  },
+  {
+   "alt": "T",
+   "annotation": null,
+   "chrom": "20",
+   "dp": 46,
+   "filter": "PASS",
+   "flags": null,
+   "key": "20:63693504:A:T",
+   "passed_qc": false,
+   "pos": 63693504,
+   "priority_score": null,
+   "qual": 20.0,
+   "rank": null,
+   "ref": "A",
+   "score_breakdown": null,
+   "shortlisted": false
+  },
+  {
+   "alt": "A",
+   "annotation": null,
+   "chrom": "22",
+   "dp": 4,
+   "filter": "PASS",
+   "flags": null,
+   "key": "22:37231918:C:A",
+   "passed_qc": false,
+   "pos": 37231918,
+   "priority_score": null,
+   "qual": 256.6,
+   "rank": null,
+   "ref": "C",
+   "score_breakdown": null,
+   "shortlisted": false
+  },
+  {
+   "alt": "C",
+   "annotation": null,
+   "chrom": "X",
+   "dp": 4,
+   "filter": "PASS",
+   "flags": null,
+   "key": "X:49317219:T:C",
+   "passed_qc": false,
+   "pos": 49317219,
+   "priority_score": null,
+   "qual": 170.8,
+   "rank": null,
+   "ref": "T",
+   "score_breakdown": null,
+   "shortlisted": false
+  }
+ ]
+}
