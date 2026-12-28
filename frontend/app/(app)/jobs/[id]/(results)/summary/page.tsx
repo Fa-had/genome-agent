@@ -125,7 +125,7 @@ export default function SummaryPage() {
             <CardTitle className="mb-5">gnomAD allele frequency</CardTitle>
             <Columns rows={afRows(stats.by_af)} />
             <ChartNote total={stats.passed_qc}>
-              Teal marks rare variants (AF below 1%). Unknown means no gnomAD frequency was found.
+              Teal marks rare variants (AF below 1%). Unknown means no gnomAD frequency was found, or gnomAD was not checked.
             </ChartNote>
           </Card>
           <Card className="p-6">

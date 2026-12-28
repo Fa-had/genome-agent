@@ -28,6 +28,10 @@ EXPLAIN_TOP = 10  # one LLM request each, which leaves 5 of the 15 per job for r
 SourceId = Annotated[str, StringConstraints(pattern=r"^[A-Z][A-Z0-9_]*:[A-Za-z0-9._-]+$")]
 
 
+# Shown on the job and in its report when most variants got no answer (for example no internet).
+ANNOTATION_INCOMPLETE = "Annotation sources were unreachable, results are incomplete"
+
+
 class JobFailed(Exception):
     """A failure the user should read: the job is marked failed and `user_message` is shown."""
 
@@ -88,6 +92,7 @@ class PipelineState(BaseModel):
 
     # later steps
     n_annotated: int = 0
+    annotation_incomplete: bool = False  # most variants got no answer from any source
     shortlist: list[str] = Field(default_factory=list)  # variant keys, best first
     n_papers: int = 0
     n_claims: int = 0  # all claims saved by explain, also the rejected ones (with reject_reason)

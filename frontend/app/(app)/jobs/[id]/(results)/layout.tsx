@@ -137,6 +137,7 @@ export default function ResultsLayout({
             )}
           </div>
           {refreshFailed}
+          {job.warning && <Banner tone="warning" className="mt-4">{job.warning}.</Banner>}
           {downloadError && !reportTab && <Banner tone="error" className="mt-4">{downloadError}</Banner>}
           <nav aria-label="Results" className="mt-5 flex gap-1">
             {TABS.filter((t) => job.state === "done" || t.slug === "variants").map((t) => {
