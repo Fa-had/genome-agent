@@ -7,7 +7,7 @@ Only SNVs and small indels are kept; everything else is counted in `skipped`, no
 
 import gzip
 import re
-from collections import Counter
+from collections import Counter, deque
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -87,11 +87,15 @@ def check_upload_file(path: str | Path, filename: str) -> None:
         raise VcfError("INVALID_VCF", "file is named .gz but is not gzip data")
     if not name.endswith(".gz") and gz:
         raise VcfError("INVALID_VCF", "file is gzip data but is not named .vcf.gz")
-    for _, first in iter_lines(path, max_lines=10):
-        if not first.startswith("##fileformat=VCF"):
-            raise VcfError("INVALID_VCF", "first line must start with ##fileformat=VCF", 1)
-        return
-    raise VcfError("INVALID_VCF", "file is empty")
+    lines = iter_lines(path)
+    _, first = next(lines, (0, None))
+    if first is None:
+        raise VcfError("INVALID_VCF", "file is empty")
+    if not first.startswith("##fileformat=VCF"):
+        raise VcfError("INVALID_VCF", "first line must start with ##fileformat=VCF", 1)
+    # Reading to the end applies the size limits in seconds. Parsing a file of 5 million lines
+    # first takes more than half a minute, only to refuse it then.
+    deque(lines, maxlen=0)
 
 
 def iter_lines(
@@ -124,11 +128,13 @@ def iter_lines(
                 total += len(line)
                 if n > max_lines:
                     raise VcfError(
-                        "FILE_TOO_LARGE", f"more than {max_lines} lines after decompression", n
+                        "FILE_TOO_LARGE", f"The file has more than {max_lines:,} lines after decompression", n
                     )
                 if total > max_bytes:
                     raise VcfError(
-                        "FILE_TOO_LARGE", f"more than {max_bytes} bytes after decompression", n
+                        "FILE_TOO_LARGE",
+                        f"The file is larger than {max_bytes / 1024**2:g} MB after decompression",
+                        n,
                     )
                 yield n, line.rstrip("\r\n")
     except UnicodeDecodeError:
