@@ -350,12 +350,41 @@ _UNSAFE_TEXT = (
     ("a medical order", rf"{_DO_NOT}\s+take\s+(?!(?:part|place|into|account|note|time)\b)\w+"),
 )
 
+# A free model sometimes breaks its JSON: tags, brackets and code then end up inside a sentence.
+# "p<0.05", "<WT levels for c.1A>G" and "[PMID:1]" are normal, so single signs are not enough.
+# Junk without any such sign is not found here.
+_BROKEN_OUTPUT = (
+    r"</?[a-z_][\w-]*(?:\s+[\w-]+=[^<>]*)?\s*/?>"  # a whole tag, for example <tool_call>
+    r"|</?think\b"
+    r"|<[|\uff5c]"  # a chat token, for example <|im_end|>; some models write a full-width bar
+    r"|\[/?INST\]"
+    r"|\b(?:tool|function)_calls?\b"
+    r"|\bto=functions\b"
+    r"|[{}\\]|```"
+    r"|\[\s*\]"
+    r"|\w=['\"]"  # data-testid='
+    r"|\"\s*:\s*[\"\[]"  # "key": "value"
+    r"|&&"
+)
+
+
+def _has_stray_bracket(sentence: str) -> bool:
+    """True if a square bracket has no partner. Round ones may stand alone, as in "1) ..."."""
+    depth = 0
+    for char in sentence:
+        depth += (char == "[") - (char == "]")
+        if depth < 0:
+            return True
+    return depth != 0
+
 
 def _unsafe_reason(sentence: str) -> str | None:
-    """Reject a sentence that gives orders, to the AI or to a patient, instead of findings."""
+    """Reject a sentence that gives orders, to the AI or to a patient, or is broken AI output."""
     for kind, pattern in _UNSAFE_TEXT:  # fixed order, so the same sentence gives one reason
         if re.search(pattern, sentence, re.IGNORECASE):
             return f"{UNSAFE_OR_INSTRUCTION_TEXT}: the sentence reads as {kind}"
+    if re.search(_BROKEN_OUTPUT, sentence, re.IGNORECASE) or _has_stray_bracket(sentence):
+        return f"{UNSAFE_OR_INSTRUCTION_TEXT}: the sentence has code or stray brackets in it"
     return None
 
 # A stand-alone number such as "18%", "8.3 %", "1,000" or "-6.56". Digits glued to a letter,

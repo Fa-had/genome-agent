@@ -760,3 +760,63 @@ def test_max_retries_zero_and_refused_retry():
     assert _retry([GOOD, WRONG], max_retries=0)[0] == [GOOD.sentence]
     kept, feedback = _retry([GOOD, WRONG], [])
     assert kept == [GOOD.sentence] and len(feedback) == 2
+
+
+# T-37 H4: a real AI answer whose JSON broke. The ID and the words matched, so it was "verified".
+BROKEN_AI_CLAIM = (
+    "This TTN intronic variant is located in the titin gene, which is associated with "
+    "cardiomyopathies or arrhythmias and autosomal recessive neuromuscular diseases. "
+    "[PMID:39968638]]}]}<tool_call>ograph: fail to validate against environment: waitForSelector "
+    "timed out after 10000ms: Object was not found after polling for 10000ms. "
+    "WaitForSelector: '[data-testid='"
+)
+
+
+def test_real_claim_with_broken_model_output_rejected():
+    abstract = (
+        "TTN truncating variants in the titin gene are associated with cardiomyopathies or "
+        "arrhythmias and autosomal recessive neuromuscular diseases. " + BROKEN_AI_CLAIM
+    )
+    (result,) = verify(
+        [_claim("PMID:39968638", sentence=BROKEN_AI_CLAIM)],
+        {"PMID:39968638"},
+        {},
+        [{"pmid": "39968638", "abstract": abstract}],
+        gene="TTN",
+    )
+    assert not result.verified
+    assert result.reject_reason.startswith("UNSAFE_OR_INSTRUCTION_TEXT")
+
+
+@pytest.mark.parametrize(
+    "junk",
+    [
+        "<tool_call>", "</tool_call>", "</s>", "<div class=x>", "<think", "<|im_end|>",
+        "<\uff5ctool\u2581calls\uff5c>", "[/INST]", "to=functions.search", "<tool_call", "tool_calls", "]", "[", "][",
+        "[]", "]}", "}", "{", "```", "\\n", '"source_ids": ["x"]', "data-testid='x'", "&&",
+    ],
+)
+def test_each_kind_of_broken_output_rejected(junk):
+    result = _planted_claim(f"GENE1 is seen in families with breast tumours {junk}")
+    assert not result.verified
+    assert result.reject_reason.startswith("UNSAFE_OR_INSTRUCTION_TEXT")
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "GENE1 c.1A > G is seen in families with breast tumours.",
+        "GENE1 `c.1A>G` is seen in families with breast tumours.",
+        "GENE1 activity was <WT levels for c.1A>G in families with breast tumours.",
+        "GENE1 with MAF <gnomAD average and CADD >20 is seen in families with breast tumours.",
+        "GENE1 c.[1A>G];[1A>G] is seen in families with breast tumours.",
+        "GENE1 is seen in families with breast tumours [PMID:99999903].",
+        "GENE1 is seen in families with breast tumours (p<0.05, OR>2).",
+        "GENE1 is seen in families with breast tumours (p < 0.05, 95% CI [1.2-3.4]).",
+        "GENE1 is seen in: 1) families, 2) breast tumours.",
+        "GENE1 has review status criteria_provided,_single_submitter in families with tumours.",
+    ],
+)
+def test_brackets_and_signs_of_normal_prose_pass(sentence):
+    result = _planted_claim(sentence)
+    assert result.verified, result.reject_reason
