@@ -42,7 +42,8 @@ Without the ClinVar labels our score is not better than CADD alone on this bench
 | wrong number | 2 of 4 |
 | wrong meaning | 0 of 4 |
 
-The verifier was not changed after this test.
+The verifier was changed after this test, in T-37: it now also rejects broken and nonsense text. The same
+20 claims were then checked again on 2026-12-28. The result is the same: 13 of 20, also for each kind.
 
 ## FASTA comparison (T-33, FR-14)
 
