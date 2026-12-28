@@ -493,6 +493,8 @@ Commands: `make up`, `make down`, `make logs`, `make migrate`, `make seed`, `mak
 | Speed               | 100, 1,000 and 5,000 variants, cold and warm cache                                                                                                                                                       |
 | LLM usage           | Requests and tokens per job, with the exact free model named                                                                                                                                             |
 
+Measured results: [evaluation/final_results.md](evaluation/final_results.md) (T-34).
+
 ## 13. Risks
 
 Tracked in the ClickUp Risks list and reviewed every week.
