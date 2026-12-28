@@ -51,8 +51,9 @@ export function chatText(sentence: string): string {
 }
 
 /** One line of the score breakdown. A variant that is not in gnomAD gets rarity points, so say so. */
-export function scoreLabel(factor: string, gnomadAf: number | null): string {
-  return factor === "rarity" && gnomadAf === null ? "rarity (not in gnomAD)" : annotationLabel(factor);
+export function scoreLabel(factor: string, gnomadAf: number | null, flags: string[] = []): string {
+  if (factor !== "rarity" || gnomadAf !== null) return annotationLabel(factor);
+  return flags.includes("gnomad not checked") ? "rarity (gnomAD not checked)" : "rarity (not in gnomAD)";
 }
 
 /** Tells why the lower part of a long shortlist has no AI claims. */

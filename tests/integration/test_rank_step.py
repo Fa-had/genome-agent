@@ -11,6 +11,7 @@ from psycopg.types.json import Jsonb
 
 from agents import pipeline
 from agents.state import PipelineState
+from bio import annotation
 from worker.store import JobStore
 
 URL = os.environ.get("TEST_DATABASE_URL")
@@ -120,3 +121,24 @@ def test_rerun_clears_old_ranks_and_leaves_other_jobs_alone(db, spiked_job):
     failed = next(row for row in saved(db, spiked_job) if row[0] == "9")
     assert failed[2:] == (None, None, None, None, False)
     assert saved(db, other) == before
+
+
+def test_old_mitochondrial_variants_are_never_looked_up_so_they_get_no_rarity_points(
+    db, monkeypatch
+):
+    monkeypatch.setattr(annotation, "cached_call", lambda *_: {})  # the sources answer: not found
+    job_id = new_job(db)
+    for chrom in ("1", "MT"):
+        add_variant(db, job_id, chrom, 100)
+    db.execute(
+        "INSERT INTO annotations (variant_id, raw) SELECT id, '{\"rsid\": \"rs7\"}' FROM variants "
+        "WHERE chrom = 'MT'"
+    )
+    counts = annotation.annotate_job(JobStore(URL), job_id, "GRCh37", legacy_mitochondria=True)
+    assert counts == (0, 2, 1, 0)
+    run_rank(job_id)
+    assert {row[0]: (row[3]["rarity"], row[4]) for row in saved(db, job_id)} == {
+        "1": (3, ["missing_gnomad"]), "MT": (0, ["gnomad_not_checked"]),
+    }
+    rsid = "SELECT raw->>'rsid' FROM annotations a JOIN variants v ON v.id = variant_id"
+    assert db.execute(rsid + " WHERE chrom = 'MT'").fetchone() == ("rs7",)

@@ -1,10 +1,14 @@
+import asyncio
 from pathlib import Path
 from unittest.mock import MagicMock
 from urllib.error import URLError
+from uuid import uuid4
 
 import pytest
 import vcr
 
+from agents import pipeline
+from agents.state import PipelineState
 from bio import annotation
 from bio.annotation import _myvariant, _vep
 from tools import myvariant, vep
@@ -154,7 +158,7 @@ def test_vep_is_skipped_for_the_rest_of_the_job_after_three_timeouts(
         return {}
 
     monkeypatch.setattr(annotation, "cached_call", cached_call)
-    assert annotation.annotate_job(store, "job", "GRCh38") == (0, 400)
+    assert annotation.annotate_job(store, "job", "GRCh38") == (0, 400, 400, 0)  # MyVariant answered
     assert calls.count(annotation.vep) == vep_calls
     steps = [f"Annotating variants: {done} of 400" for done in (80, 160, 240, 320)]
     messages = _messages(store)
@@ -163,3 +167,66 @@ def test_vep_is_skipped_for_the_rest_of_the_job_after_three_timeouts(
         assert "VEP did not answer 3 times, so it is skipped" in skip_note
         assert "3 timeouts), so 160 variants" in total
     assert messages == steps
+
+
+@pytest.mark.parametrize("vep_answers, unanswered", [(False, 3), (True, 0)])
+def test_variants_that_no_source_answered_for_are_marked(monkeypatch, vep_answers, unanswered):
+    def cached_call(_store, provider, ids, _build):
+        if provider is annotation.vep and vep_answers:
+            return {i: {"most_severe_consequence": "intron_variant"} for i in ids}
+        raise URLError(OSError("no internet"))
+
+    monkeypatch.setattr(annotation, "cached_call", cached_call)
+    store = _store(3)
+    assert annotation.annotate_job(store, "job", "GRCh38") == (0, 3, 3, unanswered)
+    cursor = store.writing.return_value.__enter__.return_value.cursor.return_value
+    [(_, saved)] = [call.args for call in cursor.__enter__.return_value.executemany.call_args_list]
+    marks = [row["raw"].obj.get("gnomad_checked") for row in saved]
+    assert marks == [None if vep_answers else False] * 3
+
+
+def test_only_the_variants_of_a_failed_batch_are_marked(monkeypatch):
+    def cached_call(_store, provider, ids, _build):
+        if provider is annotation.vep or "chr1:g.1A>G" not in ids:
+            raise OSError("refused")
+        return {}  # the first 1,000 were looked up and not found
+
+    monkeypatch.setattr(annotation, "cached_call", cached_call)
+    store = _store(1200)
+    assert annotation.annotate_job(store, "job", "GRCh38") == (0, 1200, 1200, 200)
+    cursor = store.writing.return_value.__enter__.return_value.cursor.return_value
+    saved = cursor.__enter__.return_value.executemany.call_args.args[1]
+    marked = [row["id"] for row in saved if row["raw"].obj.get("gnomad_checked") is False]
+    assert marked == list(range(1001, 1201))
+
+
+@pytest.mark.parametrize("alt, checked", [("G", None), ("AT", False)])
+def test_vep_alone_does_not_prove_that_an_indel_is_not_in_gnomad(monkeypatch, alt, checked):
+    row = {"id": 1, "chrom": "1", "pos": 100, "ref": "A", "alt": alt, "variation_id": None,
+           "clnsig": None, "review_status": None, "clinvar_gene": None, "rsid": None}
+
+    def cached_call(_store, provider, ids, _build):
+        if provider is annotation.myvariant:
+            raise OSError("refused")
+        return {ids[0]: {"most_severe_consequence": "intron_variant"}}
+
+    monkeypatch.setattr(annotation, "cached_call", cached_call)
+    [result] = annotation._annotate_batch(None, [row], "GRCh38", [], [], MagicMock())
+    assert result["raw"].obj.get("gnomad_checked") is checked
+    assert result["source"] == "vep"  # answered, so it does not count as unreachable
+
+
+@pytest.mark.parametrize("asked, unanswered, incomplete, events", [
+    (10, 0, False, 0), (10, 5, False, 1), (10, 6, True, 1), (0, 0, False, 0),
+])
+def test_the_job_is_incomplete_when_more_than_half_got_no_answer(
+    monkeypatch, asked, unanswered, incomplete, events
+):
+    # 20 more variants (old mitochondrial positions) were never asked about: they do not count.
+    counts = (0, asked + 20, asked, unanswered)
+    monkeypatch.setattr(pipeline, "annotate_job", lambda *_args, **_kwargs: counts)
+    ctx = MagicMock()
+    state = PipelineState(job_id=str(uuid4()), file_path="f", build="GRCh38")
+    asyncio.run(pipeline.annotate(state, ctx))
+    assert state.annotation_incomplete is incomplete
+    assert ctx.event.call_count == events

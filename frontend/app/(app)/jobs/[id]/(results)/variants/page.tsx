@@ -136,7 +136,7 @@ function Drawer({ variantId, row }: { variantId: string; row?: Variant }) {
         <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-[13px]">
           {breakdown.map(([label, points]) => (
             <li key={label} className="flex justify-between">
-              <span className="text-slate-700">{scoreLabel(label, v.gnomad_af)}</span>
+              <span className="text-slate-700">{scoreLabel(label, v.gnomad_af, flags)}</span>
               <span className="font-mono font-semibold text-teal-700">
                 {String(points)}
               </span>

@@ -46,7 +46,7 @@ _CSS = f"""
   @bottom-right {{ content: "Page " counter(page) " of " counter(pages); font: 8pt {_FONT}; }}
 }}
 body {{ font-family: {_FONT}; font-size: 10pt; line-height: 1.4; }}
-/* The report's only blockquote is the disclaimer on the first line. */
+/* Blockquotes: the disclaimer on the first line, and the warning about missing sources. */
 blockquote {{ font-weight: bold; background: #f2f4f7; border: 1px solid #c8ccd2;
               padding: 6px 10px; margin: 0 0 12px; }}
 table {{ border-collapse: collapse; width: 100%; font-size: 7.5pt; }}

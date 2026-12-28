@@ -742,6 +742,8 @@ export interface components {
             queue_position: number | null;
             /** Error */
             error: string | null;
+            /** Warning */
+            warning: string | null;
             /** Llm Requests */
             llm_requests: number;
             /** Tokens In */
