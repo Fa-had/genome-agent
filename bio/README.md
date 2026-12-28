@@ -9,6 +9,7 @@
 | `vcf.py`     | Safe VCF reading: errors with line numbers, gzip-bomb guard, multiallelic split | T-10 |
 | `build.py`   | Detect GRCh37 / GRCh38                                                          | T-10 |
 | `qc.py`      | QC filter (PASS, QUAL, DP) with stats                                           | T-10 |
+| `fasta.py`   | Compare two DNA FASTA sequences with Biopython, up to 10,000 bp each           | T-33 |
 
 ## Using it in the pipeline (T-12)
 
