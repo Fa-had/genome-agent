@@ -94,11 +94,23 @@ def judge(claims: list[Claim], evidence: Evidence) -> dict[str, int]:
     }
 
 
-async def measure(store: ReadOnlyStore) -> dict[str, Any]:
+async def measure(stores: Iterable[ReadOnlyStore]) -> dict[str, Any]:
     """Citation validity of all shown claims, and each distinct first answer without the verifier."""
     out: dict[str, Any] = {"shown": 0, "shown_valid": 0, "jobs": 0, "models": {}, "reasons": {}}
     answers: dict[tuple, dict[str, int]] = {}
-    missing = set()
+    missing: set[tuple] = set()
+    for store in stores:
+        await _measure_one(store, out, answers, missing)
+    out |= {"answers": len(answers), "missing": len(missing)}
+    for name in ("claims", "valid_ids", "rejected", "duplicates"):
+        out[name] = sum(counts[name] for counts in answers.values())
+    return out
+
+
+async def _measure_one(
+    store: ReadOnlyStore, out: dict[str, Any], answers: dict[tuple, dict[str, int]], missing: set
+) -> None:
+    """Add the jobs of one database to `out`, `answers` and `missing`."""
     with store.connect() as conn:
         jobs = [row["id"] for row in conn.execute(JOBS).fetchall()]
         shown = {job: conn.execute(SHOWN, (job,)).fetchall() for job in jobs}
@@ -130,7 +142,3 @@ async def measure(store: ReadOnlyStore) -> dict[str, Any]:
                 if claim.reject_reason:
                     code = claim.reject_reason.split(":")[0]
                     out["reasons"][code] = out["reasons"].get(code, 0) + 1
-    out |= {"answers": len(answers), "missing": len(missing)}
-    for name in ("claims", "valid_ids", "rejected", "duplicates"):
-        out[name] = sum(counts[name] for counts in answers.values())
-    return out

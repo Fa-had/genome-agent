@@ -1,0 +1,249 @@
+[
+ {
+  "variants": 100,
+  "cache": "cold",
+  "job_id": "e6aa4452-aabb-4d77-9cb8-bb26953ccf6b",
+  "state": "done",
+  "error": null,
+  "started": "2026-12-28T09:52:04+00:00",
+  "seconds": 162.2,
+  "steps": {
+   "read_vcf": 0.1,
+   "detect_build": 0.0,
+   "qc_filter": 0.0,
+   "annotate": 33.0,
+   "rank": 0.0,
+   "papers": 67.7,
+   "explain": 61.1,
+   "verify_report": 0.1
+  },
+  "passed_qc": 100,
+  "cadd": 82,
+  "requests": 15,
+  "request_limit": 15,
+  "tokens_in": 29889,
+  "tokens_out": 3137,
+  "models": {
+   "groq (openai/gpt-oss-20b)": 5,
+   "openrouter (nvidia/nemotron-3.5-super-vl:free)": 10
+  },
+  "cached_models": {},
+  "verified": 32,
+  "rejected": 5,
+  "warnings": [
+   "LLM request to groq (openai/gpt-oss-20b): fallback to openrouter, it would wait 57 s",
+   "LLM request to groq (openai/gpt-oss-20b): fallback to openrouter, it would wait 50 s",
+   "LLM request to groq (openai/gpt-oss-20b): fallback to openrouter, it would wait 46 s",
+   "LLM request to groq (openai/gpt-oss-20b): fallback to openrouter, it would wait 40 s",
+   "LLM request to groq (openai/gpt-oss-20b): fallback to openrouter, it would wait 41 s",
+   "LLM request to groq (openai/gpt-oss-20b): fallback to openrouter, it would wait 35 s",
+   "LLM request to groq (openai/gpt-oss-20b): fallback to openrouter, it would wait 29 s",
+   "LLM request to groq (openai/gpt-oss-20b): fallback to openrouter, it would wait 28 s",
+   "LLM request to groq (openai/gpt-oss-20b): fallback to openrouter, it would wait 23 s",
+   "LLM request to groq (openai/gpt-oss-20b): fallback to openrouter, it would wait 21 s",
+   "No more retries for 6:18122137:CCT:C: Job LLM budget exhausted",
+   "No more retries for 6:64945863:C:A: Job LLM budget exhausted",
+   "No more retries for 8:91080671:G:T: Job LLM budget exhausted",
+   "No more retries for 16:16173283:C:A: Job LLM budget exhausted"
+  ]
+ },
+ {
+  "variants": 100,
+  "cache": "warm",
+  "job_id": "6d0fdc91-4f7f-46f8-8681-10a83ba1b514",
+  "state": "done",
+  "error": null,
+  "started": "2026-12-28T09:54:46+00:00",
+  "seconds": 1.8,
+  "steps": {
+   "read_vcf": 0.1,
+   "detect_build": 0.1,
+   "qc_filter": 0.1,
+   "annotate": 0.1,
+   "rank": 0.1,
+   "papers": 0.4,
+   "explain": 0.7,
+   "verify_report": 0.1
+  },
+  "passed_qc": 100,
+  "cadd": 82,
+  "requests": 0,
+  "request_limit": 0,
+  "tokens_in": 0,
+  "tokens_out": 0,
+  "models": {},
+  "cached_models": {
+   "groq (openai/gpt-oss-20b)": 5,
+   "openrouter (nvidia/nemotron-3.5-super-vl:free)": 10
+  },
+  "verified": 32,
+  "rejected": 5,
+  "warnings": [
+   "No more retries for 6:18122137:CCT:C: test limit reached",
+   "No more retries for 6:64945863:C:A: test limit reached",
+   "No more retries for 8:91080671:G:T: test limit reached",
+   "No more retries for 16:16173283:C:A: test limit reached"
+  ]
+ },
+ {
+  "variants": 1000,
+  "cache": "cold",
+  "job_id": "259c76d7-3d85-4c56-b774-2270797e5554",
+  "state": "done",
+  "error": null,
+  "started": "2026-12-28T09:54:48+00:00",
+  "seconds": 434.7,
+  "steps": {
+   "read_vcf": 0.1,
+   "detect_build": 0.1,
+   "qc_filter": 0.1,
+   "annotate": 293.1,
+   "rank": 0.1,
+   "papers": 77.6,
+   "explain": 63.4,
+   "verify_report": 0.1
+  },
+  "passed_qc": 1000,
+  "cadd": 788,
+  "requests": 15,
+  "request_limit": 15,
+  "tokens_in": 25271,
+  "tokens_out": 2819,
+  "models": {
+   "groq (openai/gpt-oss-20b)": 6,
+   "openrouter (nvidia/nemotron-3.5-super-vl:free)": 9
+  },
+  "cached_models": {},
+  "verified": 35,
+  "rejected": 3,
+  "warnings": [
+   "LLM request to groq (openai/gpt-oss-20b): fallback to openrouter, it would wait 57 s",
+   "LLM request to groq (openai/gpt-oss-20b): fallback to openrouter, it would wait 48 s",
+   "LLM request to groq (openai/gpt-oss-20b): fallback to openrouter, it would wait 41 s",
+   "LLM request to groq (openai/gpt-oss-20b): fallback to openrouter, it would wait 34 s",
+   "LLM request to groq (openai/gpt-oss-20b): fallback to openrouter, it would wait 34 s",
+   "LLM request to groq (openai/gpt-oss-20b): fallback to openrouter, it would wait 27 s",
+   "LLM request to groq (openai/gpt-oss-20b): fallback to openrouter, it would wait 23 s",
+   "LLM request to groq (openai/gpt-oss-20b): fallback to openrouter, it would wait 21 s",
+   "LLM request to groq (openai/gpt-oss-20b): fallback to openrouter, it would wait 17 s",
+   "No more retries for 8:91080671:G:T: Job LLM budget exhausted",
+   "No more retries for 16:16173283:C:A: Job LLM budget exhausted"
+  ]
+ },
+ {
+  "variants": 1000,
+  "cache": "warm",
+  "job_id": "2338560b-f1bc-4f43-9701-1a069b6129ad",
+  "state": "done",
+  "error": null,
+  "started": "2026-12-28T10:02:03+00:00",
+  "seconds": 1.9,
+  "steps": {
+   "read_vcf": 0.1,
+   "detect_build": 0.1,
+   "qc_filter": 0.1,
+   "annotate": 0.4,
+   "rank": 0.1,
+   "papers": 0.4,
+   "explain": 0.5,
+   "verify_report": 0.1
+  },
+  "passed_qc": 1000,
+  "cadd": 788,
+  "requests": 0,
+  "request_limit": 0,
+  "tokens_in": 0,
+  "tokens_out": 0,
+  "models": {},
+  "cached_models": {
+   "groq (openai/gpt-oss-20b)": 6,
+   "openrouter (nvidia/nemotron-3.5-super-vl:free)": 9
+  },
+  "verified": 35,
+  "rejected": 3,
+  "warnings": [
+   "No more retries for 8:91080671:G:T: test limit reached",
+   "No more retries for 16:16173283:C:A: test limit reached"
+  ]
+ },
+ {
+  "variants": 5000,
+  "cache": "cold",
+  "job_id": "f136570e-48f9-4dc8-b1bd-3835213dde28",
+  "state": "done",
+  "error": null,
+  "started": "2026-12-28T10:02:05+00:00",
+  "seconds": 1149.6,
+  "steps": {
+   "read_vcf": 0.2,
+   "detect_build": 0.1,
+   "qc_filter": 0.2,
+   "annotate": 993.3,
+   "rank": 0.5,
+   "papers": 78.1,
+   "explain": 77.0,
+   "verify_report": 0.1
+  },
+  "passed_qc": 5000,
+  "cadd": 3974,
+  "requests": 15,
+  "request_limit": 15,
+  "tokens_in": 25726,
+  "tokens_out": 2601,
+  "models": {
+   "groq (openai/gpt-oss-20b)": 7,
+   "openrouter (nvidia/nemotron-3.5-super-vl:free)": 8
+  },
+  "cached_models": {},
+  "verified": 28,
+  "rejected": 3,
+  "warnings": [
+   "LLM request to groq (openai/gpt-oss-20b): fallback to openrouter, it would wait 57 s",
+   "LLM request to groq (openai/gpt-oss-20b): fallback to openrouter, it would wait 29 s",
+   "LLM request to groq (openai/gpt-oss-20b): fallback to openrouter, it would wait 27 s",
+   "LLM request to groq (openai/gpt-oss-20b): fallback to openrouter, it would wait 19 s",
+   "LLM request to groq (openai/gpt-oss-20b): fallback to openrouter, it would wait 21 s",
+   "LLM request to groq (openai/gpt-oss-20b): fallback to openrouter, it would wait 29 s",
+   "LLM request to groq (openai/gpt-oss-20b): fallback to openrouter, it would wait 27 s",
+   "LLM request to groq (openai/gpt-oss-20b): fallback to openrouter, it would wait 50 s",
+   "No more retries for 4:15586169:C:T: Job LLM budget exhausted",
+   "No more retries for 8:91080671:G:T: Job LLM budget exhausted"
+  ]
+ },
+ {
+  "variants": 5000,
+  "cache": "warm",
+  "job_id": "06b97ed1-8838-46b2-b88c-34b378f51bed",
+  "state": "done",
+  "error": null,
+  "started": "2026-12-28T10:21:14+00:00",
+  "seconds": 3.4,
+  "steps": {
+   "read_vcf": 0.2,
+   "detect_build": 0.1,
+   "qc_filter": 0.1,
+   "annotate": 1.5,
+   "rank": 0.4,
+   "papers": 0.4,
+   "explain": 0.5,
+   "verify_report": 0.1
+  },
+  "passed_qc": 5000,
+  "cadd": 3974,
+  "requests": 0,
+  "request_limit": 0,
+  "tokens_in": 0,
+  "tokens_out": 0,
+  "models": {},
+  "cached_models": {
+   "groq (openai/gpt-oss-20b)": 7,
+   "openrouter (nvidia/nemotron-3.5-super-vl:free)": 8
+  },
+  "verified": 28,
+  "rejected": 3,
+  "warnings": [
+   "No more retries for 4:15586169:C:T: test limit reached",
+   "No more retries for 8:91080671:G:T: test limit reached"
+  ]
+ }
+]

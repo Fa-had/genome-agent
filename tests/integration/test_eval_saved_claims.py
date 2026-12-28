@@ -72,7 +72,7 @@ def test_shown_claims_and_first_answers(jobs):
     conn, ids = jobs
     store = ReadOnlyStore(URL)
     with patch.object(client, "_post", side_effect=AssertionError("live AI call")):
-        empty = asyncio.run(measure(store))
+        empty = asyncio.run(measure([store]))
         assert (empty["shown"], empty["shown_valid"], empty["jobs"]) == (4, 2, 2)
         assert (empty["answers"], empty["missing"]) == (0, 2)
 
@@ -87,7 +87,7 @@ def test_shown_claims_and_first_answers(jobs):
         key = next(arg for arg in chain.call_args.args if str(arg).startswith("llm:answer:"))
         conn.execute("INSERT INTO api_cache (key, response) VALUES (%s, %s)",
                      (key, Jsonb({"model": "fake (m)", "content": json.dumps(ANSWER)})))
-        full = asyncio.run(measure(store))
+        full = asyncio.run(measure([store]))
     assert (full["answers"], full["missing"], full["models"]) == (1, 0, {"fake (m)": 1})
     assert (full["claims"], full["valid_ids"]) == (3, 2)
     assert (full["rejected"], full["duplicates"]) == (1, 1)

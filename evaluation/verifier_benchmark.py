@@ -51,7 +51,7 @@ def render(injected: list[dict[str, Any]], saved: dict[str, Any], measured: str)
         "",
         ("- The claims were committed before the verifier was run on them. Their author knew the "
         "verifier's rules and chose the mix of errors, so another mix gives another rate."),
-        "- The verifier compares words, IDs and numbers, not meaning.",
+        "- Limitation: the verifier checks sources, not meaning. It compares IDs, words and numbers.",
         "",
         "## Citation validity",
         "",
@@ -82,10 +82,11 @@ def render(injected: list[dict[str, Any]], saved: dict[str, Any], measured: str)
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--database-url", default=os.environ.get("DATABASE_URL"))
+    ap.add_argument("--database-url", action="append", help="can be given more than once")
     ap.add_argument("--out", type=Path, default=Path(__file__).parent / "verifier_results.md")
     a = ap.parse_args()
-    saved = asyncio.run(measure(ReadOnlyStore(a.database_url)))
+    urls = a.database_url or [os.environ["DATABASE_URL"]]
+    saved = asyncio.run(measure([ReadOnlyStore(url) for url in urls]))
     today = datetime.now(UTC).date().isoformat()
     text = render(check_injected(load_injected()), saved, today)
     a.out.write_text(text, encoding="utf-8", newline="\n")
