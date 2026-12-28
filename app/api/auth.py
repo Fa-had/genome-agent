@@ -8,6 +8,7 @@ from pydantic import BaseModel
 from app.api.deps import CurrentUser, Database
 from app.core.config import settings
 from app.core.errors import ApiError, ErrorResponse
+from app.core.limits import check_login_limit, end_login_limit
 from app.core.security import MAX_PASSWORD_BYTES, create_token, hash_password, verify_password
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -61,14 +62,21 @@ def register(body: Credentials, response: Response, db: Database):
     return user
 
 
-@router.post("/login", response_model=UserOut, responses={401: {"model": ErrorResponse}})
+@router.post(
+    "/login",
+    response_model=UserOut,
+    responses={401: {"model": ErrorResponse}, 429: {"model": ErrorResponse}},
+)
 def login(body: Credentials, response: Response, db: Database):
+    email = body.email.strip().lower()
+    check_login_limit(db, email)
     row = db.execute(
-        "SELECT id, email, password_hash FROM users WHERE email = %s", (body.email.strip().lower(),)
+        "SELECT id, email, password_hash FROM users WHERE email = %s", (email,)
     ).fetchone()
     # same answer for an unknown email and a wrong password
     if not verify_password(body.password, row["password_hash"] if row else None):
         raise ApiError(401, "INVALID_CREDENTIALS", "Wrong email or password")
+    end_login_limit(db, email)
     _set_cookie(response, row["id"])
     return {"id": row["id"], "email": row["email"]}
 

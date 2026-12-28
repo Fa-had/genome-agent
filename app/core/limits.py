@@ -5,6 +5,7 @@ a multi-gigabyte upload to disk and only then notice it is too big. The exact 50
 file itself is in app/api/jobs.py.
 """
 
+import hashlib
 import re
 import uuid
 from collections.abc import Callable
@@ -68,6 +69,38 @@ def check_chat_limit(db: psycopg.Connection, user_id: uuid.UUID) -> None:
     if asked >= (most := settings.chat_limit_per_hour):
         message = f"You can ask {most} questions per hour. Please try again later."
         raise ApiError(429, "RATE_LIMITED", message, reason="hourly_limit")
+
+
+def _login_key(email: str) -> str:
+    return "login:" + hashlib.sha256(email.encode()).hexdigest()  # no email address in the cache
+
+
+def check_login_limit(db: psycopg.Connection, email: str) -> None:
+    """Count a login try, and 429 after too many for one email address, known or not.
+
+    Counted before the password is checked, so many tries at once cannot pass the limit. The wait
+    is over a fixed time after the first try: more tries do not make it longer. Per address, not
+    per computer: behind the website every request comes from the same one.
+    """
+    db.execute("DELETE FROM api_cache WHERE key LIKE 'login:%' AND expires_at <= now()")
+    tries = db.execute(
+        "INSERT INTO api_cache (key, response, expires_at) "
+        "VALUES (%s, '1', now() + make_interval(mins => %s)) "
+        "ON CONFLICT (key) DO UPDATE SET response = to_jsonb(api_cache.response::int + 1) "
+        "RETURNING response::int AS n, ceil(extract(epoch FROM expires_at - now()) / 60)::int AS wait",
+        (_login_key(email), settings.login_window_minutes),
+    ).fetchone()
+    if tries["n"] > settings.login_tries:
+        minutes = max(tries["wait"], 1)
+        message = (
+            f"Too many wrong passwords. Try again in {minutes} minute{'s' if minutes > 1 else ''}."
+        )
+        raise ApiError(429, "RATE_LIMITED", message)
+
+
+def end_login_limit(db: psycopg.Connection, email: str) -> None:
+    """The password was right: forget the wrong tries."""
+    db.execute("DELETE FROM api_cache WHERE key = %s", (_login_key(email),))
 
 
 def end_question(db: psycopg.Connection, user_id: uuid.UUID) -> None:

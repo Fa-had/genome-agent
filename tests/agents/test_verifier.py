@@ -820,3 +820,52 @@ def test_each_kind_of_broken_output_rejected(junk):
 def test_brackets_and_signs_of_normal_prose_pass(sentence):
     result = _planted_claim(sentence)
     assert result.verified, result.reject_reason
+
+
+# M3 of FULL_CHECK: the chat showed these four as verified answers.
+CANCER = "BRCA1 and BRCA2 are tumor suppressor genes of hereditary breast and ovarian cancer."
+
+
+def _check_text(sentence, source_id, abstract=CANCER, hgvs="c.2971A>T"):
+    record = {"variation_id": "000266325", "clnsig": "Pathogenic",
+              "review_status": "reviewed_by_expert_panel", "gene": "BRCA1"}
+    papers = [{"pmid": "39510841", "title": "BRCA1 in McArdle disease", "abstract": abstract}]
+    claim = Claim(sentence=sentence, source_ids=[source_id], variant_key="17:43094560:T:A")
+    [checked] = verify([claim], ["VCV:000266325", "PMID:39510841"], [record], papers,
+                       gene="BRCA1", hgvs=hgvs)
+    return checked
+
+
+@pytest.mark.parametrize("sentence, source_id, hgvs", [
+    ("BRCA1 c.2971A>T EditionBox Function-classification Pathogenic", "VCV:000266325", "c.2971A>T"),
+    ("BRCA1 c.2487_2488ins EditionBox Function-classification Pathogenic", "VCV:000266325",
+     "c.2487_2488ins"),
+    ("BRCA1 BRCA2 EditionBox gene-cancer hereditary breast ovarian cancer", "PMID:39510841",
+     "c.2971A>T"),
+    ("BRCA1 EditionBox gene-breast cancer tumor suppressor hereditary breast ovarian cancer",
+     "PMID:39510841", "c.2971A>T"),
+    ("BRCA1 BRCA2 tumor suppressor genes hereditary breast ovarian cancer", "PMID:39510841",
+     "c.2971A>T"),
+    ("BRCA1 c.2971A>T \u09b6\u09cd\u09b0\u09c7\u09a3\u09c0 Function-classification Pathogenic", "VCV:000266325",
+     "c.2971A>T"),  # one Bangla word is no Bangla sentence
+    ("BRCA1 is an editionBox of hereditary breast cancer.", "PMID:39510841", "c.2971A>T"),
+    # Each of the two rules alone:
+    ("BRCA1 tumor suppressor hereditary breast ovarian cancer", "PMID:39510841", "c.2971A>T"),
+    ("BRCA1 is an EditionBox of hereditary breast cancer.", "PMID:39510841", "c.2971A>T"),
+])
+def test_nonsense_with_real_ids_is_rejected(sentence, source_id, hgvs):
+    checked = _check_text(sentence, source_id, hgvs=hgvs)
+    assert not checked.verified and checked.reject_reason.startswith("NOT_A_SENTENCE")
+
+
+@pytest.mark.parametrize("sentence, source_id, abstract", [
+    ("BRCA1 c.2971A>T is Pathogenic in ClinVar.", "VCV:000266325", CANCER),
+    ("BRCA1 deficiency in hereditary breast cancer.", "PMID:39510841", CANCER),
+    ("BRCA1 causes hereditary breast cancer.", "PMID:39510841", CANCER),
+    ("BRCA1 is a breast cancer gene, also in McArdle disease.", "PMID:39510841", CANCER),  # the title
+    ("The FlowCell assay found BRCA1 in breast cancer.", "PMID:39510841",
+     "The FlowCell assay found BRCA1 changes in breast cancer."),
+    ("ClinVar \u098f BRCA1 c.2971A>T \u09b9\u09b2\u09cb Pathogenic", "VCV:000266325", CANCER),  # Bangla
+])
+def test_a_real_sentence_is_not_called_nonsense(sentence, source_id, abstract):
+    assert _check_text(sentence, source_id, abstract).verified

@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 from bio.vcf import VcfError, check_upload_file, parse_vcf
-from tests.helpers_vcf import row, write_vcf
+from tests.helpers_vcf import COLS, row, write_vcf
 
 GRCH37_FILE = Path("tests/fixtures/test_grch37.vcf")
 
@@ -175,3 +175,49 @@ def test_agrees_with_cyvcf2_on_a_real_style_file():
     mine = [(v.chrom, v.pos, v.ref, v.alt) for v in parse_vcf(GRCH37_FILE).variants]
     theirs = [(r.CHROM, r.POS, r.REF, a) for r in cyvcf2.VCF(str(GRCH37_FILE)) for a in r.ALT]
     assert mine == theirs
+
+
+def test_a_damaged_gzip_is_an_invalid_file_not_a_crash(tmp_path):
+    lines = "".join(row(pos=n * 7 + 1) + "\n" for n in range(1, 5000))
+    good = gzip.compress(write_vcf(tmp_path / "a.vcf", []).read_bytes() + lines.encode())
+    bad = tmp_path / "bad.vcf.gz"
+    kinds = set()
+    for place in range(200, len(good) - 100, len(good) // 40):  # each place breaks it differently
+        bad.write_bytes(good[:place] + bytes(b ^ 0xFF for b in good[place:place + 40]) + good[place + 40:])
+        with pytest.raises(VcfError) as e:
+            check_upload_file(bad, "bad.vcf.gz")
+        assert e.value.code == "INVALID_VCF"
+        kinds.add(e.value.message)
+    assert "the .gz file is damaged and cannot be unpacked" in kinds
+
+
+BIG = "99999999999"
+
+
+@pytest.mark.parametrize("bad, text", [
+    (row(chrom="GL000220.1", pos=BIG), "POS is too large"),
+    (row(pos="9" * 5000), "POS is too large"),
+    (row(sample=f"0/1:{BIG}"), "DP is too large"),
+    (row(flt="PA\0SS"), "NUL character"),
+    (row(qual="nan"), "QUAL must be a number"), (row(qual="1e999"), "QUAL must be a number"),
+])
+def test_values_the_database_cannot_store_are_refused_with_the_line(tmp_path, bad, text):
+    path = write_vcf(tmp_path / "x.vcf", [row(), bad])
+    with pytest.raises(VcfError, match=text) as e:
+        parse_vcf(path, keep=False)  # as the upload does
+    assert (e.value.code, e.value.line) == ("INVALID_VCF", 5)
+
+
+def test_the_largest_values_the_database_can_store_are_fine(tmp_path):
+    most = 2_147_483_647
+    path = write_vcf(tmp_path / "x.vcf", [row(chrom="GL000220.1", pos=most, sample=f"0/1:{most}")])
+    [variant] = parse_vcf(path).variants
+    assert (variant.pos, variant.dp) == (most, most)
+
+
+@pytest.mark.parametrize("length", ["4\u00b2", "9" * 5000])
+def test_a_contig_length_that_is_no_real_number_is_ignored(tmp_path, length):
+    meta = ["##fileformat=VCFv4.2", f"##contig=<ID=1,length={length}>"]
+    path = tmp_path / "x.vcf"
+    path.write_text("\n".join([*meta, COLS, row()]) + "\n", encoding="utf-8")
+    assert parse_vcf(path).header.contigs == {}

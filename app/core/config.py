@@ -30,6 +30,8 @@ class Settings(BaseSettings):
     job_max_attempts: int = 3
 
     # abuse limits (X-05) and retention (X-07)
+    login_tries: int = 10  # wrong passwords for one email address in login_window_minutes
+    login_window_minutes: int = 15
     chat_limit_per_hour: int = 20
     max_running_jobs_per_user: int = 2
     upload_retention_days: int = 7
