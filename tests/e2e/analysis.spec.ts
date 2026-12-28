@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { expectResearchOnly, newUser, percentDone, uploadDemo } from "./helpers";
 
@@ -27,7 +27,22 @@ async function download(page: Page, button: string) {
   return { name: file.suggestedFilename(), bytes: await readFile(await file.path()) };
 }
 
-test("upload the demo VCF, read the results, chat, download the report", async ({ page }) => {
+/** Is the variant's mark drawn? IGV paints on canvases, so look for the mark's colour. */
+const markDrawn = (view: Locator) =>
+  view.locator("canvas").evaluateAll((canvases) => (canvases as HTMLCanvasElement[]).some((canvas) => {
+    if (!canvas.width || !canvas.height) return false;
+    const { data } = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height);
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i] === 126 && data[i + 1] === 34 && data[i + 2] === 206 && data[i + 3] === 255) return true;
+    }
+    return false;
+  }));
+
+test("upload the demo VCF, read the results, chat, download the report", async ({ page, baseURL }) => {
+  const outside: string[] = []; // everything the browser asks another server for
+  page.on("request", (r) => {
+    if (/^(http|ws)/.test(r.url()) && !r.url().startsWith(baseURL!)) outside.push(r.url());
+  });
   await newUser(page);
 
   await test.step("dashboard and upload page", async () => {
@@ -80,6 +95,20 @@ test("upload the demo VCF, read the results, chat, download the report", async (
       .toHaveAttribute("href", /^https:\/\/pubmed\.ncbi\.nlm\.nih\.gov\/99\d{7}\/$/);
     await expect(drawer.getByText("Research use only")).toBeVisible();
     await expectResearchOnly(page);
+  });
+
+  await test.step("genome view, without internet", async () => {
+    for (const gene of ["PTEN", "MSH2"]) {
+      const row = page.getByRole("row").filter({ hasText: gene }).first();
+      const [, chrom, pos] = (await row.getByRole("button").innerText()).match(/^(chr\w+):(\d+) /)!;
+      await row.getByRole("button").click();
+      const view = page.getByRole("region", { name: "Genome view" });
+      await expect(view.getByText(`${chrom}:${+pos - 50}-${+pos + 50}`)).toBeVisible();
+      await expect.poll(() => markDrawn(view)).toBe(true);
+      await view.getByRole("button", { name: "Zoom in to the letters" }).click();
+      await view.getByRole("button", { name: "Show ±50 bp" }).click();
+    }
+    expect(outside).toEqual([]);
   });
 
   await test.step("chat", async () => {

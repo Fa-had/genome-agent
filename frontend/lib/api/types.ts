@@ -345,6 +345,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/jobs/{job_id}/variants/{variant_id}/reference": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Reference
+         * @description The reference DNA 50 bp before and after a variant, for the genome view (FR-13).
+         */
+        get: operations["get_reference_api_jobs__job_id__variants__variant_id__reference_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/jobs/{job_id}/stats": {
         parameters: {
             query?: never;
@@ -770,6 +790,24 @@ export interface components {
              * @default 10
              */
             min_dp: number;
+        };
+        /**
+         * ReferenceDna
+         * @description Positions are 1-based and both ends are included.
+         */
+        ReferenceDna: {
+            /** Genome Build */
+            genome_build: string;
+            /** Chrom */
+            chrom: string;
+            /** Start */
+            start: number;
+            /** End */
+            end: number;
+            /** Chrom Length */
+            chrom_length: number;
+            /** Dna */
+            dna: string;
         };
         /** Sentence */
         Sentence: {
@@ -2013,6 +2051,56 @@ export interface operations {
             };
             /** @description Validation Error */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_reference_api_jobs__job_id__variants__variant_id__reference_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                variant_id: string;
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceDna"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
