@@ -353,14 +353,19 @@ def _is_empty(value):
     return all(field == [] for field in value.model_dump().values())
 
 
-def _complete(
-    store, job_id, schema, system, prompt, max_output, keep, json_retries, cache_empty, max_wait, chat
-):
+def build_request(schema, system, prompt, max_output):
+    """The messages for the provider, and the api_cache key of their answer."""
     instruction = f"{system}\nReturn JSON matching this schema:\n"
     instruction += json.dumps(schema.model_json_schema(), sort_keys=True)
     messages = [{"role": "system", "content": instruction}, {"role": "user", "content": prompt}]
     digest = hashlib.sha256(json.dumps([messages, max_output], sort_keys=True).encode()).hexdigest()
-    key = f"llm:answer:{digest}"
+    return messages, f"llm:answer:{digest}"
+
+
+def _complete(
+    store, job_id, schema, system, prompt, max_output, keep, json_retries, cache_empty, max_wait, chat
+):
+    messages, key = build_request(schema, system, prompt, max_output)
     with store.connect() as conn:
         _lock(conn, key)
         cached = _read(conn, key)

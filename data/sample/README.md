@@ -6,3 +6,6 @@ synthetic. 10 benign variants fail QC on purpose (FR-03). Never put real patient
 
 The truth file lists, for each variant: key, ClinVar VCV id, significance, gene, category and
 expected QC result. Tests of FR-03, FR-04 and FR-05 use it.
+
+`demo_job.json` is one finished run of `demo_grch38.vcf`, with its papers, verified claims, report and
+chat. It is made by `scripts/export_demo.py`; do not edit it by hand. `make seed` loads it.

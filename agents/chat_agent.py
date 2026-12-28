@@ -771,6 +771,14 @@ def _feedback(rejected: list[Claim]) -> str:
     )
 
 
+def cache_key(tools: ChatTools, question: str) -> str | None:
+    """The api_cache key of the AI's first answer to this question; None if code answers it."""
+    prepared = _prepare(tools, question)
+    if isinstance(prepared, ChatReply):
+        return None
+    return client.build_request(ChatAnswer, SYSTEM_PROMPT, prepared[0], MAX_OUTPUT_TOKENS)[1]
+
+
 async def _run(
     store, tools: ChatTools, question: str, reply: ChatReply, counts: ChatCounts
 ) -> AsyncIterator[ChatEvent]:
