@@ -139,3 +139,27 @@ def test_a_repeat_job_without_internet_uses_the_saved_answers(user, db, monkeypa
     for source in (myvariant, vep):
         monkeypatch.setattr(source, "annotate", lambda *_: pytest.fail("should use the cache"))
     assert online[0] is None and run() == online
+
+
+def test_an_unexpected_error_never_shows_its_text_to_the_user(user):
+    def broken(_job, _store):
+        raise ValueError("COPY variants, line 2: secret-row")
+
+    jid = upload(user, vcf_bytes()).json()["id"]
+    assert process_one(JobStore(settings.database_url), broken) is True
+    job = user.get(f"/api/jobs/{jid}").json()
+    log = user.get(f"/api/jobs/{jid}/events").text
+    assert job["state"] == "failed" and "Please retry" in job["error"]
+    assert "secret-row" not in job["error"] + log and "ValueError" not in job["error"] + log
+
+
+@pytest.mark.parametrize("bad", [
+    row(chrom="GL000220.1", pos="99999999999"), row(sample="0/1:99999999999"), row(flt="PA\0SS"),
+])
+def test_values_the_database_cannot_store_are_refused_at_upload(user, db, bad):
+    files = {"file": ("x.vcf", vcf_bytes(n=1, extra_rows=[bad]), "text/plain")}
+    preview = user.post("/api/jobs/build-check", files=files, data={"no_patient_data": "true"})
+    for response in (upload(user, files["file"][1]), preview):
+        error = response.json()["error"]
+        assert (response.status_code, error["code"], error["line"]) == (400, "INVALID_VCF", 5)
+    assert db.execute("SELECT count(*) FROM jobs").fetchone()[0] == 0

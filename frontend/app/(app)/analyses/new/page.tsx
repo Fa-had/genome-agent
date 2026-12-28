@@ -18,6 +18,7 @@ import {
   tooLargeMessage,
 } from "@/lib/api/errors";
 import { formatBytes, stripExtension } from "@/lib/format";
+import { nameForFile, settingsProblem } from "@/lib/new-analysis";
 import { PIPELINE } from "@/lib/pipeline";
 import { cn } from "@/lib/utils";
 
@@ -50,6 +51,7 @@ export default function NewAnalysisPage() {
   const [problem, setProblem] = useState<Problem | null>(null);
 
   const [name, setName] = useState("");
+  const [nameFromFile, setNameFromFile] = useState("");
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [minQual, setMinQual] = useState("30");
   const [minDp, setMinDp] = useState("10");
@@ -85,12 +87,19 @@ export default function NewAnalysisPage() {
       return;
     }
     setFile(f);
-    setName((n) => n || stripExtension(f.name));
+    setName(nameForFile(name, nameFromFile, f.name));
+    setNameFromFile(stripExtension(f.name));
   }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!file || !confirmed || uploading || (buildCheck && !build)) return;
+    const wrong = settingsProblem({ minQual, minDp, shortlist });
+    if (wrong) {
+      setShowAdvanced(true); // the field may be hidden
+      setProblem({ title: "Check the Advanced QC settings", lines: [wrong] });
+      return;
+    }
     const form = new FormData();
     form.set("file", file);
     form.set("no_patient_data", "true");
@@ -261,6 +270,7 @@ export default function NewAnalysisPage() {
                       id="qual"
                       type="number"
                       min={0}
+                      step="any"
                       value={minQual}
                       onChange={(e) => setMinQual(e.target.value)}
                     />

@@ -1,3 +1,5 @@
+from concurrent.futures import ThreadPoolExecutor
+
 import jwt
 
 from app.core.config import settings
@@ -84,3 +86,35 @@ def test_forged_or_expired_tokens_are_refused(user):
 def test_a_valid_token_for_a_deleted_user_is_refused(user, db):
     db.execute("DELETE FROM users")
     assert user.get("/api/auth/me").status_code == 401
+
+
+def _login(client, email, password="wrong password!"):
+    return client.post("/api/auth/login", json={"email": email, "password": password})
+
+
+def test_wrong_passwords_are_limited_for_each_email(client, db):
+    for email in ("limit@b.co", "free@b.co"):
+        client.post("/api/auth/register", json={"email": email, "password": PASSWORD})
+    assert [_login(client, "limit@b.co").status_code for _ in range(10)] == [401] * 10
+    refused = _login(client, " LIMIT@b.co", PASSWORD)  # also the right one, or a guess would show
+    error = refused.json()["error"]
+    assert (refused.status_code, error["code"]) == (429, "RATE_LIMITED")
+    assert error["message"] == "Too many wrong passwords. Try again in 15 minutes."
+    assert _login(client, "free@b.co", PASSWORD).status_code == 200  # other accounts still work
+
+    db.execute("UPDATE api_cache SET expires_at = now() - interval '1 second' WHERE key LIKE 'login:%'")
+    assert _login(client, "limit@b.co", PASSWORD).status_code == 200
+    assert db.execute("SELECT count(*) FROM api_cache WHERE key LIKE 'login:%'").fetchone()[0] == 0
+
+
+def test_a_right_password_starts_the_count_again(client):
+    client.post("/api/auth/register", json={"email": "again@b.co", "password": PASSWORD})
+    for _ in range(3):
+        assert [_login(client, "again@b.co").status_code for _ in range(9)] == [401] * 9
+        assert _login(client, "again@b.co", PASSWORD).status_code == 200
+
+
+def test_an_unknown_email_is_limited_too_and_not_by_parallel_tries(client):
+    with ThreadPoolExecutor(8) as pool:
+        codes = [r.status_code for r in pool.map(lambda _: _login(client, "nobody2@b.co"), range(14))]
+    assert (codes.count(401), codes.count(429)) == (10, 4)

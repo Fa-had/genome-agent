@@ -4,7 +4,8 @@ A claim is verified only if all of this is true:
   1. every source ID is in the evidence set, also an ID written inside the sentence
   2. what it says about a cited ``VCV:`` record matches the stored ClinVar record
   3. it overlaps with the saved abstract of every cited ``PMID:``
-  4. every variant it names (rsID, HGVS, genomic position) is the variant it is attached to, and
+  4. it is a sentence: it has joining words or a verb, and no made-up word that its sources do not have
+  5. every variant it names (rsID, HGVS, genomic position) is the variant it is attached to, and
      then every cited abstract names that variant, too, in any of these ways
 When something cannot be checked the claim is rejected. Rejected claims never reach the report.
 
@@ -257,6 +258,7 @@ ABSTRACT_MISMATCH = "ABSTRACT_MISMATCH"
 NUMBER_NOT_IN_ABSTRACT = "NUMBER_NOT_IN_ABSTRACT"
 NUMBER_NOT_IN_SOURCE = "NUMBER_NOT_IN_SOURCE"
 UNSAFE_OR_INSTRUCTION_TEXT = "UNSAFE_OR_INSTRUCTION_TEXT"
+NOT_A_SENTENCE = "NOT_A_SENTENCE"
 DUPLICATE_CLAIM = "DUPLICATE_CLAIM"
 OTHER_VARIANT = "OTHER_VARIANT"
 VARIANT_NOT_IN_ABSTRACT = "VARIANT_NOT_IN_ABSTRACT"
@@ -366,6 +368,40 @@ _BROKEN_OUTPUT = (
     r"|\"\s*:\s*[\"\[]"  # "key": "value"
     r"|&&"
 )
+
+# Words that join a sentence. A list of key words, "BRCA1 gene-cancer hereditary breast", has none.
+_JOINING_LIST = """
+    a an and are as at be been by can for from had has have in is it may not of on or that the
+    these this those to was were with
+"""
+# A short sentence may have only a verb: "GENE1 causes severe disease". Not any word on "-s":
+# "genes" and "diseases" are in every list of key words.
+_VERB_LIST = """
+    affects alters carries causes confers contributes controls decreases disrupts drives encodes
+    impairs improves includes increases inhibits involves lacks leads modifies plays predicts
+    prevents produces promotes protects reduces regulates remains requires shows suggests
+    suppresses
+"""
+_JOINING = frozenset((_JOINING_LIST + _VERB_LIST).split())
+_CAMEL = re.compile(r"\b(?:[A-Z][a-z]+|[a-z]{3,})(?:[A-Z][a-z]+)+\b")
+_KNOWN_CAMEL = frozenset({"ClinVar", "ClinGen", "PubMed", "UniProt"})
+
+
+def _nonsense_reason(sentence: str, sources: str) -> str | None:
+    """Reject text that is no sentence, or has a made-up word such as "EditionBox".
+
+    Real IDs and copied key words pass every other check, so nonsense could be shown as verified.
+    """
+    words = set(re.findall(r"[a-z]+", _NOT_GENE_TEXT.sub(" ", sentence).lower()))
+    joined = words & _JOINING or any(word.endswith("ed") for word in words)
+    # A sentence in another script, such as Bangla, has joining words that these lists do not know.
+    others = [word for word in sentence.split() if any(c.isalpha() and c >= "\u0400" for c in word)]
+    if not joined and len(others) < 2:
+        return f"{NOT_A_SENTENCE}: write a full sentence, not a list of key words"
+    for word in _CAMEL.findall(sentence):
+        if word not in _KNOWN_CAMEL and word.lower() not in sources.lower():
+            return f"{NOT_A_SENTENCE}: {word} is not a word of the cited sources"
+    return None
 
 
 def _has_stray_bracket(sentence: str) -> bool:
@@ -572,7 +608,9 @@ def verify(
     # "VCV000012345" in prose and "VCV:000012345" in the evidence set are the same source.
     evidence_by_inline = {key: eid for eid in evidence for key in _inline_ids(eid)}
     clinvar = _clinvar_by_number(clinvar_records)
+    papers = list(papers)
     abstracts = {f"PMID:{paper['pmid']}": paper["abstract"] or "" for paper in papers}
+    titles = {f"PMID:{paper['pmid']}": paper.get("title") or "" for paper in papers}
 
     def reject_reason(claim: Claim) -> str | None:
         # Checked before the sources: a planted sentence copied from an abstract still cites it.
@@ -601,6 +639,11 @@ def verify(
                 )
             if reason:
                 return reason
+        # Last of the text checks, so a wrong source keeps its own, more useful reason.
+        texts = [f"{titles.get(i, '')} {abstracts.get(i, '')}" for i in cited]
+        records = [str(clinvar.get(_vcv_number(i))) for i in cited if i.startswith("VCV:")]
+        if nonsense := _nonsense_reason(claim.sentence, " ".join([*texts, *records, gene or ""])):
+            return nonsense
         # A ClinVar record has a star rating but no percents or counts, so any other number
         # in a claim that cites only ClinVar comes from nowhere.
         numbers = sorted(_numbers(_STAR_TEXT.sub(" ", claim.sentence)))

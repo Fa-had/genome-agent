@@ -9,7 +9,7 @@ import pytest
 from alembic import command
 from alembic.config import Config
 
-from worker.main import process_one
+from worker.main import UNEXPECTED, process_one
 from worker.store import JobStore
 
 URL = os.environ.get("TEST_DATABASE_URL")
@@ -143,7 +143,7 @@ def test_pipeline_exception_marks_job_failed(db, user_id):
     process_one(JobStore(URL), boom)
     assert state_of(db, job_id)[0] == "failed"
     err = db.execute("SELECT error FROM jobs WHERE id = %s", (job_id,)).fetchone()[0]
-    assert "bad vcf" in err
+    assert err == UNEXPECTED  # the error's own text is only in the worker's log
 
 
 def test_async_pipeline_is_supported(db, user_id):

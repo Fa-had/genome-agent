@@ -29,6 +29,7 @@ ORDER = {
 class FakeTools:
     job_id = "job"
     state = "done"
+    pathogenic = 1
 
     def __init__(self, abstract=ABSTRACT, owner=True, rows=None):
         self.abstract, self.owner, self.filters = abstract, owner, []
@@ -37,6 +38,7 @@ class FakeTools:
     def find_variants(self, **filters):
         self.filters.append(dict(filters))
         limit = filters.pop("limit")
+        filters.pop("pathogenic", None)  # the SQL rule is tested in test_chat_tools.py
 
         def matches(row):
             chrom, pos, _, _ = row["key"].split(":")
@@ -48,6 +50,9 @@ class FakeTools:
     def known_genes(self, words):
         genes = dict.fromkeys(row["gene"] for row in self.rows)
         return [gene for gene in genes if gene.lower() in [word.lower() for word in words]]
+
+    def count_pathogenic(self):
+        return self.pathogenic
 
     def get_papers(self, _variant_id, limit):
         return [{"pmid": "1", "title": "T", "abstract": self.abstract}]
@@ -781,3 +786,47 @@ def test_known_about_something_else_gives_no_findings(ask, question, kind):
 
 def test_the_prompt_forbids_names_that_are_not_in_the_records():
     assert "only if it is written in that record" in " ".join(SYSTEM_PROMPT.split())
+
+
+@pytest.mark.parametrize("question", [
+    "Is any variant in this file pathogenic?", "Are there any pathogenic variants?",
+    "Which variants are pathogenic?", "are any of the variants pathogenic", "Show me the pathogenic variants",
+    "List all pathogenic or likely pathogenic variants in this job.",
+    "What are the pathogenic variants?", "How many variants are pathogenic?",
+    "How many pathogenic variants are there?",
+    "Does this file contain any pathogenic variants?", "Do I have any pathogenic variants?",
+])
+def test_pathogenic_variants_are_listed_from_clinvar_without_the_ai(stream, question):
+    events, calls = stream(question)
+    shown = [(event.text, event.source_ids) for event, _ in events if event.type == "sentence"]
+    assert shown == [
+        (chat_agent.PATHOGENIC.format(1), []),
+        ("BRCA1 c.1A>G is listed as Pathogenic in ClinVar.", ["VCV:000012345"]),
+    ]
+    assert calls == [] and events[-1][0].reply.kind == "answer"
+
+
+def test_the_pathogenic_list_says_when_it_is_not_complete_or_empty(ask):
+    tools = FakeTools()
+    tools.pathogenic = 12
+    assert "Not all are shown here" in ask("Which variants are pathogenic?", tools=tools)[0].intro
+    tools.pathogenic = 0
+    reply, calls = ask("Which variants are pathogenic?", tools=tools)
+    assert (reply.kind, reply.sentences, calls) == ("no_data", [], [])
+    assert "does not mean that they are harmless" in reply.message
+
+
+@pytest.mark.parametrize("question", [
+    "Which BRCA1 variants are pathogenic?", "Are there pathogenic variants for cancer?",
+    "Is any variant not pathogenic?", "Why are variants pathogenic?",
+])
+def test_a_narrower_pathogenic_question_goes_to_the_ai(ask, question):
+    assert len(ask(question)[1]) >= 1
+
+
+def test_nonsense_with_a_real_id_is_not_shown(ask):
+    junk = answer({"text": "BRCA1 c.1A>G EditionBox Function-classification Pathogenic",
+                   "source_ids": ["VCV:000012345"]})
+    reply, calls = ask("Is BRCA1 bad?", junk)
+    assert (reply.kind, reply.message, len(calls)) == ("no_data", NO_DATA, 2)
+    assert set(reply.reject_codes) == {"NOT_A_SENTENCE"}
