@@ -9,6 +9,7 @@
 | `vcf.py`     | Safe VCF reading: errors with line numbers, gzip-bomb guard, multiallelic split | T-10 |
 | `build.py`   | Detect GRCh37 / GRCh38                                                          | T-10 |
 | `qc.py`      | QC filter (PASS, QUAL, DP) with stats                                           | T-10 |
+| `reference.py` | Place and saved demo DNA for the genome view (position ± 50 bp)               | T-35 |
 
 ## Using it in the pipeline (T-12)
 
