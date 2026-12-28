@@ -1,4 +1,4 @@
-# Final evaluation results (T-34)
+# Final evaluation results (T-34, T-33)
 
 Research use only. The score is a research priority score, not a clinical classification.
 Measured on 2026-12-28, except where a row says otherwise. The target column is what we aimed for;
@@ -44,6 +44,31 @@ Without the ClinVar labels our score is not better than CADD alone on this bench
 
 The verifier was not changed after this test.
 
+## FASTA comparison (T-33, FR-14)
+
+**Method.** `bio/fasta.py` makes a global alignment with Biopython's PairwiseAligner: match 2, mismatch
+-1, first base of a gap -4, each next base -1. Identity is matches / alignment columns, so gap columns
+count as different. The reference is a separate script, `scripts/make_fasta_reference.py`. It uses
+Biopython 1.89 only and reads the differences from the printed rows, while our code reads them from the
+coordinates. The 8 pairs are synthetic, with a fixed seed. Target (FR-14): identity % and the difference
+list match the reference.
+
+**Result.** 8 of 8 pairs match, in identity %, difference list and both aligned rows.
+
+| Pair | Length A / B (bp) | Identity, ours | Identity, reference | Differences, ours / reference | Same list |
+| --- | --- | --- | --- | --- | --- |
+| identical | 300 / 300 | 100.00% | 100.00% | 0 / 0 | yes |
+| short, mutated | 300 / 307 | 95.13% | 95.13% | 9 / 9 | yes |
+| long, mutated | 3000 / 3011 | 94.10% | 94.10% | 72 / 72 | yes |
+| repeat expansion | 360 / 420 | 85.71% | 85.71% | 1 / 1 | yes |
+| run of one base | 11 / 10 | 90.91% | 90.91% | 1 / 1 | yes |
+| unrelated | 120 / 90 | 44.17% | 44.17% | 48 / 48 | yes |
+| ends missing | 300 / 265 | 88.33% | 88.33% | 2 / 2 | yes |
+| unclear bases (IUPAC) | 12 / 12 | 83.33% | 83.33% | 2 / 2 | yes |
+
+At the limit of 10,000 bp per sequence, one comparison took 1.7 to 2.9 s (3 runs, one laptop).
+To check again: `uv run pytest -q tests/unit/test_fasta.py`.
+
 ## Exact AI model per job
 
 All models are free. A job can use both, because the second one takes over when the first would wait.
@@ -74,3 +99,5 @@ The live test used 45 AI requests in total.
 - The warm jobs had no AI requests left in the test limit. A normal warm job may still ask for a few
   corrections, so it can be slower and use more than 0 requests.
 - In the speed test 788 of 1000 and 3974 of 5000 variants got a CADD value.
+- The FASTA reference uses the same Biopython aligner and scores as our code. It checks how we read the
+  alignment, not the aligner itself. Repeats can have several equally good alignments; we show one.
