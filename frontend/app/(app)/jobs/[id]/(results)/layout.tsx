@@ -13,7 +13,7 @@ import { Breadcrumb } from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { api, unwrap } from "@/lib/api/client";
-import { canRetry, CONNECTION_LOST, describeError } from "@/lib/api/errors";
+import { canRetry, describeError, retryingMessage } from "@/lib/api/errors";
 import { countVariants, formatDuration } from "@/lib/format";
 import { ANNOTATION_STEPS_DONE } from "@/lib/pipeline";
 import { useQuery } from "@/lib/use-query";
@@ -72,7 +72,7 @@ export default function ResultsLayout({
   }
   const refreshFailed = error && (
     <Banner tone="warning" className="mt-4">
-      {waitingForAnnotation ? CONNECTION_LOST : describeError(error)}{" "}
+      {waitingForAnnotation ? retryingMessage(error.status) : describeError(error)}{" "}
       {!waitingForAnnotation && <Button size="sm" variant="outline" onClick={() => void reload()}>Retry</Button>}
     </Banner>
   );

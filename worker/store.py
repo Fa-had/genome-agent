@@ -3,6 +3,8 @@
 import os
 import socket
 import uuid
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import Any
 
 import psycopg
@@ -72,6 +74,19 @@ class JobStore:
         It is in autocommit mode; use `with conn.transaction():` when several writes must go together."""
         return self._conn()
 
+    @contextmanager
+    def writing(self, job_id) -> Iterator[psycopg.Connection]:
+        """One transaction for the results of a step. Raises JobLost if the job is no longer ours.
+
+        The lock makes a cancel, a delete or a new claim wait for the commit, so an old run can
+        never write over the results of a new one."""
+        owned, args = (OWNED, (job_id, self.run_id)) if self.run_id else ("id = %s", (job_id,))
+        with self._conn() as c, c.transaction():
+            # NO KEY: job_events rows can still be added meanwhile.
+            if not c.execute(f"SELECT 1 FROM jobs WHERE {owned} FOR NO KEY UPDATE", args).fetchone():
+                raise JobLost(job_id)
+            yield c
+
     def claim_next(self) -> dict[str, Any] | None:
         self.run_id = f"{self.worker_id}:{uuid.uuid4().hex[:8]}"
         with self._conn() as c:
@@ -93,6 +108,11 @@ class JobStore:
                 f"UPDATE jobs SET heartbeat_at = now() WHERE {OWNED}", (job_id, self.run_id)
             )
             return cur.rowcount == 1
+
+    def check_owned(self, job_id) -> None:
+        """Raises JobLost if this run lost the job. For a long wait in the middle of a step."""
+        if self.run_id and not self.heartbeat(job_id):
+            raise JobLost(job_id)
 
     def save_progress(self, job_id, step: str, state: dict) -> None:
         """Call after EVERY step so a crashed job resumes from here (X-06).

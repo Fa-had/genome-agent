@@ -39,7 +39,11 @@ export function errorPageFor(status: number): 0 | 401 | 403 | 404 | 500 {
   return status === 0 || status === 401 || status === 403 || status === 404 ? status : 500;
 }
 
-export const CONNECTION_LOST = "Connection lost, retrying. What you see may be out of date.";
+/** Shown over old data while the page polls again: what went wrong this time. */
+export function retryingMessage(status: number): string {
+  const why = status === 0 ? "Connection lost" : status === 429 ? "Too many requests" : "The server has a problem";
+  return `${why}, retrying. What you see may be out of date.`;
+}
 
 /** Plain-language message for an error code: what happened and what to do next. */
 export function describeError(err: unknown): string {

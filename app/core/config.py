@@ -1,5 +1,7 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+MIN_JWT_SECRET_CHARS = 32  # HS256 needs a key of at least 256 bits (RFC 7518)
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
@@ -12,7 +14,7 @@ class Settings(BaseSettings):
     max_decompressed_mb: float = 500.0  # X-04
     max_decompressed_lines: int = 5_000_000  # X-04
 
-    app_env: str = ""  # "dev" = local development: allows the default jwt_secret
+    app_env: str = ""  # "dev" = local development: allows a default or short jwt_secret
 
     # auth (X-01)
     jwt_secret: str = "change-me"  # set a long random value in .env
@@ -37,12 +39,20 @@ class Settings(BaseSettings):
         return int(self.max_upload_mb * 1024 * 1024)
 
     def check_jwt_secret(self) -> None:
-        """The default is public in git: with it, anyone could sign in as any user."""
+        """With the default (public in git) or a guessable secret, anyone could sign in as any user."""
         default = type(self).model_fields["jwt_secret"].default
-        if self.app_env != "dev" and self.jwt_secret.strip() in ("", default):
+        if self.app_env == "dev":
+            return
+        secret = self.jwt_secret.strip()
+        if secret in ("", default):
             raise RuntimeError(
                 "JWT_SECRET is empty or the default value: set a long random one in .env "
                 "(or APP_ENV=dev, only for local development)"
+            )
+        if len(secret) < MIN_JWT_SECRET_CHARS:
+            raise RuntimeError(
+                f"JWT_SECRET is too short: it needs at least {MIN_JWT_SECRET_CHARS} characters. "
+                "Set a long random one in .env (or APP_ENV=dev, only for local development)"
             )
 
 

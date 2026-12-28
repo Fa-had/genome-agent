@@ -53,7 +53,7 @@ class FakeTools:
         return [{"pmid": "1", "title": "T", "abstract": self.abstract}]
 
     def is_gene(self, word):
-        return word.upper() in ("PTEN", "MET", "F8", "BRCA1-X")
+        return word.upper() in ("PTEN", "MET", "F8", "C4A", "BRCA1-X")
 
     def list_papers(self, gene):
         return self.papers.get(gene, [])
@@ -686,10 +686,37 @@ def test_an_unknown_variant_gets_no_answer_about_other_variants(ask, name, start
 
 
 @pytest.mark.parametrize("start", ["What is known about", "Which papers discuss"])
-@pytest.mark.parametrize("name", ["F8", "BRCA1-AS1", "BRCA1-X", "HLA-A"])
+@pytest.mark.parametrize("name", ["F8", "C4A", "BRCA1-AS1", "BRCA1-X", "HLA-A"])
 def test_an_absent_gene_that_looks_like_something_else_is_still_absent(ask, name, start):
     reply, calls = ask(f"{start} {name}?")
     assert (reply.message, calls) == (chat_agent.NOT_IN_JOB.format(name), [])
+
+
+@pytest.mark.parametrize("question, expected", [
+    ("What do the records say about C4A?", ["C4A"]),
+    ("Compare C4A and C4B in the records", ["C4A", "C4B"]),
+    ("What do the records say about BRCA1 C4A?", []),  # here it is a protein change
+    ("What do the records say about C61G?", []),
+    ("What do the records say about HNF1A C4A?", []),  # a change in a gene this job does not have
+    ("What do the records say about PTEN C4A?", []),
+    ("What do the records say about ren C4A?", []),
+    ("What does ClinVar say about C4A in SLE?", ["C4A"]),  # SLE is no gene
+])
+def test_a_gene_that_looks_like_a_protein_change_is_found(question, expected):
+    rows = [{**ROW, "id": gene, "gene": gene} for gene in ("BRCA1", "REN", "C4A", "C4B")]
+    picked = chat_agent._pick_variants(FakeTools(rows=rows), question)
+    assert [row["gene"] for row in picked] == expected
+
+
+@pytest.mark.parametrize("text, kind", [
+    ("C4A c.1A>G is Pathogenic.", "answer"),
+    ("C4A C61G is Pathogenic.", "no_data"),  # a change that the record does not give
+])
+def test_an_answer_may_name_a_gene_that_looks_like_a_protein_change(ask, text, kind):
+    raw = {"sentences": [{"text": text, "source_ids": ["VCV:000012345"]}]}
+    tools = FakeTools(rows=[{**ROW, "gene": "C4A"}])
+    reply, calls = ask("What do the records say about C4A in ClinVar?", raw=raw, tools=tools)
+    assert calls and reply.kind == kind
 
 
 def test_a_long_variant_name_still_says_which_variant(ask):

@@ -109,6 +109,7 @@ def test_rsid_comes_from_the_vcf_then_myvariant_then_vep(
 def _store(count):
     """A fake store with a job of `count` variants."""
     store = MagicMock()
+    store.writing.return_value = store.connect.return_value
     conn = store.connect.return_value.__enter__.return_value
     conn.execute.return_value.fetchall.return_value = [
         {"id": n, "chrom": "1", "pos": n, "ref": "A", "alt": "G", "variation_id": None,

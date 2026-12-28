@@ -92,6 +92,16 @@ test("upload the demo VCF, read the results, chat, download the report", async (
     const answer = chat.getByRole("paragraph").filter({ hasText: "Variants in MSH2 altered protein function" });
     await expect(answer.getByRole("link")).toHaveAttribute("href", /^https:\/\/pubmed\.ncbi\.nlm\.nih\.gov\/99\d{7}\/$/);
 
+    // A suggestion is sent as it is: the half-typed question and the keyboard focus stay.
+    const box = page.getByLabel("Ask about this job's data");
+    await box.fill("My half-typed question");
+    const suggested = page.waitForResponse((r) => r.request().method() === "POST" && r.url().endsWith("/chat"));
+    await page.getByRole("button", { name: /\?$/ }).first().click();
+    await (await suggested).finished();
+    await expect(box).toHaveValue("My half-typed question");
+    await expect(box).toBeFocused();
+    await expect(page.getByRole("button", { name: "Send" })).toBeEnabled();
+
     const sources = await chat.getByRole("link").count();
     const declined = await ask(page, "Should I stop taking aspirin?");
     expect(declined).not.toContain('"status":"writing"'); // never sent to the AI

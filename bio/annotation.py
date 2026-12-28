@@ -237,7 +237,7 @@ def annotate_job(
             "were not looked up there. They keep the data from the other sources.", "warning",
         )
     if results:
-        with store.connect() as conn, conn.transaction(), conn.cursor() as cursor:
+        with store.writing(job_id) as conn, conn.cursor() as cursor:
             cursor.executemany(UPSERT, results)
     complete = sum(_has_gene_and_consequence(result) for result in results)
     return complete, len(rows)

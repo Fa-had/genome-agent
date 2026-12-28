@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { canRetry, errorPageFor, pollAgain, toApiError } from "./api/errors.ts";
+import { canRetry, errorPageFor, pollAgain, retryingMessage, toApiError } from "./api/errors.ts";
 import { runQuestion } from "./chat-ask.ts";
 
 test("the reason of a 429 is read from the API's answer and reaches the chat message", async () => {
@@ -34,4 +34,10 @@ test("only a job that is still changing is polled again, also when a load just f
 test("each status opens the right error page", () => {
   assert.deepEqual([0, 401, 403, 404].map(errorPageFor), [0, 401, 403, 404]);
   assert.deepEqual([422, 429, 500, 502].map(errorPageFor), [404, 500, 500, 500]);
+});
+
+test("only a failed connection is called a lost connection", () => {
+  assert.match(retryingMessage(0), /^Connection lost, retrying\./);
+  assert.match(retryingMessage(429), /^Too many requests, retrying\./);
+  for (const status of [500, 502, 503]) assert.match(retryingMessage(status), /^The server has a problem, retrying\./);
 });

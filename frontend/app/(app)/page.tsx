@@ -15,7 +15,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { useToast } from "@/components/ui/toast";
 import { Banner } from "@/components/ui/banner";
 import { api, unwrap, type Job } from "@/lib/api/client";
-import { canRetry, CONNECTION_LOST, describeError } from "@/lib/api/errors";
+import { canRetry, describeError, retryingMessage } from "@/lib/api/errors";
 import { useJobs, useUsageToday } from "@/lib/api/hooks";
 import { formatNumber, formatWhen } from "@/lib/format";
 import { withoutDeleted } from "@/lib/job-delete";
@@ -115,7 +115,7 @@ export default function DashboardPage() {
       <AiLimitBanner className="mb-5" />
       {error && (
         <Banner tone={polling ? "warning" : "error"} className="mb-5">
-          {polling ? CONNECTION_LOST : describeError(error)}{" "}
+          {polling ? retryingMessage(error.status) : describeError(error)}{" "}
           {!polling && <Button size="sm" variant="outline" onClick={() => void reload()}>Retry</Button>}
         </Banner>
       )}

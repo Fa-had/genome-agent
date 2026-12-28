@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { canCancel, isOver, stoppedDetail } from "./job-cancel.ts";
+import { canCancel, isOver, stoppedDetail, stoppedTitle } from "./job-cancel.ts";
 
 test("only queued and running jobs show the Cancel button", () => {
   for (const state of ["queued", "running"]) assert.equal(canCancel(state), true);
@@ -17,4 +17,13 @@ test("a cancelled step does not say Failed", () => {
   assert.equal(stoppedDetail("Cancelled by you"), "Cancelled by you");
   assert.equal(stoppedDetail("HTTP 503"), "Failed: HTTP 503");
   assert.equal(stoppedDetail(null), "Failed: see the log");
+});
+
+test("a job cancelled in the queue is not called stopped at step 1", () => {
+  const step = "step 1, Read VCF";
+  const queued = [{ message: "job queued" }, { message: "Cancelled by you" }];
+  const started = [{ message: "job started (attempt 1)" }, ...queued];
+  assert.equal(stoppedTitle("Cancelled by you", queued, step), "You cancelled the job before it started");
+  assert.equal(stoppedTitle("Cancelled by you", started, step), "You cancelled the job at step 1, Read VCF");
+  assert.equal(stoppedTitle("HTTP 503", started, step), "The job stopped at step 1, Read VCF");
 });

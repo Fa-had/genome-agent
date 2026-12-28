@@ -29,6 +29,7 @@ MAX_RATE_LIMIT_RETRIES = 10  # per job, over all calls and providers
 MAX_RATE_LIMIT_WAIT = 120  # seconds per job
 BACKOFF = (4, 8, 16, 32)  # after a 429 without Retry-After: 60 s, so a per-minute window has passed
 BYTES_PER_TOKEN = 3  # English text has about 4; 3 leaves a margin
+CANCEL_CHECK_SECONDS = 5  # how often a waiting pipeline run looks if its job was cancelled
 MAX_PACING_WAIT = 120  # seconds one call waits for our own limits per minute, for each provider
 # Per job. A provider with this many errors, timeouts or cut-off answers is only the last resort.
 MAX_FAILURES = 2
@@ -385,6 +386,15 @@ def _complete(
         )
 
 
+def _wait(store, job_id, seconds):
+    """Sleep. A pipeline run checks its job meanwhile, so a cancel frees the worker soon (JobLost)."""
+    while store.run_id and seconds > CANCEL_CHECK_SECONDS:
+        sleep(CANCEL_CHECK_SECONDS)
+        seconds -= CANCEL_CHECK_SECONDS
+        store.check_owned(job_id)
+    sleep(seconds)
+
+
 def _run_chain(
     conn, store, job_id, schema, messages, max_output, key, keep, json_retries, cache_empty, max_wait,
     scope, chat,
@@ -457,7 +467,7 @@ def _run_chain(
                 paced += exc.seconds
                 if paced <= MAX_PACING_WAIT and waited + exc.seconds <= max_wait:
                     waited += exc.seconds
-                    sleep(exc.seconds)
+                    _wait(store, job_id, exc.seconds)
                     continue
                 status = "paced"
             else:
@@ -502,7 +512,7 @@ def _run_chain(
                         ):
                             waited += delay
                             log(f"429, retry in {delay:g} s")
-                            sleep(delay)
+                            _wait(store, job_id, delay)
                             continue
                         log("429, no retry")
                 else:
