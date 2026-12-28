@@ -11,6 +11,9 @@ const nextConfig: NextConfig = {
     // Next buffers a proxied request body and cuts it at 10 MB by default. Uploads may be up to
     // 50 MB (FR-01), so allow a little more; the API enforces the exact limit and answers 413.
     proxyClientMaxBodySize: "60mb",
+    // Next gives up after 30 s by default. Checking the largest allowed file takes longer than that,
+    // and the user would see "Something went wrong" instead of the API's answer.
+    proxyTimeout: 300_000,
   },
   cacheComponents: true,
   partialPrefetching: true,
