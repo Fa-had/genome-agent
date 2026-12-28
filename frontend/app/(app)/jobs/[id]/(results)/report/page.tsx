@@ -41,8 +41,8 @@ export default function ReportPage() {
 
   return (
     <main className="mx-auto w-full max-w-336 px-8 py-8">
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
-        <Card className="p-10">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+        <Card className="p-5 wrap-anywhere sm:p-10">
           {loading && <Spinner label="Loading the report" />}
           {error && (
             <Banner tone="error">

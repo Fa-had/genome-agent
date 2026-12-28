@@ -357,3 +357,20 @@ def test_every_verified_claim_is_listed_but_only_for_the_owner(db, mine, other):
         _claim(db, mine.id, mine.variant, f"{n} " * 400)
     assert len(mine.tools.list_claims(mine.variant)) == MAX_CLAIMS + 3
     assert mine.tools.list_claims(other.variant) == []
+
+
+def test_only_pathogenic_records_of_this_job_are_counted_and_found(db, mine, other):
+    records = [
+        (200, "Pathogenic"), (300, "Likely_pathogenic"), (400, "Pathogenic/Likely_pathogenic"),
+        (500, "Conflicting_classifications_of_pathogenicity"), (600, "Benign"), (700, None),
+        (800, "Uncertain_significance"),
+    ]
+    sql = "UPDATE annotations SET clinvar_id = 'VCV000000001', clinvar_sig = %s WHERE variant_id = %s"
+    for rank, (pos, sig) in enumerate(records, 2):
+        db.execute(sql, (sig, _variant(db, mine.id, pos, rank, "BRCA1")))
+    db.execute(sql, ("Pathogenic", _variant(db, mine.id, 900, None, "BRCA1", passed_qc=False)))
+    db.execute(sql, ("Pathogenic", other.variant))
+    found = mine.tools.find_variants(pathogenic=True)
+    assert [row["key"] for row in found] == ["17:200:A:G", "17:300:A:G", "17:400:A:G"]
+    assert mine.tools.count_pathogenic() == 3
+    assert ChatTools(db, other.id, mine.user).count_pathogenic() == 0

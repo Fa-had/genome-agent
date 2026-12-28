@@ -6,8 +6,10 @@ Only SNVs and small indels are kept; everything else is counted in `skipped`, no
 """
 
 import gzip
+import math
 import re
-from collections import Counter
+import zlib
+from collections import Counter, deque
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -15,6 +17,7 @@ from pathlib import Path
 from app.core.config import settings
 from bio.keys import is_small_variant, make_key, normalize_chrom
 
+MAX_INT = 2_147_483_647  # the largest number a Postgres integer column can hold
 MAX_LINE_CHARS = 1_000_000  # one VCF line; guards against a "bomb" made of one huge line
 
 _COLUMNS = ["#CHROM", "POS", "ID", "REF", "ALT", "QUAL", "FILTER", "INFO"]
@@ -87,11 +90,15 @@ def check_upload_file(path: str | Path, filename: str) -> None:
         raise VcfError("INVALID_VCF", "file is named .gz but is not gzip data")
     if not name.endswith(".gz") and gz:
         raise VcfError("INVALID_VCF", "file is gzip data but is not named .vcf.gz")
-    for _, first in iter_lines(path, max_lines=10):
-        if not first.startswith("##fileformat=VCF"):
-            raise VcfError("INVALID_VCF", "first line must start with ##fileformat=VCF", 1)
-        return
-    raise VcfError("INVALID_VCF", "file is empty")
+    lines = iter_lines(path)
+    _, first = next(lines, (0, None))
+    if first is None:
+        raise VcfError("INVALID_VCF", "file is empty")
+    if not first.startswith("##fileformat=VCF"):
+        raise VcfError("INVALID_VCF", "first line must start with ##fileformat=VCF", 1)
+    # Reading to the end applies the size limits in seconds. Parsing a file of 5 million lines
+    # first takes more than half a minute, only to refuse it then.
+    deque(lines, maxlen=0)
 
 
 def iter_lines(
@@ -121,18 +128,24 @@ def iter_lines(
                     raise VcfError(
                         "INVALID_VCF", f"line longer than {MAX_LINE_CHARS} characters", n
                     )
+                if "\0" in line:  # Postgres cannot store it in a text column
+                    raise VcfError("INVALID_VCF", "line contains a NUL character", n)
                 total += len(line)
                 if n > max_lines:
                     raise VcfError(
-                        "FILE_TOO_LARGE", f"more than {max_lines} lines after decompression", n
+                        "FILE_TOO_LARGE", f"The file has more than {max_lines:,} lines after decompression", n
                     )
                 if total > max_bytes:
                     raise VcfError(
-                        "FILE_TOO_LARGE", f"more than {max_bytes} bytes after decompression", n
+                        "FILE_TOO_LARGE",
+                        f"The file is larger than {max_bytes / 1024**2:g} MB after decompression",
+                        n,
                     )
                 yield n, line.rstrip("\r\n")
     except UnicodeDecodeError:
         raise VcfError("INVALID_VCF", "file is not valid UTF-8 text") from None
+    except zlib.error:
+        raise VcfError("INVALID_VCF", "the .gz file is damaged and cannot be unpacked") from None
     except (OSError, EOFError) as exc:  # includes gzip.BadGzipFile
         raise VcfError("INVALID_VCF", f"cannot read file: {exc}") from None
 
@@ -149,7 +162,8 @@ def _meta(line: str, header: VcfHeader) -> None:
         pairs = dict(
             p.split("=", 1) for p in line[len("##contig=<") :].rstrip(">").split(",") if "=" in p
         )
-        if "ID" in pairs and pairs.get("length", "").isdigit():
+        length = pairs.get("length", "")
+        if "ID" in pairs and length.isdecimal() and len(length) <= 10:
             header.contigs[normalize_chrom(pairs["ID"])] = int(pairs["length"])
 
 
@@ -166,6 +180,13 @@ def _columns(line: str, n: int) -> list[str]:
             "INVALID_VCF", "column 9 of the #CHROM line must be FORMAT, followed by sample names", n
         )
     return cols
+
+
+def _whole(text: str, name: str, n: int) -> int:
+    """A whole number that fits in the database. The length first: int() refuses very long text."""
+    if len(text.lstrip("0")) > 10 or int(text) > MAX_INT:
+        raise VcfError("INVALID_VCF", f"{name} is too large, the most is {MAX_INT}", n)
+    return int(text)
 
 
 def _skip_reason(ref: str, alt: str) -> str | None:
@@ -233,7 +254,7 @@ def parse_vcf(
         )
         if not chrom:
             raise VcfError("INVALID_VCF", "empty CHROM", n)
-        if not pos_s.isdigit() or int(pos_s) < 1:
+        if not pos_s.isdecimal() or not (pos := _whole(pos_s, "POS", n)):
             raise VcfError("INVALID_VCF", f"POS must be a positive integer, got {pos_s!r}", n)
         if not _REF.match(ref):
             raise VcfError("INVALID_VCF", f"REF must be letters A, C, G, T or N, got {f[3]!r}", n)
@@ -243,23 +264,25 @@ def parse_vcf(
                 raise VcfError("INVALID_VCF", f"invalid ALT allele {a!r}", n)
         try:
             qual = None if qual_s == "." else float(qual_s)
+            if qual is not None and not math.isfinite(qual):  # "nan" would also pass every QC limit
+                raise ValueError
         except ValueError:
             raise VcfError(
                 "INVALID_VCF", f"QUAL must be a number or '.', got {qual_s!r}", n
             ) from None
         n_records += 1
         if on_record is not None:
-            on_record(normalize_chrom(chrom), int(pos_s), ref, n)
+            on_record(normalize_chrom(chrom), pos, ref, n)
 
         dp = gt = None
         if len(f) > 9:
             keys, vals = f[8].split(":"), f[9].split(":")
             sample = dict(zip(keys, vals))
             gt = sample.get("GT")
-            if sample.get("DP", ".").isdigit():
-                dp = int(sample["DP"])
+            if sample.get("DP", ".").isdecimal():
+                dp = _whole(sample["DP"], "DP", n)
         if dp is None and (m := _INFO_DP.search(info)):
-            dp = int(m.group(1))
+            dp = _whole(m.group(1), "DP", n)
 
         # With several rsIDs the file does not say which one belongs to which allele.
         rsids = [name for name in f[2].split(";") if re.fullmatch(r"rs[0-9]+", name)]
@@ -278,10 +301,10 @@ def parse_vcf(
                 Variant(
                     line=n,
                     chrom=normalize_chrom(chrom),
-                    pos=int(pos_s),
+                    pos=pos,
                     ref=ref,
                     alt=alt,
-                    key=make_key(chrom, int(pos_s), ref, alt),
+                    key=make_key(chrom, pos, ref, alt),
                     allele_index=idx,
                     n_alts=len(alts),
                     qual=qual,

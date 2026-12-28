@@ -148,7 +148,7 @@ export default function DashboardPage() {
       {jobs && <Card className="overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-5">
           <CardTitle>Jobs</CardTitle>
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-3">
             <Input
               aria-label="Search jobs"
               placeholder="Search jobs"
@@ -170,7 +170,8 @@ export default function DashboardPage() {
             </Select>
           </div>
         </div>
-        <div className="overflow-x-auto">
+        {/* relative: keeps the hidden "Action" heading inside, or it makes a phone page wider */}
+        <div className="relative overflow-x-auto">
           <table className="w-full min-w-215 border-collapse text-left">
             <thead>
               <tr className="border-y border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-600">

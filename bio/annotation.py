@@ -37,6 +37,13 @@ ON CONFLICT (variant_id) DO UPDATE SET
     source = EXCLUDED.source, raw = EXCLUDED.raw
 """
 
+# For variants no source is asked about. Keeps the rsID that read_vcf saved.
+MARK_NOT_CHECKED = """
+INSERT INTO annotations (variant_id, raw) VALUES (%s, '{"gnomad_checked": false}')
+ON CONFLICT (variant_id) DO UPDATE SET
+    raw = COALESCE(annotations.raw, '{}'::jsonb) || EXCLUDED.raw
+"""
+
 
 def _field(record, *path):
     if isinstance(record, list):
@@ -118,7 +125,7 @@ def _vep(hit, alt):
 
 
 def _fetch(store, provider, ids, build, timeouts=None):
-    """The provider's records, {} after an error. A timeout is added to the list `timeouts`."""
+    """The provider's records, None after an error. A timeout is added to the list `timeouts`."""
     try:
         return cached_call(store, provider, ids, build)
     except (OSError, ValueError) as exc:
@@ -127,7 +134,7 @@ def _fetch(store, provider, ids, build, timeouts=None):
             timeouts.append(provider)
         # HTTP exceptions can contain variant identifiers. Keep logs provider-level.
         log.warning("%s annotation request failed (%s)", provider.__name__, type(exc).__name__)
-        return {}
+        return None
 
 
 def _has_gene_and_consequence(values):
@@ -157,7 +164,8 @@ def _annotate_batch(store, rows, build, timeouts, skipped, progress):
     my_ids = {
         row["id"]: myvariant_id(row["chrom"], row["pos"], row["ref"], row["alt"]) for row in rows
     }
-    primary = _fetch(store, myvariant, list(dict.fromkeys(my_ids.values())), build)
+    answer = _fetch(store, myvariant, list(dict.fromkeys(my_ids.values())), build)
+    primary = answer or {}
     parsed = {key: _myvariant(hit) for key, hit in primary.items()}
     fallback_ids = {}
     for row in rows:
@@ -169,7 +177,7 @@ def _annotate_batch(store, rows, build, timeouts, skipped, progress):
     fallback = {}
     for batch in batched(fallback_ids.values(), vep.BATCH_SIZE):
         if len(timeouts) < MAX_VEP_TIMEOUTS:
-            fallback.update(_fetch(store, vep, list(batch), build, timeouts))
+            fallback.update(_fetch(store, vep, list(batch), build, timeouts) or {})
         else:
             if not skipped:
                 progress.event(
@@ -202,6 +210,11 @@ def _annotate_batch(store, rows, build, timeouts, skipped, progress):
             values["gene"] = row["clinvar_gene"]
         if row["variation_id"]:
             provenance["clinvar_source"] = "local"
+        indel = len(row["ref"]) != 1 or len(row["alt"]) != 1
+        if answer is None and (not vep_hit or (indel and values["gnomad_af"] is None)):
+            # No answer, so the score must not read this as "not in gnomAD". VEP alone does not
+            # settle it for an indel: it can write the allele differently from the VCF.
+            provenance["gnomad_checked"] = False
         if rsid := _rsid(row, hit, vep_hit or {}):
             provenance["rsid"] = rsid
         if protein := values.pop("hgvs_p"):
@@ -219,7 +232,9 @@ def _annotate_batch(store, rows, build, timeouts, skipped, progress):
 
 def annotate_job(
     store, job_id: UUID, build: str, *, legacy_mitochondria: bool = False
-) -> tuple[int, int]:
+) -> tuple[int, int, int, int]:
+    """Returns how many variants: got a gene and consequence, there are, were looked up, and got
+    no answer from any source."""
     with store.connect() as conn:
         rows = conn.execute(SELECT_VARIANTS, (build, job_id)).fetchall()
     # UCSC's legacy hg19 mitochondrial reference has different coordinates from rCRS.
@@ -236,8 +251,15 @@ def annotate_job(
             f"VEP did not answer in time ({len(timeouts)} timeouts), so {len(skipped)} variants "
             "were not looked up there. They keep the data from the other sources.", "warning",
         )
+    if not_asked := [(row["id"],) for row in rows if legacy_mitochondria and row["chrom"] == "MT"]:
+        with store.writing(job_id) as conn, conn.cursor() as cursor:
+            cursor.executemany(MARK_NOT_CHECKED, not_asked)
     if results:
         with store.writing(job_id) as conn, conn.cursor() as cursor:
             cursor.executemany(UPSERT, results)
     complete = sum(_has_gene_and_consequence(result) for result in results)
-    return complete, len(rows)
+    unanswered = sum(
+        result["raw"].obj.get("gnomad_checked") is False and result["source"] is None
+        for result in results
+    )
+    return complete, len(rows), len(eligible), unanswered

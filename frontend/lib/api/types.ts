@@ -742,6 +742,8 @@ export interface components {
             queue_position: number | null;
             /** Error */
             error: string | null;
+            /** Warning */
+            warning: string | null;
             /** Llm Requests */
             llm_requests: number;
             /** Tokens In */
@@ -1198,6 +1200,15 @@ export interface operations {
             };
             /** @description Validation Error */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

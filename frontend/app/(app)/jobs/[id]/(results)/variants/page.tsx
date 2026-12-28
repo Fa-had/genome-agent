@@ -28,10 +28,17 @@ type VariantDetail = components["schemas"]["VariantDetail"];
 type VariantPage = components["schemas"]["VariantPage"];
 type VariantQuery = NonNullable<paths["/api/jobs/{job_id}/variants"]["get"]["parameters"]["query"]>;
 const PAGE_SIZE = 25;
+const DETAILS = "variant-details";
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 function position(v: Variant) {
   return `chr${v.chrom}:${v.pos} ${v.ref}>${v.alt}`;
+}
+
+/** On a small screen the details are below the whole table, so a tap must bring them into view. */
+function showDetails() {
+  if (!window.matchMedia("(max-width: 1023px)").matches) return;
+  requestAnimationFrame(() => document.getElementById(DETAILS)?.scrollIntoView({ block: "start" }));
 }
 
 function VariantClinvar({ v }: { v: Variant }) {
@@ -94,12 +101,13 @@ function Drawer({ variantId, row }: { variantId: string; row?: Variant }) {
   ) : (
     <Spinner label="Loading variant details" />
   );
-  if (!v) return <aside aria-label="Variant details"><Card className="p-5">{status}</Card></aside>;
+  if (!v) return <aside id={DETAILS} aria-label="Variant details"><Card className="p-5">{status}</Card></aside>;
 
   const flags = flagLabels(v.flags);
   const breakdown = Object.entries(v.score_breakdown ?? {}).filter(([, points]) => typeof points === "number");
   return (
     <aside
+      id={DETAILS}
       aria-label={`Details for ${v.gene || position(v)}`}
       className="overflow-hidden rounded-xl border border-slate-200 bg-white lg:sticky lg:top-4"
     >
@@ -136,7 +144,7 @@ function Drawer({ variantId, row }: { variantId: string; row?: Variant }) {
         <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-[13px]">
           {breakdown.map(([label, points]) => (
             <li key={label} className="flex justify-between">
-              <span className="text-slate-700">{scoreLabel(label, v.gnomad_af)}</span>
+              <span className="text-slate-700">{scoreLabel(label, v.gnomad_af, flags)}</span>
               <span className="font-mono font-semibold text-teal-700">
                 {String(points)}
               </span>
@@ -265,7 +273,7 @@ export default function VariantsPage() {
 
   return (
     <main className="mx-auto w-full max-w-336 px-8 py-8">
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div>
           <Card className="mb-0 overflow-hidden">
             <div className="flex flex-wrap items-end gap-3 p-5">
@@ -363,7 +371,7 @@ export default function VariantsPage() {
                   {rows.map((v) => (
                     <tr
                       key={v.id}
-                      onClick={() => setSelected(v.id)}
+                      onClick={() => { setSelected(v.id); showDetails(); }}
                       className={cn(
                         "cursor-pointer border-b border-slate-200 last:border-0 hover:bg-slate-50",
                         v.id === currentId &&
