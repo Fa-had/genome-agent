@@ -38,25 +38,25 @@ Rejected: 13 of 20 (65.0%) injected wrong claims.
 | Loss of ATM function decreases cancer risk in the DNA damage response. | The abstract says it increases cancer risk. | **missed** |
 
 - The claims were committed before the verifier was run on them. Their author knew the verifier's rules and chose the mix of errors, so another mix gives another rate.
-- The verifier compares words, IDs and numbers, not meaning.
+- Limitation: the verifier checks sources, not meaning. It compares IDs, words and numbers.
 
 ## Citation validity
 
-- Shown claims (verifier on) that cite only sources of the evidence set: 704 of 704 (100.0%), in 36 saved jobs. Jobs that ran the same file repeat claims.
-- First AI answers (verifier off): 53 of 53 (100.0%).
+- Shown claims (verifier on) that cite only sources of the evidence set: 894 of 894 (100.0%), in 42 saved jobs. Jobs that ran the same file repeat claims.
+- First AI answers (verifier off): 82 of 82 (100.0%).
 
 ## Verifier off (ablation)
 
 | first AI answers, before any correction | value |
 | --- | --- |
-| distinct answers | 18 |
-| claims in them | 53 |
-| claims the verifier rejects, shown if it were off | 6 of 53 (11.3%) |
+| distinct answers | 28 |
+| claims in them | 82 |
+| claims the verifier rejects, shown if it were off | 12 of 82 (14.6%) |
 | duplicates, not counted as wrong | 0 |
-| answers from groq (openai/gpt-oss-20b) | 8 |
-| answers from openrouter (nvidia/nemotron-3.5-super-vl:free) | 10 |
-| reason CLINVAR_MISMATCH | 3 |
-| reason ABSTRACT_MISMATCH | 2 |
+| answers from groq (openai/gpt-oss-20b) | 13 |
+| answers from openrouter (nvidia/nemotron-3.5-super-vl:free) | 15 |
+| reason CLINVAR_MISMATCH | 7 |
+| reason ABSTRACT_MISMATCH | 4 |
 | reason OTHER_VARIANT | 1 |
 
 - 141 first answers (job and variant) are not in the cache under today's prompt and evidence, so they are not in this table.
