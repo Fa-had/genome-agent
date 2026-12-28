@@ -22,7 +22,7 @@ Run `gen:types` after every API change and commit `lib/api/types.ts`. Never edit
 | `/analyses/new` | Upload with progress, QC settings, privacy checkbox, upload errors | real API |
 | `/jobs/[id]` | Queued, running (live pipeline + log, cancel), failed (retry) | real API, polls `/events` every 2 s |
 | `/jobs/[id]/summary` | Stats, charts, top candidates | job counts real, rest **preview** |
-| `/jobs/[id]/variants` | Table, filters, detail drawer | **preview** |
+| `/jobs/[id]/variants` | Table, filters, detail drawer with genome view (IGV.js, DNA from our API only) | real API |
 | `/jobs/[id]/chat` | Chat | real API, answers are streamed |
 | `/jobs/[id]/report` | Report | real report, Markdown and PDF download |
 | `/fasta` | FASTA compare | real API (Biopython on the server, up to 10,000 bp per sequence) |

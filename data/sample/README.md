@@ -9,3 +9,7 @@ expected QC result. Tests of FR-03, FR-04 and FR-05 use it.
 
 `demo_job.json` is one finished run of `demo_grch38.vcf`, with its papers, verified claims, report and
 chat. It is made by `scripts/export_demo.py`; do not edit it by hand. `make seed` loads it.
+
+`demo_grch38.reference.tsv` is the reference DNA 50 bp before and after each variant, from UCSC. The
+genome view uses it, so the demo needs no internet. Made by `scripts/make_demo_reference.py`; run that
+again if the VCF changes.

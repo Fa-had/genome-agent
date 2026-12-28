@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { Disclaimer } from "@/components/disclaimer";
 import { ClinvarPill } from "@/components/job/clinvar-pill";
+import { GenomeView } from "@/components/job/genome-view";
 import { useJob } from "@/components/job/job-context";
 import { SourceChip } from "@/components/job/source-chip";
 import { Button, LinkButton } from "@/components/ui/button";
@@ -156,6 +157,8 @@ function Drawer({ variantId, row }: { variantId: string; row?: Variant }) {
           </div>
         )}
       </section>
+
+      <GenomeView jobId={job.id} variantId={variantId} variant={v} />
 
       {detail ? (
         <>

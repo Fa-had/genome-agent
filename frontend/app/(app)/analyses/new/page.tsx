@@ -315,6 +315,9 @@ export default function NewAnalysisPage() {
                 model providers.
               </p>
               <p className="m-0">
+                The genome view fetches reference DNA from UCSC by position.
+              </p>
+              <p className="m-0">
                 After 7 days, only the uploaded VCF file is deleted. The job,
                 its results, report and chat stay.
               </p>
