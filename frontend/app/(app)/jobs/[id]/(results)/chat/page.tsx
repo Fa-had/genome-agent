@@ -1,7 +1,7 @@
 "use client";
 
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Disclaimer } from "@/components/disclaimer";
 import { SourceChip } from "@/components/job/source-chip";
@@ -17,8 +17,10 @@ import { describeError } from "@/lib/api/errors";
 import { checkQuestion, runQuestion } from "@/lib/chat-ask";
 import { citedSources, toExchanges, type Exchange } from "@/lib/chat-history";
 import type { LiveAnswer } from "@/lib/chat-stream";
+import { sourceKind } from "@/lib/sources";
 import { suggestQuestions } from "@/lib/chat-suggestions";
 import { useQuery } from "@/lib/use-query";
+import { chatText } from "@/lib/variant-display";
 
 const STATUS = {
   searching: "Searching this job's data…",
@@ -29,7 +31,7 @@ const STATUS = {
 export default function ChatPage() {
   const { id } = useParams<{ id: string }>();
   const [asked, setAsked] = useState<Exchange[]>([]);
-  const { data, error, loading } = useQuery(async () => {
+  const { data, error, loading, reload } = useQuery(async () => {
     const history = unwrap(
       await api.GET("/api/jobs/{job_id}/chat", {
         params: { path: { job_id: id } },
@@ -56,6 +58,7 @@ export default function ChatPage() {
   const [invalid, setInvalid] = useState<string | null>(null);
   const [closed, setClosed] = useState(false);
   const [text, setText] = useState("");
+  const box = useRef<HTMLInputElement>(null);
 
   // Checks the login again; without one, AuthGuard opens the login page.
   const { reload: checkLogin } = useSession();
@@ -72,7 +75,7 @@ export default function ChatPage() {
   const cited = citedSources(exchanges);
 
   // Not cancelled when the user leaves the tab: the reply is then saved and in the history later.
-  async function send(input: string) {
+  async function send(input: string, typed = false) {
     const question = input.trim();
     if (running || loading || closed) return;
     const reason = checkQuestion(question);
@@ -80,7 +83,8 @@ export default function ChatPage() {
     if (reason) return;
     setRunning(true);
     setProblem(null);
-    setText("");
+    if (typed) setText(""); // a suggestion must not delete what the user was typing
+    box.current?.focus(); // the clicked button goes away or is disabled, which would lose the focus
     const { exchange, problem, retry, next } = await runQuestion(
       `asked-${asked.length}`,
       question,
@@ -92,7 +96,7 @@ export default function ChatPage() {
     setLive(null);
     setProblem(problem);
     // Unless the next question was already typed while waiting.
-    if (retry) setText((typed) => typed || question);
+    if (retry) setText((current) => current || question);
     setClosed(next === "closed");
     setRunning(false);
     if (next === "login") checkLogin();
@@ -110,7 +114,8 @@ export default function ChatPage() {
             {loading && <Spinner label="Loading the chat" />}
             {error && (
               <Banner tone="error">
-                The chat could not be loaded. {describeError(error)}
+                The chat could not be loaded. {describeError(error)}{" "}
+                <Button size="sm" variant="outline" onClick={() => void reload()}>Retry</Button>
               </Banner>
             )}
             {data && exchanges.length === 0 && (
@@ -131,7 +136,7 @@ export default function ChatPage() {
                   <div className="min-w-0 max-w-[85%] text-[15px] leading-relaxed">
                     {e.sentences.map((s, i) => (
                       <p key={i} className="m-0 mb-2">
-                        {s.text}{" "}
+                        {chatText(s.text)}{" "}
                         <span className="inline-flex flex-wrap gap-1">
                           {s.source_ids.map((source) => (
                             <SourceChip key={source} id={source} />
@@ -166,7 +171,7 @@ export default function ChatPage() {
           <div className="border-t border-slate-200 p-5">
             {stats && !running && !loading && !closed && (
               <div className="mb-4 flex flex-wrap gap-2">
-                {suggestQuestions(stats.top_variants).map((question) => (
+                {suggestQuestions(stats.top_variants, stats.paper_genes).map((question) => (
                   <button
                     key={question}
                     type="button"
@@ -181,7 +186,7 @@ export default function ChatPage() {
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                send(text);
+                send(text, true);
               }}
               className="flex items-end gap-3"
             >
@@ -191,7 +196,9 @@ export default function ChatPage() {
                 className="flex-1"
               >
                 <Input
+                  ref={box}
                   id="question"
+                  placeholder="e.g. How many variants are shortlisted?"
                   value={text}
                   onChange={(e) => {
                     setText(e.target.value);
@@ -233,6 +240,11 @@ export default function ChatPage() {
                 The Citation Verifier checks each ID and drops unsupported
                 claims.
               </li>
+              <li>
+                Counts, lists of papers and findings that were verified during
+                the analysis come straight from this job&apos;s data, without
+                asking the language model again.
+              </li>
             </ol>
           </Card>
           {cited.length > 0 && (
@@ -242,8 +254,9 @@ export default function ChatPage() {
               </CardTitle>
               <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-xs">
                 {cited.map((s) => (
-                  <li key={s}>
+                  <li key={s} className="flex items-center justify-between gap-3">
                     <SourceChip id={s} />
+                    <span className="text-slate-600">{sourceKind(s)}</span>
                   </li>
                 ))}
               </ul>

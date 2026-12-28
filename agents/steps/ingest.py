@@ -18,18 +18,27 @@ async def read_vcf(state: PipelineState, ctx) -> str:
     parsed = await asyncio.to_thread(parse_vcf, state.file_path)  # keep the event loop free
     unique: dict[tuple, tuple] = {}
     for v in parsed.variants:  # store the trimmed form of the key, same as ClinVar rows
-        unique.setdefault(parse_key(v.key), (v.qual, v.dp, v.filter))
+        unique.setdefault(parse_key(v.key), (v.qual, v.dp, v.filter, v.rsid))
     if not unique:
         raise VcfError("INVALID_VCF", "the file has no SNVs or small indels (symbolic and very long alleles are skipped)")
 
     job_id = uuid.UUID(state.job_id)
-    with ctx.store.connect() as conn, conn.transaction():
+    with ctx.store.writing(job_id) as conn:
         conn.execute("DELETE FROM variants WHERE job_id = %s", (job_id,))
         with conn.cursor() as cur, cur.copy(
             "COPY variants (job_id, chrom, pos, ref, alt, qual, dp, filter) FROM STDIN"
         ) as copy:
-            for (chrom, pos, ref, alt), (qual, dp, flt) in unique.items():
+            for (chrom, pos, ref, alt), (qual, dp, flt, _) in unique.items():
                 copy.write_row((job_id, chrom, pos, ref, alt, qual, dp, flt))
+        # The annotate step reads the file's rsIDs from here and adds the rest of the row.
+        if with_rsid := [(*key, values[3]) for key, values in unique.items() if values[3]]:
+            conn.execute(
+                "INSERT INTO annotations (variant_id, raw) "
+                "SELECT v.id, jsonb_build_object('rsid', n.rsid) FROM variants v JOIN "
+                "unnest(%s::text[], %s::int[], %s::text[], %s::text[], %s::text[]) "
+                "AS n (chrom, pos, ref, alt, rsid) USING (chrom, pos, ref, alt) WHERE v.job_id = %s",
+                (*map(list, zip(*with_rsid)), job_id),
+            )
 
     state.n_records, state.n_variants = parsed.n_records, len(unique)
     state.skipped = parsed.skipped
@@ -52,7 +61,7 @@ async def detect_build_step(state: PipelineState, ctx) -> str:
     state.build_warnings = result.warnings
     state.build_assumed = result.build is None
     state.build = result.build or "GRCh38"
-    with ctx.store.connect() as conn:
+    with ctx.store.writing(uuid.UUID(state.job_id)) as conn:
         conn.execute("UPDATE jobs SET genome_build = %s WHERE id = %s", (state.build, uuid.UUID(state.job_id)))
 
     for warning in result.warnings:
@@ -76,7 +85,7 @@ async def qc_filter_step(state: PipelineState, ctx) -> str:
 
     passed_ids = {r.id for r in passed}
     failing = [r.id for r in rows if r.id not in passed_ids]
-    with ctx.store.connect() as conn, conn.transaction():
+    with ctx.store.writing(job_id) as conn:
         conn.execute("UPDATE variants SET passed_qc = NOT (id = ANY(%s)) WHERE job_id = %s", (failing, job_id))
 
     state.n_passed_qc, state.qc_fail_reasons = stats.n_passed, stats.fail_reasons

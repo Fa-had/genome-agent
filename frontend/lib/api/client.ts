@@ -1,6 +1,7 @@
 import createClient from "openapi-fetch";
 
 import { readEvents, type ChatEvent } from "@/lib/chat-stream";
+import { isOver } from "@/lib/job-cancel";
 import { isDeleted } from "@/lib/job-delete";
 
 import { toApiError } from "./errors";
@@ -27,6 +28,12 @@ export function unwrap<T>(res: { data?: T; error?: unknown; response: Response }
 export async function deleteJob(id: string): Promise<void> {
   const { error, response } = await api.DELETE("/api/jobs/{job_id}", { params: { path: { job_id: id } } });
   if (!isDeleted(response.status)) throw toApiError(response.status, error);
+}
+
+/** Cancel a queued or running job. A job that is already over is not an error. */
+export async function cancelJob(id: string): Promise<void> {
+  const { error, response } = await api.POST("/api/jobs/{job_id}/cancel", { params: { path: { job_id: id } } });
+  if (!isOver(response.status)) throw toApiError(response.status, error);
 }
 
 /** Ask a question about a job. Yields the events of the answer as they arrive. */

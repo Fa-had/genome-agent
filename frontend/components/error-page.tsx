@@ -1,10 +1,17 @@
 import { Button, LinkButton } from "@/components/ui/button";
+import { errorPageFor } from "@/lib/api/errors";
 
 const COPY = {
   404: {
     code: "404 · NOT_FOUND",
     title: "We could not find that page",
-    text: "The page may have moved, or the analysis may have been deleted. Uploaded files are removed after 7 days.",
+    text: "The page may have moved, or the analysis may have been deleted.",
+  },
+  // Seen only for a moment: the session provider opens the login page.
+  401: {
+    code: "401 · NOT_AUTHENTICATED",
+    title: "Your session ended",
+    text: "Log in again to continue.",
   },
   403: {
     code: "403 · NOT_OWNER",
@@ -35,9 +42,7 @@ export function ErrorPage({
   status?: number | "crash";
   onRetry?: () => void;
 }) {
-  const key =
-    status === "crash" || status in COPY ? status : status >= 500 ? 500 : 0;
-  const c = COPY[key as keyof typeof COPY];
+  const c = COPY[status === "crash" ? status : errorPageFor(status)];
   return (
     <main className="mx-auto flex w-full max-w-140 flex-1 flex-col items-start justify-center gap-4 px-8 py-20">
       <p className="m-0 font-mono text-[13px] font-medium text-slate-600">

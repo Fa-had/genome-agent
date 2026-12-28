@@ -338,6 +338,32 @@ def retry_job(job: OwnedJob, db: Database):
     return job_out(row, _queue_position(db, row))
 
 
+@router.post(
+    "/{job_id}/cancel",
+    response_model=JobOut,
+    responses={**_JOB_ERRORS, 409: {"model": ErrorResponse}},
+)
+def cancel_job(job: OwnedJob, db: Database):
+    """Cancel a queued or running job. It becomes failed, so it can be retried or deleted."""
+    with db.transaction():
+        # The state is checked in the UPDATE itself: the job may have finished after it was loaded.
+        # Without locked_by the worker's next heartbeat reports that it lost the job.
+        row = db.execute(
+            "UPDATE jobs SET state = 'failed', error = 'Cancelled by you', finished_at = now(), "
+            "locked_by = NULL, updated_at = now() "
+            "WHERE id = %s AND state IN ('queued', 'running') RETURNING *",
+            (job["id"],),
+        ).fetchone()
+        if row is None:
+            raise ApiError(409, "INVALID_STATE", "Only a queued or running job can be cancelled")
+        db.execute(
+            "INSERT INTO job_events (job_id, step, level, message) "
+            "VALUES (%s, NULL, 'info', 'Cancelled by you')",
+            (job["id"],),
+        )
+    return job_out(row)
+
+
 @router.get("/{job_id}/events", response_model=EventsOut, responses=_JOB_ERRORS)
 def get_events(
     job: OwnedJob,

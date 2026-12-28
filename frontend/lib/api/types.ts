@@ -188,6 +188,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/jobs/{job_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel Job
+         * @description Cancel a queued or running job. It becomes failed, so it can be retried or deleted.
+         */
+        post: operations["cancel_job_api_jobs__job_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/jobs/{job_id}/events": {
         parameters: {
             query?: never;
@@ -493,7 +513,7 @@ export interface components {
         };
         /**
          * ChatReply
-         * @description Safe to show: `sentences` holds verified sentences only.
+         * @description Safe to show: `sentences` holds verified sentences, or saved papers listed by code.
          */
         ChatReply: {
             /**
@@ -501,6 +521,11 @@ export interface components {
              * @enum {string}
              */
             kind: "declined" | "count" | "no_data" | "failed" | "answer";
+            /**
+             * Intro
+             * @default
+             */
+            intro: string;
             /**
              * Message
              * @default
@@ -657,6 +682,24 @@ export interface components {
             daily_requests: number | null;
             /** Daily Tokens */
             daily_tokens: number | null;
+        };
+        /** QCParams */
+        QCParams: {
+            /**
+             * Pass Only
+             * @default true
+             */
+            pass_only: boolean;
+            /**
+             * Min Qual
+             * @default 30
+             */
+            min_qual: number;
+            /**
+             * Min Dp
+             * @default 10
+             */
+            min_dp: number;
         };
         /** Sentence */
         Sentence: {
@@ -884,6 +927,18 @@ export interface components {
             };
             /** Top Variants */
             top_variants: components["schemas"]["Variant"][];
+            /**
+             * Paper Genes
+             * @description Best ranked genes that have saved papers
+             */
+            paper_genes: string[];
+            /** @description The QC limits this job used */
+            qc: components["schemas"]["QCParams"];
+            /**
+             * Explain Top
+             * @description The AI explains at most this many shortlisted variants
+             */
+            explain_top: number;
         };
         /** VerifiedClaim */
         VerifiedClaim: {
@@ -1486,6 +1541,73 @@ export interface operations {
             };
             /** @description Too Many Requests */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    cancel_job_api_jobs__job_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

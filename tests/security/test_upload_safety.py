@@ -4,6 +4,7 @@ import gzip
 
 import pytest
 
+from app.core.config import Settings, settings
 from bio.vcf import VcfError, check_upload_file, parse_vcf
 from tests.helpers_vcf import COLS, HEADER_META, row
 
@@ -47,10 +48,18 @@ def test_truncated_gzip_is_invalid_vcf(tmp_path):
     assert e.value.code == "INVALID_VCF"
 
 
-def test_real_limits_are_the_srs_limits():
-    from bio import vcf
-
-    assert vcf.MAX_DECOMPRESSED_BYTES == 500 * 1024 * 1024 and vcf.MAX_LINES == 5_000_000
+@pytest.mark.parametrize(("name", "srs_limit", "low"), [
+    ("max_decompressed_mb", 500, 0.001), ("max_decompressed_lines", 5_000_000, 5),
+])
+def test_default_limits_are_the_srs_limits_and_the_settings_decide(tmp_path, monkeypatch, name, srs_limit, low):
+    assert Settings.model_fields[name].default == srs_limit
+    p = tmp_path / "a.vcf.gz"
+    p.write_bytes(gzip.compress(vcf_text(100)))
+    assert parse_vcf(p).n_records == 100
+    monkeypatch.setattr(settings, name, low)
+    with pytest.raises(VcfError) as e:
+        parse_vcf(p)
+    assert e.value.code == "FILE_TOO_LARGE"
 
 
 def test_extension_and_header_must_match(tmp_path):

@@ -6,7 +6,7 @@ BATCH_SIZE = 1000
 URL = "https://myvariant.info/v1/variant"
 FIELDS = (
     "snpeff.ann,dbnsfp.genename,dbnsfp.sift.score,dbnsfp.polyphen2.hdiv.score,"
-    "clinvar.variant_id,gnomad_genome.af.af,gnomad_exome.af.af,cadd.phred,dbnsfp.cadd.phred"
+    "clinvar.variant_id,gnomad_genome.af.af,gnomad_exome.af.af,cadd.phred,dbnsfp.cadd.phred,dbsnp.rsid"
 )
 
 

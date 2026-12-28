@@ -3,17 +3,16 @@
 from pathlib import Path
 
 import pytest
-from fastapi.routing import APIRoute
+from fastapi.routing import iter_route_contexts
 
-from app.api import jobs, variants
+from app.main import app
 from tests.api.conftest import make_client, upload, vcf_bytes
 
-# Read from the routers, so a job route added there later is checked without editing this test.
+# Read from the whole app, so a job route in any new file is checked without editing this test.
 JOB_ROUTES = sorted(
     (method, route.path)
-    for router in (jobs.router, variants.router)
-    for route in router.routes
-    if isinstance(route, APIRoute) and "{job_id}" in route.path
+    for route in iter_route_contexts(app.routes)
+    if route.path and ("/jobs/{" in route.path or "{job_id}" in route.path)
     for method in route.methods
 )
 CHILD_TABLES = ("variants", "claims", "job_events", "chat_messages", "reports")
@@ -142,24 +141,28 @@ def test_variant_detail_has_papers_and_only_its_own_verified_claims(user, db):
 
 def test_the_route_list_covers_the_known_job_routes():
     """Guards the test below: an empty or short list would make it pass without checking."""
-    base = "/jobs/{job_id}"
+    base = "/api/jobs/{job_id}"
     assert {
         ("GET", base),
         ("DELETE", base),
         ("POST", f"{base}/retry"),
+        ("POST", f"{base}/cancel"),
         ("GET", f"{base}/events"),
         ("GET", f"{base}/report"),
         ("GET", f"{base}/variants"),
+        ("GET", f"{base}/variants.csv"),
         ("GET", f"{base}/variants/{{variant_id}}"),
         ("GET", f"{base}/stats"),
         ("GET", f"{base}/claims"),
+        ("GET", f"{base}/chat"),
+        ("POST", f"{base}/chat"),
     } <= set(JOB_ROUTES)
 
 
 @pytest.mark.parametrize(("method", "path"), JOB_ROUTES)
 def test_another_user_gets_403_not_owner_on_every_job_route(user, db, method, path):
     job_id, variant_id = seed_job(user, db)
-    url = "/api" + path.format(job_id=job_id, variant_id=variant_id)
+    url = path.format(job_id=job_id, variant_id=variant_id)
     with make_client("other@example.com") as other:
         response = other.request(method, url)
     assert response.status_code == 403 and response.json()["error"]["code"] == "NOT_OWNER"

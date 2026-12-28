@@ -1,4 +1,5 @@
 """T-12: the real steps 1-3, the placeholder report, and resume after a crash (needs Postgres)."""
+import json
 import os
 from pathlib import Path
 
@@ -9,8 +10,10 @@ from alembic.config import Config
 
 from agents import pipeline
 from agents.state import STEPS
+from bio import annotation
 from bio.build import GRCH38_LENGTHS
 from tests.helpers_vcf import row, write_vcf
+from tools import myvariant
 from worker.main import execute, process_one
 from worker.store import JobStore
 
@@ -84,6 +87,39 @@ def test_stored_alleles_are_trimmed_like_variant_keys(db, tmp_path):
     jid = new_job(db, write_vcf(tmp_path / "t.vcf", [row(pos=100, ref="GCT", alt="GC")], META))
     run()
     assert db.execute("SELECT pos, ref, alt FROM variants WHERE job_id=%s", (jid,)).fetchone() == (101, "CT", "C")
+
+
+def test_rsids_from_the_id_column_reach_the_annotations(db, tmp_path):
+    names = ["rs7", "COSV1;rs8", ".", "rs1;rs2"]  # the last one: unclear which rsID is meant
+    rows = [row(pos=100 + n, name=name) for n, name in enumerate(names)]
+    jid = new_job(db, write_vcf(tmp_path / "t.vcf", rows, META))
+    query = ("SELECT a.raw->>'rsid' FROM variants v JOIN annotations a ON a.variant_id = v.id "
+             "WHERE v.job_id = %s ORDER BY v.pos")
+    expected = [("rs7",), ("rs8",), (None,), (None,)]
+    run()
+    assert db.execute(query, (jid,)).fetchall() == expected
+    pipeline.annotate_job(JobStore(URL), jid, "GRCh38")  # a retry keeps them
+    assert db.execute(query, (jid,)).fetchall() == expected
+
+
+def test_95_percent_of_the_demo_snvs_get_a_gene_and_a_consequence(db, monkeypatch):
+    """FR-04 'Done when', on the SNVs that pass QC: only those are annotated."""
+    # Real MyVariant answers saved in December 2026, cut down to the gene and consequence fields.
+    saved = json.loads(Path("tests/fixtures/demo_myvariant.json").read_text(encoding="utf-8"))
+    monkeypatch.setattr(
+        myvariant, "annotate", lambda ids, build: {i: saved[i] for i in ids if i in saved})
+    # Past the cache in Postgres, which may hold another test's answers for the same file.
+    monkeypatch.setattr(
+        annotation, "cached_call", lambda store, provider, ids, build: provider.annotate(ids, build))
+    jid = new_job(db, Path("data/sample/demo_grch38.vcf"))
+    run()
+    total, complete = db.execute(
+        "SELECT count(*), count(*) FILTER (WHERE a.gene <> '' AND a.consequence <> '') "
+        "FROM variants v LEFT JOIN annotations a ON a.variant_id = v.id "
+        "WHERE v.job_id = %s AND v.passed_qc AND length(v.ref) = 1 AND length(v.alt) = 1", (jid,)
+    ).fetchone()
+    assert total == 85
+    assert complete / total >= 0.95
 
 
 def test_duplicate_records_are_stored_once(db, tmp_path):

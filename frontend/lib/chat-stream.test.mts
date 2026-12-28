@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { applyEvent, readEvents, startAnswer, type ChatEvent } from "./chat-stream.ts";
 
 const sentence = { text: "Größe matters.", source_ids: ["PMID:1"] };
-const reply = { kind: "answer" as const, message: "", sentences: [sentence], disclaimer: "Research use only" as const };
+const reply = { kind: "answer" as const, intro: "", message: "", sentences: [sentence], disclaimer: "Research use only" as const };
 const events: ChatEvent[] = [
   { type: "status", status: "searching" },
   { type: "status", status: "writing" },

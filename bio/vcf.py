@@ -12,10 +12,9 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from app.core.config import settings
 from bio.keys import is_small_variant, make_key, normalize_chrom
 
-MAX_DECOMPRESSED_BYTES = 500 * 1024 * 1024  # X-04
-MAX_LINES = 5_000_000  # X-04
 MAX_LINE_CHARS = 1_000_000  # one VCF line; guards against a "bomb" made of one huge line
 
 _COLUMNS = ["#CHROM", "POS", "ID", "REF", "ALT", "QUAL", "FILTER", "INFO"]
@@ -59,6 +58,7 @@ class Variant:
     dp: int | None  # first sample FORMAT/DP, else INFO/DP
     gt: str | None  # first sample genotype as written
     carries_alt: bool | None  # does the first sample's GT contain this allele? None if no GT
+    rsid: str | None = None  # from the ID column
 
 
 @dataclass
@@ -96,10 +96,17 @@ def check_upload_file(path: str | Path, filename: str) -> None:
 
 def iter_lines(
     path: str | Path,
-    max_bytes: int = MAX_DECOMPRESSED_BYTES,
-    max_lines: int = MAX_LINES,
+    max_bytes: int | None = None,
+    max_lines: int | None = None,
 ) -> Iterator[tuple[int, str]]:
-    """Yield (line number, text). gzip is read as a stream and stopped at the limits (X-04)."""
+    """Yield (line number, text). gzip is read as a stream and stopped at the limits (X-04).
+
+    None means the limit from the settings (MAX_DECOMPRESSED_MB, MAX_DECOMPRESSED_LINES).
+    """
+    if max_bytes is None:
+        max_bytes = int(settings.max_decompressed_mb * 1024 * 1024)
+    if max_lines is None:
+        max_lines = settings.max_decompressed_lines
     opener = gzip.open if is_gzip(path) else open
     total = 0
     try:
@@ -179,8 +186,8 @@ def _skip_reason(ref: str, alt: str) -> str | None:
 
 def parse_vcf(
     path: str | Path,
-    max_bytes: int = MAX_DECOMPRESSED_BYTES,
-    max_lines: int = MAX_LINES,
+    max_bytes: int | None = None,
+    max_lines: int | None = None,
     keep: bool = True,
     on_record: Callable[[str, int, str, int], None] | None = None,
 ) -> ParsedVcf:
@@ -254,6 +261,8 @@ def parse_vcf(
         if dp is None and (m := _INFO_DP.search(info)):
             dp = int(m.group(1))
 
+        # With several rsIDs the file does not say which one belongs to which allele.
+        rsids = [name for name in f[2].split(";") if re.fullmatch(r"rs[0-9]+", name)]
         for idx, alt in enumerate(alts, start=1):
             alt = alt.upper()
             reason = _skip_reason(ref, alt)
@@ -280,6 +289,7 @@ def parse_vcf(
                     dp=dp,
                     gt=gt,
                     carries_alt=carries,
+                    rsid=rsids[0] if len(rsids) == 1 else None,
                 )
             )
 

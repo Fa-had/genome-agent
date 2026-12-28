@@ -62,7 +62,7 @@ def fake(monkeypatch):
             )
         conn.execute(
             "INSERT INTO job_events (job_id, step, message, created_at) VALUES "
-            "(%(j)s, 'explain', 'Stopped explaining at 1:1:A:G: x', now() + interval '40 s')",
+            "(%(j)s, 'explain', 'Could not explain 1:1:A:G: x', now() + interval '40 s')",
             {"j": job},
         )
         add_other_job(conn, user)
@@ -120,7 +120,7 @@ def test_metrics_and_counts_of_a_fake_job(fake):
         "At rank 20, 2 of 3 variants with an equal score made the cut (1 of the 3 are pathogenic)",
         "CADD is incomplete: 1 of 25 variants in the pipeline job, 7 in the E-01 rows",
         "Annotation took 30 of 42 s",
-        "- 1 of 2 shortlisted variants have accepted claims, after 3 AI requests. The AI step stopped",
+        "- 1 of 2 shortlisted variants have accepted claims, after 3 AI requests. The AI gave no answer",
     ):
         assert line in text
     assert "VEP" not in text  # the log note belongs to one real job

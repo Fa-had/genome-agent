@@ -1,4 +1,5 @@
 """The job's Markdown report (FR-10). The PDF download is made from this same Markdown (T-27)."""
+import re
 import uuid
 from collections import Counter
 from datetime import UTC, date, datetime
@@ -48,6 +49,18 @@ def _key_locus(key: str) -> str:
     return _locus(dict(zip(("chrom", "pos", "ref", "alt"), parts, strict=True)))
 
 
+def claim_text(sentence: str) -> str:
+    """An AI sentence for the reader: ClinVar terms in plain words, normal hyphens.
+
+    Same rule as claimText in frontend/lib/variant-display.ts. Only words made of letters change,
+    so NM_000350.3 and c.12_14del stay. The saved claim, which the verifier checked, is not changed.
+    """
+    text = re.sub("[\u2010\u2011]", "-", sentence)
+    return re.sub(
+        r"\b[A-Za-z][a-z]+(?:,?_[a-z]+)+\b", lambda m: m.group().replace("_", " "), text
+    )
+
+
 def _cell(value: object) -> str:
     return DASH if value is None or value == "" else escape_md(value)
 
@@ -76,7 +89,12 @@ def _evidence_table(shortlist: list[dict], claims: list[Claim]) -> list[str]:
     ]
     for rank, v in enumerate(shortlist, 1):
         parts = v.get("score_breakdown") or {}
-        breakdown = ", ".join(f"{k} {parts[k]:g}" for k in _BREAKDOWN if parts.get(k) is not None)
+        # "Not in gnomAD" counts as rare (SRS 4.4), so say where those points come from.
+        absent = "missing_gnomad" in (v.get("flags") or [])
+        breakdown = ", ".join(
+            f"{k}{' (not in gnomAD)' if absent and k == 'rarity' else ''} {parts[k]:g}"
+            for k in _BREAKDOWN if parts.get(k) is not None
+        )
         score = v.get("priority_score")
         key = f"{v['chrom']}:{v['pos']}:{v['ref']}:{v['alt']}"  # same form as Claim.variant_key
         cells = [
@@ -114,6 +132,8 @@ def _methods(
     # Findings without a new request can only come from the cache.
     from_cache = usage.get("cached_models") or (has_findings and not usage.get("requests"))
     new = "new AI " if from_cache else ""
+    requests = usage.get("requests", 0)
+    noun = "request" if requests == 1 else "requests"
     tokens = usage.get("tokens_in", 0) + usage.get("tokens_out", 0)
     return [
         "", "## Methods", "",
@@ -121,25 +141,27 @@ def _methods(
         f"- Genome build: {escape_md(state.build or 'unknown')}",
         f"- QC rule: {rule}",
         f"- AI provider (model): {models}",
-        f"- AI use: {usage.get('requests', 0)} {new}requests, {tokens} tokens",
+        f"- AI use: {requests} {new}{noun}, {tokens} tokens",
         f"- {CHECK_NOTE}",
     ]
 
 
-def _findings(claims: list[Claim]) -> list[str]:
+def _findings(claims: list[Claim], shortlist: list[dict]) -> list[str]:
     """One list of cited sentences per variant. Unverified claims are never shown."""
     by_variant: dict[str, list[Claim]] = {}
     for claim in claims:
         if claim.verified:
             by_variant.setdefault(claim.variant_key or "?", []).append(claim)
+    genes = {f"{v['chrom']}:{v['pos']}:{v['ref']}:{v['alt']}": v.get("gene") for v in shortlist}
     lines = ["", "## AI findings", ""]
     if not by_variant:
         return [*lines, "No finding passed the citation check."]
     lines.append("Written by an AI model. Each citation was checked automatically, not by an expert.")
     for key, items in by_variant.items():
-        lines += ["", f"### {_key_locus(key)}", ""]
+        gene = f"{escape_md(genes[key])} · " if genes.get(key) else ""
+        lines += ["", f"### {gene}{_key_locus(key)}", ""]
         lines += [
-            f"- {escape_md(item.sentence)} ({escape_md(', '.join(item.source_ids))})"
+            f"- {escape_md(claim_text(item.sentence))} ({escape_md(', '.join(item.source_ids))})"
             for item in items
         ]
     return lines
@@ -186,7 +208,7 @@ def report_markdown(
         lines += ["", "## Shortlist (by research priority score)", ""]
         lines += [_variant_line(i, v) for i, v in enumerate(shortlist, 1)]
         lines += _evidence_table(shortlist, claims)
-    lines += _findings(claims)
+    lines += _findings(claims, shortlist or [])
     lines += _methods(
         state, rule, usage or {}, today or datetime.now(UTC).date(),
         has_findings=any(claim.verified for claim in claims),
@@ -195,7 +217,7 @@ def report_markdown(
 
 
 def save_report(store, job_id: str, markdown: str) -> None:
-    with store.connect() as conn:
+    with store.writing(uuid.UUID(job_id)) as conn:
         conn.execute(
             "INSERT INTO reports (job_id, markdown) VALUES (%s, %s) "
             "ON CONFLICT (job_id) DO UPDATE SET markdown = EXCLUDED.markdown, created_at = now()",

@@ -13,15 +13,3 @@ export const PIPELINE = [
 export const ANNOTATION_STEPS_DONE = PIPELINE.findIndex(({ key }) => key === "annotate") + 1;
 
 export type StepKey = (typeof PIPELINE)[number]["key"];
-
-// Shown on the "New analysis" page (the user-facing summary of what happens).
-export const WHAT_HAPPENS_NEXT = [
-  { title: "Validate", detail: "Check format and detect GRCh37 / GRCh38" },
-  { title: "Quality control", detail: "Filter by PASS, QUAL and depth" },
-  { title: "Annotate", detail: "Gene, effect, gnomAD AF, ClinVar, CADD" },
-  { title: "Prioritise", detail: "Rule-based score, shortlist" },
-  { title: "Find literature", detail: "PubMed and Europe PMC, ranked" },
-  { title: "Interpret", detail: "Plain-language explanation with sources" },
-  { title: "Verify citations", detail: "Unsupported claims are dropped" },
-  { title: "Build report", detail: "PDF and Markdown, ready to chat" },
-];
