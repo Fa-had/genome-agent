@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     upload_dir: str = "/data/uploads"
     max_upload_mb: float = 50.0  # FR-01
     demo_vcf_path: str = "data/sample/demo_grch38.vcf"  # the "Run demo job" button
+    demo_password: str = ""  # login of the job from "make seed"; empty = a random one, printed there
 
     max_decompressed_mb: float = 500.0  # X-04
     max_decompressed_lines: int = 5_000_000  # X-04
