@@ -5,30 +5,32 @@ import { useMemo, useRef, useState } from "react";
 import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
+import { compareFasta } from "@/lib/api/client";
 import {
-  MAX_ALIGN_BP,
-  align,
+  MAX_BP,
+  MAX_FASTA_BYTES,
+  compareErrorMessage,
   differencesCsv,
-  parseFasta,
-  type Alignment,
-  type FastaFile,
+  positionLabel,
+  runs,
+  type FastaResult,
 } from "@/lib/fasta";
-import { formatNumber } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import { formatBytes, formatNumber } from "@/lib/format";
 
 const EXAMPLE_A = "ATGGATTTATCTGCTCTTCGCGTTGAAGAAGTACAAAATGTCATTAATGCT";
 const EXAMPLE_B =
   EXAMPLE_A.slice(0, 26) + "G" + EXAMPLE_A.slice(27, 44) + EXAMPLE_A.slice(47);
+const MAX_ROWS = 500; // differences shown on the page; the CSV has all of them
 
 function SequenceCard({
   title,
   file,
-  error,
+  disabled,
   onFile,
 }: {
   title: string;
-  file: FastaFile | null;
-  error: string | null;
+  file: File | null;
+  disabled: boolean;
   onFile: (f: File) => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
@@ -39,6 +41,7 @@ function SequenceCard({
         {file && (
           <button
             type="button"
+            disabled={disabled}
             onClick={() => input.current?.click()}
             className="text-[13px] font-semibold text-teal-700 hover:underline"
           >
@@ -52,30 +55,22 @@ function SequenceCard({
         accept=".fa,.fasta,.fna,.txt"
         className="sr-only"
         aria-label={`Choose ${title}`}
-        onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])}
+        disabled={disabled}
+        onChange={(e) => {
+          const chosen = e.target.files?.[0];
+          if (chosen) onFile(chosen);
+          e.target.value = ""; // so the same file can be chosen again after a correction
+        }}
       />
-      {error && (
-        <Banner tone="error" className="mb-3">
-          {error}
-        </Banner>
-      )}
       {file ? (
         <div
           className="rounded-lg border border-teal-200 bg-teal-50 px-4 py-3"
           data-testid="fasta-file"
         >
-          <span className="font-mono text-[13px] font-medium">
-            {file.fileName}
-          </span>{" "}
+          <span className="font-mono text-[13px] font-medium">{file.name}</span>{" "}
           <span className="text-xs text-slate-600">
-            {formatNumber(file.seq.length)} bp · {file.records} record
-            {file.records === 1 ? "" : "s"}
+            {formatBytes(file.size)}
           </span>
-          {file.records > 1 && (
-            <p className="m-0 mt-1 text-xs text-slate-700">
-              Only the first record is compared.
-            </p>
-          )}
         </div>
       ) : (
         <button
@@ -91,102 +86,83 @@ function SequenceCard({
 }
 
 const BLOCK = 60;
+const COLOR = { match: "", substitution: "bg-amber-200", gap: "bg-red-200" };
+const MARK = { match: "|", substitution: "·", gap: " " };
 
-function AlignmentView({ al }: { al: Alignment }) {
+function AlignmentView({ a, b }: { a: string; b: string }) {
   const blocks = [];
-  for (let s = 0; s < al.columns; s += BLOCK) blocks.push(s);
-  const cell = (a: string, b: string) =>
-    a === "-" || b === "-" ? "bg-red-200" : a !== b ? "bg-amber-200" : "";
+  for (let s = 0; s < a.length; s += BLOCK)
+    blocks.push(runs(a.slice(s, s + BLOCK), b.slice(s, s + BLOCK)));
   return (
     <div
-      className="overflow-x-auto"
+      className="max-h-[32rem] overflow-auto"
       role="img"
       aria-label="Alignment of sequence A and sequence B"
     >
-      {blocks.map((s) => {
-        const cols = Array.from(
-          { length: Math.min(BLOCK, al.columns - s) },
-          (_, i) => s + i,
-        );
-        return (
-          <div
-            key={s}
-            className="mb-4 grid grid-cols-[1.5rem_auto] font-mono text-[13px] leading-6"
-          >
-            <span className="text-slate-600">A</span>
-            <span className="whitespace-pre">
-              {cols.map((c) => (
-                <span
-                  key={c}
-                  className={cn(
-                    "inline-block w-[1.1ch] px-[0.35ch] box-content text-center",
-                    cell(al.a[c], al.b[c]),
-                  )}
-                >
-                  {al.a[c]}
-                </span>
-              ))}
-            </span>
-            <span />
-            <span className="whitespace-pre text-slate-500">
-              {cols.map((c) => (
-                <span
-                  key={c}
-                  className="inline-block w-[1.1ch] px-[0.35ch] box-content text-center"
-                >
-                  {al.a[c] === al.b[c]
-                    ? "|"
-                    : al.a[c] === "-" || al.b[c] === "-"
-                      ? " "
-                      : "·"}
-                </span>
-              ))}
-            </span>
-            <span className="text-slate-600">B</span>
-            <span className="whitespace-pre">
-              {cols.map((c) => (
-                <span
-                  key={c}
-                  className={cn(
-                    "inline-block w-[1.1ch] px-[0.35ch] box-content text-center",
-                    cell(al.a[c], al.b[c]),
-                  )}
-                >
-                  {al.b[c]}
-                </span>
-              ))}
-            </span>
-          </div>
-        );
-      })}
+      {blocks.map((block, i) => (
+        <div
+          key={i}
+          className="mb-4 grid grid-cols-[1.5rem_auto] font-mono text-[13px] leading-6"
+        >
+          <span className="text-slate-600">A</span>
+          <span className="whitespace-pre tracking-[0.5ch]">
+            {block.map((r, k) => (
+              <span key={k} className={COLOR[r.kind]}>
+                {r.a}
+              </span>
+            ))}
+          </span>
+          <span />
+          <span className="whitespace-pre tracking-[0.5ch] text-slate-500">
+            {block.map((r) => MARK[r.kind].repeat(r.a.length)).join("")}
+          </span>
+          <span className="text-slate-600">B</span>
+          <span className="whitespace-pre tracking-[0.5ch]">
+            {block.map((r, k) => (
+              <span key={k} className={COLOR[r.kind]}>
+                {r.b}
+              </span>
+            ))}
+          </span>
+        </div>
+      ))}
     </div>
   );
 }
 
 export default function FastaComparePage() {
-  const [a, setA] = useState<FastaFile | null>(null);
-  const [b, setB] = useState<FastaFile | null>(null);
-  const [errA, setErrA] = useState<string | null>(null);
-  const [errB, setErrB] = useState<string | null>(null);
-  const [result, setResult] = useState<Alignment | null>(null);
+  const [a, setA] = useState<File | null>(null);
+  const [b, setB] = useState<File | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<FastaResult | null>(null);
 
-  async function load(
-    file: File,
-    set: (f: FastaFile | null) => void,
-    setErr: (e: string | null) => void,
-  ) {
+  function choose(set: (f: File) => void, file: File) {
+    set(file);
     setResult(null);
+    setError(null);
+  }
+
+  async function compare(fileA: File, fileB: File) {
+    setResult(null);
+    const big = [fileA, fileB].find((f) => f.size > MAX_FASTA_BYTES);
+    if (big) {
+      setError(
+        `${big.name} is ${formatBytes(big.size)}. The limit is 1 MB per file and ${formatNumber(MAX_BP)} bp per sequence.`,
+      );
+      return;
+    }
+    setError(null);
+    setBusy(true);
     try {
-      set(parseFasta(file.name, await file.text()));
-      setErr(null);
+      setResult(await compareFasta(fileA, fileB));
     } catch (e) {
-      set(null);
-      setErr((e as Error).message);
+      setError(compareErrorMessage(e));
+    } finally {
+      setBusy(false);
     }
   }
 
-  const tooLong =
-    (a && a.seq.length > MAX_ALIGN_BP) || (b && b.seq.length > MAX_ALIGN_BP);
   const csvUrl = useMemo(
     () =>
       result
@@ -204,80 +180,67 @@ export default function FastaComparePage() {
       <h1 className="m-0 text-[32px] font-bold tracking-tight">
         FASTA compare
       </h1>
-      <p className="mb-5 mt-2 text-[15px] text-slate-600">
-        Align two DNA sequences and list every difference.
+      <p className="mb-6 mt-2 text-[15px] text-slate-600">
+        Align two DNA sequences and list every difference. Up to{" "}
+        {formatNumber(MAX_BP)} bp each. Your files are not saved.
       </p>
-      <Banner tone="info" className="mb-6">
-        Preview: this runs in your browser with a simple aligner and compares up
-        to {formatNumber(MAX_ALIGN_BP)} bp. The server comparison (Biopython, up
-        to 50 MB per file) is not built yet, so results may differ on repeats
-        and gaps.
-      </Banner>
 
       <div className="grid gap-6 md:grid-cols-2">
         <SequenceCard
           title="Sequence A (reference)"
           file={a}
-          error={errA}
-          onFile={(f) => load(f, setA, setErrA)}
+          disabled={busy}
+          onFile={(f) => choose(setA, f)}
         />
         <SequenceCard
           title="Sequence B (query)"
           file={b}
-          error={errB}
-          onFile={(f) => load(f, setB, setErrB)}
+          disabled={busy}
+          onFile={(f) => choose(setB, f)}
         />
       </div>
 
-      {tooLong && (
-        <Banner tone="warning" className="mt-4">
-          One sequence is longer than {formatNumber(MAX_ALIGN_BP)} bp. Use a
-          shorter region until the server comparison exists.
+      {error && (
+        <Banner tone="error" className="mt-4">
+          {error}
         </Banner>
       )}
 
       <div className="mt-6 flex flex-wrap items-center gap-4">
         <Button
-          disabled={!a || !b || !!tooLong}
-          onClick={() => a && b && setResult(align(a.seq, b.seq))}
+          disabled={!a || !b || busy}
+          onClick={() => a && b && compare(a, b)}
         >
-          Compare sequences
+          {busy ? "Comparing…" : "Compare sequences"}
         </Button>
         <button
           type="button"
+          disabled={busy}
           className="text-sm font-semibold text-teal-700 underline"
           onClick={() => {
-            setA({
-              fileName: "example_a.fa",
-              records: 1,
-              header: "example A",
-              seq: EXAMPLE_A,
-            });
-            setB({
-              fileName: "example_b.fa",
-              records: 1,
-              header: "example B",
-              seq: EXAMPLE_B,
-            });
-            setErrA(null);
-            setErrB(null);
-            setResult(null);
+            choose(setA, new File([`>example A\n${EXAMPLE_A}\n`], "example_a.fa"));
+            choose(setB, new File([`>example B\n${EXAMPLE_B}\n`], "example_b.fa"));
           }}
         >
           Use example sequences
         </button>
         <span className="text-[13px] text-slate-600">
-          Global alignment with affine gap scores.
+          Global alignment with affine gap scores (Biopython).
         </span>
       </div>
 
       {result && (
         <div className="mt-8 flex flex-col gap-6" aria-live="polite">
+          {result.warnings.map((w) => (
+            <Banner key={w} tone="warning">
+              {w}
+            </Banner>
+          ))}
           <div className="grid gap-5 md:grid-cols-3">
             {[
               {
                 label: "Identity",
-                value: `${(result.identity * 100).toFixed(1)}%`,
+                value: `${result.identity_percent.toFixed(1)}%`,
                 note: `${result.matches} of ${result.columns} aligned columns`,
               },
               {
@@ -290,11 +253,11 @@ export default function FastaComparePage() {
                 value: String(result.indels),
                 note:
                   [
-                    result.deletedBases
-                      ? `${result.deletedBases} bp deleted in B`
+                    result.deleted_bases
+                      ? `${result.deleted_bases} bp deleted in B`
                       : null,
-                    result.insertedBases
-                      ? `${result.insertedBases} bp inserted in B`
+                    result.inserted_bases
+                      ? `${result.inserted_bases} bp inserted in B`
                       : null,
                   ]
                     .filter(Boolean)
@@ -329,7 +292,7 @@ export default function FastaComparePage() {
                 </span>
               </span>
             </div>
-            <AlignmentView al={result} />
+            <AlignmentView a={result.aligned_a} b={result.aligned_b} />
           </Card>
 
           <Card className="overflow-hidden">
@@ -355,15 +318,15 @@ export default function FastaComparePage() {
                 </tr>
               </thead>
               <tbody>
-                {result.differences.map((d, i) => (
+                {result.differences.slice(0, MAX_ROWS).map((d, i) => (
                   <tr
                     key={i}
                     className="border-b border-slate-200 last:border-0"
                   >
-                    <td className="px-6 py-3.5 text-sm">{d.posA}</td>
-                    <td className="px-4 py-3.5 text-sm">{d.type}</td>
-                    <td className="px-4 py-3.5 font-mono text-sm">{d.inA}</td>
-                    <td className="px-4 py-3.5 font-mono text-sm">{d.inB}</td>
+                    <td className="px-6 py-3.5 text-sm">{positionLabel(d)}</td>
+                    <td className="px-4 py-3.5 text-sm capitalize">{d.type}</td>
+                    <td className="px-4 py-3.5 break-all font-mono text-sm">{d.in_a || "—"}</td>
+                    <td className="px-4 py-3.5 break-all font-mono text-sm">{d.in_b || "—"}</td>
                   </tr>
                 ))}
                 {result.differences.length === 0 && (
@@ -378,6 +341,13 @@ export default function FastaComparePage() {
                 )}
               </tbody>
             </table>
+            {result.differences.length > MAX_ROWS && (
+              <p className="m-0 border-t border-slate-200 px-6 py-3 text-sm text-slate-600">
+                Showing the first {MAX_ROWS} of{" "}
+                {formatNumber(result.differences.length)} differences. The CSV
+                has all of them.
+              </p>
+            )}
           </Card>
         </div>
       )}

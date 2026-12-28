@@ -27,6 +27,10 @@ def question_too_large() -> ApiError:
     return ApiError(422, "VALIDATION_ERROR", "Invalid value for body.question")
 
 
+def fasta_too_large() -> ApiError:
+    return ApiError(413, "FILE_TOO_LARGE", "The files are too large. The limit is 1 MB per file")
+
+
 def check_job_limit(db: psycopg.Connection, user_id: uuid.UUID) -> None:
     """429 if the user already has the most jobs allowed at once. A queued job counts too.
 
