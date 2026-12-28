@@ -388,6 +388,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tools/fasta-compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Fasta Compare
+         * @description Compare the first sequence of two DNA FASTA files (FR-14). The files are not saved.
+         */
+        post: operations["fasta_compare_api_tools_fasta_compare_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -423,6 +443,13 @@ export interface components {
             min_dp?: number | null;
             /** Confirmed Build */
             confirmed_build?: ("GRCh37" | "GRCh38") | null;
+        };
+        /** Body_fasta_compare_api_tools_fasta_compare_post */
+        Body_fasta_compare_api_tools_fasta_compare_post: {
+            /** File A */
+            file_a: string;
+            /** File B */
+            file_b: string;
         };
         /** BuildCheckOut */
         BuildCheckOut: {
@@ -565,6 +592,22 @@ export interface components {
             /** Password */
             password: string;
         };
+        /** DifferenceOut */
+        DifferenceOut: {
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "substitution" | "deletion" | "insertion";
+            /** Start */
+            start: number;
+            /** End */
+            end: number;
+            /** In A */
+            in_a: string;
+            /** In B */
+            in_b: string;
+        };
         /** ErrorBody */
         ErrorBody: {
             /** Code */
@@ -610,6 +653,33 @@ export interface components {
             steps_total: number;
             /** Error */
             error: string | null;
+        };
+        /** FastaCompareOut */
+        FastaCompareOut: {
+            a: components["schemas"]["SequenceOut"];
+            b: components["schemas"]["SequenceOut"];
+            /** Identity Percent */
+            identity_percent: number;
+            /** Matches */
+            matches: number;
+            /** Columns */
+            columns: number;
+            /** Substitutions */
+            substitutions: number;
+            /** Indels */
+            indels: number;
+            /** Deleted Bases */
+            deleted_bases: number;
+            /** Inserted Bases */
+            inserted_bases: number;
+            /** Aligned A */
+            aligned_a: string;
+            /** Aligned B */
+            aligned_b: string;
+            /** Differences */
+            differences: components["schemas"]["DifferenceOut"][];
+            /** Warnings */
+            warnings: string[];
         };
         /** Health */
         Health: {
@@ -707,6 +777,15 @@ export interface components {
             text: string;
             /** Source Ids */
             source_ids: string[];
+        };
+        /** SequenceOut */
+        SequenceOut: {
+            /** Name */
+            name: string;
+            /** Length */
+            length: number;
+            /** Records */
+            records: number;
         };
         /** UsageTodayOut */
         UsageTodayOut: {
@@ -2094,6 +2173,84 @@ export interface operations {
             };
             /** @description Too Many Requests */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    fasta_compare_api_tools_fasta_compare_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_fasta_compare_api_tools_fasta_compare_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FastaCompareOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
