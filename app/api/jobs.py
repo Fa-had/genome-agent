@@ -11,7 +11,7 @@ import psycopg
 from fastapi import APIRouter, File, Form, Query, Response, UploadFile
 from pydantic import BaseModel
 
-from agents.state import STEPS
+from agents.state import ANNOTATION_INCOMPLETE, STEPS
 from app.api.deps import CurrentUser, Database, OwnedJob
 from app.core.config import settings
 from app.core.errors import ApiError, ErrorResponse
@@ -53,6 +53,7 @@ class JobOut(BaseModel):
     n_passed_qc: int | None  # variants that passed QC, once step 3 is done
     queue_position: int | None  # 1 = next to start; only while state is queued
     error: str | None
+    warning: str | None  # the results can be read, but something was missing while they were made
     llm_requests: int
     tokens_in: int
     tokens_out: int
@@ -120,6 +121,7 @@ def job_out(job: dict, queue_position: int | None = None) -> JobOut:
         n_variants=state_json.get("n_variants"),
         n_passed_qc=state_json.get("n_passed_qc"),
         queue_position=queue_position,
+        warning=ANNOTATION_INCOMPLETE if state_json.get("annotation_incomplete") else None,
         steps_done=_steps_done(job),
         steps_total=len(STEPS),
         cost_usd=float(cost) if isinstance(cost, Decimal) else cost,

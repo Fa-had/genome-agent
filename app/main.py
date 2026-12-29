@@ -3,10 +3,17 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app.api import auth, chat, health, jobs, usage, variants
+from app.api import auth, chat, health, jobs, tools, usage, variants
 from app.core.config import settings
 from app.core.errors import install_error_handlers
-from app.core.limits import MAX_QUESTION_BYTES, BodySizeLimit, question_too_large
+from app.core.limits import (
+    MAX_QUESTION_BYTES,
+    SLACK,
+    BodySizeLimit,
+    fasta_too_large,
+    question_too_large,
+)
+from bio.fasta import MAX_FILE_BYTES
 
 logging.basicConfig(level=logging.INFO)
 
@@ -28,7 +35,13 @@ app.add_middleware(
     limit=MAX_QUESTION_BYTES,
     error=question_too_large,
 )
-for module in (health, auth, jobs, usage, variants, chat):
+app.add_middleware(
+    BodySizeLimit,
+    path="/api/tools/fasta-compare",
+    limit=2 * MAX_FILE_BYTES + SLACK,
+    error=fasta_too_large,
+)
+for module in (health, auth, jobs, usage, variants, chat, tools):
     app.include_router(module.router, prefix="/api")
 
 _default_openapi = app.openapi

@@ -4,7 +4,7 @@ import uuid
 from collections import Counter
 from datetime import UTC, date, datetime
 
-from agents.state import Claim, PipelineState
+from agents.state import ANNOTATION_INCOMPLETE, Claim, PipelineState
 from app.report.builder import escape_md
 from llm.client import NOT_RECORDED
 
@@ -90,9 +90,13 @@ def _evidence_table(shortlist: list[dict], claims: list[Claim]) -> list[str]:
     for rank, v in enumerate(shortlist, 1):
         parts = v.get("score_breakdown") or {}
         # "Not in gnomAD" counts as rare (SRS 4.4), so say where those points come from.
-        absent = "missing_gnomad" in (v.get("flags") or [])
+        flags = v.get("flags") or []
+        rarity = (
+            " (not in gnomAD)" if "missing_gnomad" in flags
+            else " (gnomAD not checked)" if "gnomad_not_checked" in flags else ""
+        )
         breakdown = ", ".join(
-            f"{k}{' (not in gnomAD)' if absent and k == 'rarity' else ''} {parts[k]:g}"
+            f"{k}{rarity if k == 'rarity' else ''} {parts[k]:g}"
             for k in _BREAKDOWN if parts.get(k) is not None
         )
         score = v.get("priority_score")
@@ -185,6 +189,7 @@ def report_markdown(
         "",
         "# Variant research report",
         "",
+        *([f"> **{ANNOTATION_INCOMPLETE}.**", ""] if state.annotation_incomplete else []),
         "## File",
         f"- File: {escape_md(filename)}",
         f"- Genome build: {escape_md(build)}",

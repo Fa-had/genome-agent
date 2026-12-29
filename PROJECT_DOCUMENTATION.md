@@ -192,7 +192,7 @@ Every feature has a requirement ID (FR = functional, X = platform) and a "Done w
 
 A fixed-rule score, not a model. It adds points for a damaging consequence, a rare or unseen variant, a ClinVar pathogenic label, and high CADD, SIFT and PolyPhen scores. It takes points away for benign labels and common variants. The same input always gives the same order. Exact weights are in SRS §4.4.
 
-Each variant also stores a **score breakdown** (points per factor) and **uncertainty flags**: variant of uncertain significance (VUS), conflicting ClinVar interpretations, low review stars, missing gnomAD data. The UI shows both. This is the honest answer to "why not ACMG?".
+Each variant also stores a **score breakdown** (points per factor) and **uncertainty flags**: variant of uncertain significance (VUS), conflicting ClinVar interpretations, low review stars, missing gnomAD data, gnomAD not checked (no source answered, so no rarity points). The UI shows both. This is the honest answer to "why not ACMG?".
 
 ### How a claim reaches the report
 
@@ -492,6 +492,8 @@ Commands: `make up`, `make down`, `make logs`, `make migrate`, `make seed`, `mak
 | Ablation            | Run once with the verifier off and count the unsupported claims that get through                                                                                                                         |
 | Speed               | 100, 1,000 and 5,000 variants, cold and warm cache                                                                                                                                                       |
 | LLM usage           | Requests and tokens per job, with the exact free model named                                                                                                                                             |
+
+Measured results: [evaluation/final_results.md](evaluation/final_results.md) (T-34).
 
 ## 13. Risks
 

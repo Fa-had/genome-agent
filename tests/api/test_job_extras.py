@@ -7,7 +7,7 @@ import pytest
 from agents import pipeline
 from app.core.config import settings
 from tests.api.conftest import UPLOAD, make_client, upload, vcf_bytes
-from worker.main import process_one
+from worker.main import UNEXPECTED, process_one
 from worker.store import JobStore
 
 
@@ -92,7 +92,7 @@ def test_a_failed_job_can_be_retried_and_resumes_from_its_saved_step(user, db, m
     process_one(JobStore(settings.database_url), pipeline.run_job)
     failed = user.get(f"/api/jobs/{jid}").json()
     assert (
-        failed["state"] == "failed" and failed["step"] == "qc_filter" and "503" in failed["error"]
+        failed["state"] == "failed" and failed["step"] == "qc_filter" and failed["error"] == UNEXPECTED
     )
 
     monkeypatch.setitem(pipeline.STEP_FUNCS, "annotate", real)  # the API is back

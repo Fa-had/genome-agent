@@ -54,7 +54,8 @@ export function describeError(err: unknown): string {
     case "EMAIL_TAKEN":
       return "An account with this email already exists. Log in instead.";
     case "FILE_TOO_LARGE":
-      return "This file is larger than 50 MB. Upload a smaller region, or filter it with bcftools first.";
+      // The API says which limit: 50 MB for the file, or its size or lines after decompression.
+      return `${err.message}. Upload a smaller region, or filter it with bcftools first.`;
     case "RATE_LIMITED":
       return err.message || "Too many requests. Wait a moment and try again.";
     case "NOT_AUTHENTICATED":

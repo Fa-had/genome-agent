@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     upload_dir: str = "/data/uploads"
     max_upload_mb: float = 50.0  # FR-01
     demo_vcf_path: str = "data/sample/demo_grch38.vcf"  # the "Run demo job" button
+    demo_password: str = ""  # login of the job from "make seed"; empty = a random one, printed there
 
     max_decompressed_mb: float = 500.0  # X-04
     max_decompressed_lines: int = 5_000_000  # X-04
@@ -29,6 +30,8 @@ class Settings(BaseSettings):
     job_max_attempts: int = 3
 
     # abuse limits (X-05) and retention (X-07)
+    login_tries: int = 10  # wrong passwords for one email address in login_window_minutes
+    login_window_minutes: int = 15
     chat_limit_per_hour: int = 20
     max_running_jobs_per_user: int = 2
     upload_retention_days: int = 7

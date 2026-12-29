@@ -120,12 +120,20 @@ ROW_2 = ["2", "<b>BRCA1</b>", "chr17:43045712 G>A", "9.5", "–", "–", "–", 
 
 
 @pytest.mark.parametrize("flags, label", [
-    (["missing_gnomad"], "rarity (not in gnomAD) 3,"), (["vus"], "rarity 3,"), (None, "rarity 3,"),
+    (["missing_gnomad"], "rarity (not in gnomAD) 3,"),
+    (["gnomad_not_checked"], "rarity (gnomAD not checked) 3,"), (["vus"], "rarity 3,"), (None, "rarity 3,"),
 ])
 def test_score_breakdown_says_when_the_variant_is_not_in_gnomad(flags, label):
     state = PipelineState(job_id="j", file_path="f")
     md = report_markdown(state, "f", [], [{**SHORTLIST[0], "flags": flags}]).replace("\\", "")
     assert f"sift 1, {label} clinvar 5" in md
+
+
+@pytest.mark.parametrize("incomplete", [True, False])
+def test_the_report_warns_when_the_annotation_sources_were_unreachable(incomplete):
+    state = PipelineState(job_id="j", file_path="f", annotation_incomplete=incomplete)
+    warning = "> **Annotation sources were unreachable, results are incomplete.**"
+    assert (warning in report_markdown(state, "f", [])) is incomplete
 
 
 def test_disclaimer_is_first_and_rejected_claims_note_is_in_methods():

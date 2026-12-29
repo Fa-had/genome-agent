@@ -23,7 +23,15 @@ from psycopg.types.json import Jsonb
 from agents.citation_verifier import Evidence, verify_evidence, verify_with_retry
 from agents.explain import MAX_PAPERS, explain_variant
 from agents.literature_agent import RECENCY_WEIGHT, find_papers
-from agents.state import EXPLAIN_TOP, STEPS, Claim, JobFailed, PipelineState, QCParams
+from agents.state import (
+    ANNOTATION_INCOMPLETE,
+    EXPLAIN_TOP,
+    STEPS,
+    Claim,
+    JobFailed,
+    PipelineState,
+    QCParams,
+)
 from agents.steps import ingest, report
 from bio.annotation import annotate_job
 from bio.prioritiser import rank_variants
@@ -84,10 +92,17 @@ async def qc_filter(state: PipelineState, ctx: StepContext) -> str:
 async def annotate(state: PipelineState, ctx: StepContext) -> str:
     if state.build is None:
         raise JobFailed("UNSUPPORTED_BUILD", "Annotation requires a supported genome build")
-    state.n_annotated, total = await asyncio.to_thread(
+    state.n_annotated, total, asked, unanswered = await asyncio.to_thread(
         annotate_job, ctx.store, uuid.UUID(state.job_id), state.build,
         legacy_mitochondria=any(warning.startswith("Legacy hg19 chrM") for warning in state.build_warnings),
     )
+    state.annotation_incomplete = unanswered * 2 > asked
+    if unanswered:
+        what = ANNOTATION_INCOMPLETE if state.annotation_incomplete else "Some annotation requests failed"
+        ctx.event(
+            "annotate", f"{what}. {unanswered} of {asked} variants were not checked in gnomAD, "
+            "so they get no rarity points.", "warning",
+        )
     await _pause()
     return f"Annotated {state.n_annotated} of {total} QC-passing variants with gene and consequence"
 
@@ -98,7 +113,8 @@ async def rank(state: PipelineState, ctx: StepContext) -> str:  # T-16
     with ctx.store.connect() as conn:
         rows = conn.execute(
             "SELECT v.id, v.chrom, v.pos, v.ref, v.alt, v.qual, a.consequence, a.gnomad_af, "
-            "a.clinvar_sig, a.clinvar_review, a.cadd, a.sift, a.polyphen "
+            "a.clinvar_sig, a.clinvar_review, a.cadd, a.sift, a.polyphen, "
+            "(a.raw->>'gnomad_checked')::boolean AS gnomad_checked "
             "FROM variants v LEFT JOIN annotations a ON a.variant_id = v.id "
             "WHERE v.job_id = %s AND v.passed_qc",
             (job_id,),
