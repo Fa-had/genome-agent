@@ -225,8 +225,21 @@ def test_the_job_is_incomplete_when_more_than_half_got_no_answer(
     # 20 more variants (old mitochondrial positions) were never asked about: they do not count.
     counts = (0, asked + 20, asked, unanswered)
     monkeypatch.setattr(pipeline, "annotate_job", lambda *_args, **_kwargs: counts)
+    found = {"total": 30, "clinvar": 30, "cadd": 30, "has_table": True}
+    monkeypatch.setattr(pipeline, "coverage", lambda *_args: found)
     ctx = MagicMock()
     state = PipelineState(job_id=str(uuid4()), file_path="f", build="GRCh38")
     asyncio.run(pipeline.annotate(state, ctx))
     assert state.annotation_incomplete is incomplete
     assert ctx.event.call_count == events
+
+
+@pytest.mark.parametrize("cadd, warned", [(0, True), (1, False)])
+def test_a_job_without_any_cadd_score_warns(monkeypatch, cadd, warned):
+    monkeypatch.setattr(pipeline, "annotate_job", lambda *_args, **_kwargs: (30, 30, 30, 0))
+    found = {"total": 30, "clinvar": 30, "cadd": cadd, "has_table": True}
+    monkeypatch.setattr(pipeline, "coverage", lambda *_args: found)
+    ctx = MagicMock()
+    state = PipelineState(job_id=str(uuid4()), file_path="f", build="GRCh37")
+    asyncio.run(pipeline.annotate(state, ctx))
+    assert any("No CADD score" in str(call) for call in ctx.event.call_args_list) is warned

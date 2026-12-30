@@ -11,7 +11,7 @@ import psycopg
 from fastapi import APIRouter, File, Form, Query, Response, UploadFile
 from pydantic import BaseModel
 
-from agents.state import ANNOTATION_INCOMPLETE, STEPS
+from agents.state import STEPS, result_warnings
 from app.api.deps import CurrentUser, Database, OwnedJob
 from app.core.config import settings
 from app.core.errors import ApiError, ErrorResponse
@@ -121,7 +121,9 @@ def job_out(job: dict, queue_position: int | None = None) -> JobOut:
         n_variants=state_json.get("n_variants"),
         n_passed_qc=state_json.get("n_passed_qc"),
         queue_position=queue_position,
-        warning=ANNOTATION_INCOMPLETE if state_json.get("annotation_incomplete") else None,
+        warning=". ".join(result_warnings(
+            state_json.get("annotation_incomplete", False), state_json.get("clinvar_missing", False)
+        )) or None,
         steps_done=_steps_done(job),
         steps_total=len(STEPS),
         cost_usd=float(cost) if isinstance(cost, Decimal) else cost,

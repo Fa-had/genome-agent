@@ -71,3 +71,14 @@ def test_grch37_build_matches_clinvar_record(db, tmp_path):
         "SELECT variation_id FROM clinvar_local WHERE (build, chrom, pos, ref, alt) = (%s, %s, %s, %s, %s)",
         (build, *parse_key(parsed.variants[0].key)),
     ).fetchone() == ("15333",)
+
+
+def test_variants_that_x_and_y_share_are_loaded_on_y_from_the_papu_file(db, tmp_path):
+    record = "{}\t{}\t{}\tC\tT\t.\t.\tCLNSIG=Pathogenic;CLNVC=single_nucleotide_variant\n"
+    main, papu = tmp_path / "clinvar.vcf", tmp_path / "clinvar_papu.vcf"
+    main.write_text(record.format("X", 640_000, 7))
+    papu.write_text(record.format("Y", 640_000, 7))
+    for _ in range(2):  # a reload replaces both
+        assert load_build(URL, main, "GRCh37", papu_path=papu) == 2
+    rows = db.execute("SELECT chrom, variation_id, clnsig FROM clinvar_local ORDER BY 1").fetchall()
+    assert rows == [("X", "7", "Pathogenic"), ("Y", "7", "Pathogenic")]

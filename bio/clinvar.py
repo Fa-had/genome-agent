@@ -3,6 +3,8 @@
 Source files (public, refreshed monthly by NCBI):
   GRCh38: https://ftp.ncbi.nlm.nih.gov/pub/clinvar/vcf_GRCh38/clinvar.vcf.gz
   GRCh37: https://ftp.ncbi.nlm.nih.gov/pub/clinvar/vcf_GRCh37/clinvar.vcf.gz
+and clinvar_papu.vcf.gz in the same folders. ClinVar lists a variant in a region shared by X and Y
+(PAR) on X in the main file and on Y only in the papu file (patch, alternate, PAR, unplaced).
 Only SNVs and small indels are kept (same scope as the whole project).
 """
 
@@ -10,6 +12,7 @@ import gzip
 import urllib.request
 from collections.abc import Iterator
 from dataclasses import dataclass
+from itertools import chain
 from pathlib import Path
 
 import psycopg
@@ -101,19 +104,33 @@ def iter_records(path: str | Path, build: str, limit: int | None = None) -> Iter
                 return
 
 
-def download(build: str, dest_dir: str | Path = "data/clinvar", force: bool = False) -> Path:
-    dest = Path(dest_dir) / f"clinvar_{build}.vcf.gz"
+def download(
+    build: str, dest_dir: str | Path = "data/clinvar", force: bool = False, papu: bool = False
+) -> Path:
+    dest = Path(dest_dir) / f"clinvar_{build}{'_papu' if papu else ''}.vcf.gz"
     dest.parent.mkdir(parents=True, exist_ok=True)
     if dest.exists() and not force:
         return dest
     tmp = dest.with_suffix(".part")
-    urllib.request.urlretrieve(URLS[build], tmp)
+    urllib.request.urlretrieve(
+        URLS[build].replace("clinvar.vcf", "clinvar_papu.vcf") if papu else URLS[build], tmp
+    )
     tmp.rename(dest)
     return dest
 
 
-def load_build(database_url: str, path: str | Path, build: str, limit: int | None = None) -> int:
-    """Replace all clinvar_local rows of one build, in ONE transaction. Returns rows inserted."""
+def load_build(
+    database_url: str,
+    path: str | Path,
+    build: str,
+    limit: int | None = None,
+    papu_path: str | Path | None = None,
+) -> int:
+    """Replace all clinvar_local rows of one build, in ONE transaction. Returns rows inserted.
+
+    `limit` counts the records of each file. Without `papu_path`, PAR variants on Y are missing.
+    """
+    paths = [path, papu_path] if papu_path else [path]
     with psycopg.connect(database_url) as conn:
         with conn.cursor() as cur:
             cur.execute(
@@ -124,7 +141,7 @@ def load_build(database_url: str, path: str | Path, build: str, limit: int | Non
                 "COPY stage (build, chrom, pos, ref, alt, variation_id, clnsig, review_status, gene) "
                 "FROM STDIN"
             ) as cp:
-                for r in iter_records(path, build, limit):
+                for r in chain.from_iterable(iter_records(p, build, limit) for p in paths):
                     pos, ref, alt = trim_alleles(r.pos, r.ref, r.alt)
                     cp.write_row(
                         (

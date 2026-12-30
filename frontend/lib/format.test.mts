@@ -9,5 +9,9 @@ test("one variant is singular, every other count is plural", () => {
 
 test("QC limits are the job's own, and PASS only when it was required", () => {
   assert.equal(qcLimits({ pass_only: true, min_qual: 30, min_dp: 10 }), "PASS · QUAL ≥ 30 · DP ≥ 10");
-  assert.equal(qcLimits({ pass_only: false, min_qual: 12.5, min_dp: 0 }), "QUAL ≥ 12.5 · DP ≥ 0");
+  assert.equal(qcLimits({ pass_only: false, min_qual: 12.5, min_dp: 3 }), "QUAL ≥ 12.5 · DP ≥ 3");
+});
+
+test("a QC limit of 0 is shown as no check", () => {
+  assert.equal(qcLimits({ pass_only: false, min_qual: 0, min_dp: 0 }), "QUAL not checked · DP not checked");
 });

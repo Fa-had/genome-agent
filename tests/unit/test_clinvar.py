@@ -1,6 +1,7 @@
 import gzip
 from pathlib import Path
 
+from bio import clinvar
 from bio.clinvar import iter_records, parse_line
 from bio.demo import COUNTS, GRCH38_LENGTHS, build_demo
 from tests.helpers_clinvar import make_clinvar
@@ -46,6 +47,20 @@ def test_iter_records_reads_plain_and_gz_and_respects_limit(tmp_path: Path):
         len(list(iter_records(gz, "GRCh38"))) == len(plain) == 261
     )  # 260 valid + 1 MT, noise skipped
     assert len(list(iter_records(src, "GRCh38", limit=5))) == 5
+
+
+def test_download_takes_the_papu_file_from_the_same_folder(tmp_path, monkeypatch):
+    urls = []
+
+    def retrieve(url, path):
+        urls.append(url)
+        Path(path).write_text("x")
+
+    monkeypatch.setattr(clinvar.urllib.request, "urlretrieve", retrieve)
+    names = [clinvar.download("GRCh37", tmp_path, papu=papu).name for papu in (False, True)]
+    assert names == ["clinvar_GRCh37.vcf.gz", "clinvar_GRCh37_papu.vcf.gz"]
+    assert [url.rsplit("/", 2)[1:] for url in urls] == [
+        ["vcf_GRCh37", "clinvar.vcf.gz"], ["vcf_GRCh37", "clinvar_papu.vcf.gz"]]
 
 
 # ---- demo VCF -------------------------------------------------------------------------------

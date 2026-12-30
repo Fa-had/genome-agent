@@ -10,6 +10,7 @@ from alembic.config import Config
 
 from agents import pipeline
 from agents.state import STEPS
+from app.api.jobs import job_out
 from bio import annotation
 from bio.build import GRCH38_LENGTHS
 from tests.helpers_vcf import row, write_vcf
@@ -230,3 +231,82 @@ def test_steps_can_be_repeated_without_changing_the_result(db, demo_job):
     run()
     after = db.execute("SELECT pos, ref, alt, passed_qc FROM variants WHERE job_id=%s ORDER BY pos, alt", (demo_job,)).fetchall()
     assert before == after and len(after) == 6
+
+
+# ---- files like ClinVar's own VCF: no QUAL, FILTER or DP, and NT_ contigs --------------------------------
+
+BARE = {"qual": ".", "flt": ".", "fmt": "GT", "sample": "0/1"}
+NO_CHECKS = {"qc": {"min_qual": 0, "min_dp": 0, "pass_only": False}}
+
+
+def events(db, jid, step):
+    return db.execute(
+        "SELECT level, message FROM job_events WHERE job_id = %s AND step = %s ORDER BY id", (jid, step)
+    ).fetchall()
+
+
+def test_a_file_without_qual_filter_and_dp_can_be_analysed(db, tmp_path):
+    jid = new_job(db, write_vcf(tmp_path / "b.vcf", [row(**BARE)], META), NO_CHECKS)
+    run()
+    state, _, _, error, sj, _ = job(db, jid)
+    assert (state, error, sj["n_passed_qc"]) == ("done", None, 1)
+    rule = "FILTER not checked, QUAL not checked, DP not checked"
+    assert ("info", f"QC settings: {rule}") in events(db, jid, "qc_filter")
+    [(report,)] = db.execute("SELECT markdown FROM reports WHERE job_id = %s", (jid,)).fetchall()
+    assert f"QC rule: {rule}" in report
+
+
+@pytest.mark.parametrize("params, said, not_said", [
+    ({}, ["no FILTER and no QUAL and no DP values", "set Min QUAL to 0", "set Min depth (DP) to 0",
+          "switch off PASS only", "FILTER=PASS, QUAL >= 30, DP >= 10"], "lower the"),
+    ({"qc": {"pass_only": False, "min_dp": 0}}, ["has no QUAL values", "set Min QUAL to 0"], "DP values"),
+])
+def test_the_qc_error_says_which_values_the_file_does_not_have(db, tmp_path, params, said, not_said):
+    jid = new_job(db, write_vcf(tmp_path / "b.vcf", [row(**BARE)], META), params)
+    run()
+    error = job(db, jid)[3]
+    assert error.startswith("NO_VARIANTS_PASSED_QC: ") and all(text in error for text in said)
+    assert not_said not in error
+    assert any(m.startswith("QC settings: ") for _, m in events(db, jid, "qc_filter"))
+
+
+def test_variants_on_other_contigs_are_skipped_with_a_warning(db, tmp_path):
+    rows = [row(), row(chrom="NT_167222.1", pos=5, alt="G,T"), row(chrom="chr1_KI270706v1_random"),
+            row(chrom="NC_000002.12")]
+    jid = new_job(db, write_vcf(tmp_path / "n.vcf", rows, META))
+    run()
+    assert db.execute("SELECT chrom, rank FROM variants WHERE job_id = %s", (jid,)).fetchall() == [("1", 1), ("2", 2)]
+    sj = job(db, jid)[4]
+    assert (sj["n_variants"], sj["skipped"]) == (2, {"other_contig": 3})
+    [message] = [m for level, m in events(db, jid, "read_vcf") if level == "warning"]
+    assert message.startswith("Skipped 3 variants") and "NT_167222.1" in message
+    [(report,)] = db.execute("SELECT markdown FROM reports WHERE job_id = %s", (jid,)).fetchall()
+    assert "on contigs other than chromosomes 1-22, X, Y and MT: 3" in report
+
+
+def test_a_file_with_only_other_contigs_says_so(db, tmp_path):
+    jid = new_job(db, write_vcf(tmp_path / "n.vcf", [row(chrom="NT_167222.1")], META))
+    run()
+    assert "contigs other than chromosomes" in job(db, jid)[3]
+
+
+@pytest.mark.parametrize("known, table, missing", [(0, False, True), (0, True, True), (1, True, False)])
+def test_a_job_warns_when_almost_no_variant_is_in_clinvar(db, tmp_path, known, table, missing):
+    db.execute("DELETE FROM clinvar_local")
+    for pos in ([100] if known else []) + ([999] if table else []):
+        db.execute(
+            "INSERT INTO clinvar_local (build, chrom, pos, ref, alt, variation_id, clnsig) "
+            "VALUES ('GRCh38', '1', %s, 'A', 'G', '5', 'Pathogenic')", (pos,))
+    jid = new_job(db, write_vcf(tmp_path / "c.vcf", [row(pos=100 + n) for n in range(100)], META))
+    run()
+    db.execute("DELETE FROM clinvar_local")
+    found = [m for level, m in events(db, jid, "annotate") if level == "warning" and "ClinVar" in m]
+    assert len(found) == missing
+    if missing:
+        assert "0 of 100" in found[0]
+        assert ("No ClinVar data for GRCh38 is loaded" in found[0]) is not table
+    with JobStore(URL).connect() as conn:
+        warning = job_out(conn.execute("SELECT * FROM jobs WHERE id = %s", (jid,)).fetchone()).warning
+    assert ("saved ClinVar data" in (warning or "")) is missing
+    [(report,)] = db.execute("SELECT markdown FROM reports WHERE job_id = %s", (jid,)).fetchall()
+    assert ("Almost no variant was found in the saved ClinVar data" in report) is missing
