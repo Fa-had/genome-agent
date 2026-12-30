@@ -1022,6 +1022,11 @@ export interface components {
             disclaimer: "Research use only";
             /** Total Variants */
             total_variants: number;
+            /**
+             * Skipped Contigs
+             * @description Variants that were skipped because they are not on chromosomes 1-22, X, Y or MT
+             */
+            skipped_contigs: number;
             /** Passed Qc */
             passed_qc: number;
             /** Shortlisted */

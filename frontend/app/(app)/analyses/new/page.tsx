@@ -295,6 +295,10 @@ export default function NewAnalysisPage() {
                     />
                   </Field>
                 </div>
+                <p className="m-0 mt-2 text-xs text-slate-600">
+                  0 switches the QUAL or depth check off, also for variants without a value. An empty
+                  field uses the default (30 and 10).
+                </p>
                 <Checkbox
                   id="pass"
                   className="mt-4"

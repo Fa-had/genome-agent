@@ -2,6 +2,7 @@
 
 Matches `bcftools view -f PASS -i 'QUAL>=30 && FMT/DP[0]>=10'`:
 a missing FILTER ('.'), QUAL or DP counts as failing when that check is on.
+A limit of 0 (or None) switches that check off, so a missing QUAL or DP passes, too.
 DP is the first sample's FORMAT/DP, else INFO/DP. (If a file only has INFO/DP, compare with
 `-i 'QUAL>=30 && INFO/DP>=10'`.) A multiallelic record shares QUAL, FILTER and DP, so all its
 split variants pass or fail together.
@@ -28,9 +29,9 @@ def fail_reasons(
     reasons = []
     if pass_only and v.filter != "PASS":
         reasons.append("filter_not_pass")
-    if min_qual is not None and (v.qual is None or v.qual < min_qual):
+    if min_qual and (v.qual is None or v.qual < min_qual):
         reasons.append("low_qual" if v.qual is not None else "missing_qual")
-    if min_dp is not None and (v.dp is None or v.dp < min_dp):
+    if min_dp and (v.dp is None or v.dp < min_dp):
         reasons.append("low_dp" if v.dp is not None else "missing_dp")
     return reasons
 
@@ -41,7 +42,7 @@ def qc_filter(
     min_qual: float | None = 30,
     min_dp: int | None = 10,
 ) -> tuple[list[Variant], QcStats]:
-    """Return (variants that passed, stats). Pass None to switch a numeric check off."""
+    """Return (variants that passed, stats). 0 or None switches a numeric check off."""
     passed: list[Variant] = []
     stats = QcStats()
     reasons_count: dict[str, int] = {}

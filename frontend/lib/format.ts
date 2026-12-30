@@ -7,9 +7,11 @@ export function countVariants(n: number): string {
   return `${formatNumber(n)} variant${n === 1 ? "" : "s"}`;
 }
 
-/** The QC limits a job used: "PASS · QUAL ≥ 30 · DP ≥ 10" */
+/** The QC limits a job used: "PASS · QUAL ≥ 30 · DP ≥ 10". A limit of 0 means no check. */
 export function qcLimits(qc: { pass_only: boolean; min_qual: number; min_dp: number }): string {
-  return `${qc.pass_only ? "PASS · " : ""}QUAL ≥ ${qc.min_qual} · DP ≥ ${qc.min_dp}`;
+  const qual = qc.min_qual ? `QUAL ≥ ${qc.min_qual}` : "QUAL not checked";
+  const dp = qc.min_dp ? `DP ≥ ${qc.min_dp}` : "DP not checked";
+  return `${qc.pass_only ? "PASS · " : ""}${qual} · ${dp}`;
 }
 
 export function formatBytes(bytes: number): string {

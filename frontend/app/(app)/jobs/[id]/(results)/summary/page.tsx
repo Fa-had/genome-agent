@@ -82,6 +82,12 @@ export default function SummaryPage() {
 
   return (
     <main className="mx-auto w-full max-w-336 px-8 py-8">
+      {stats.skipped_contigs > 0 && (
+        <Banner tone="warning" className="mb-5">
+          {countVariants(stats.skipped_contigs)} on contigs other than chromosomes 1–22, X, Y and MT
+          (such as NT_) {stats.skipped_contigs === 1 ? "was" : "were"} skipped and not ranked.
+        </Banner>
+      )}
       <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
         <Stat
           label="Total variants"
