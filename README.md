@@ -6,6 +6,50 @@ Web app for research and education. Upload a VCF, get a prioritised shortlist an
 
 Software Development
 
+## Screenshots
+
+Taken in the real app with the demo data (public variants). Research use only.
+
+**Login**: log in, or create an account.
+
+![Login](docs/screenshots/01-login.png)
+
+**Dashboard**: all your analyses, and a demo file to try.
+
+![Dashboard](docs/screenshots/02-dashboard.png)
+
+**Upload**: choose a VCF (GRCh37 or GRCh38, up to 50 MB).
+
+![Upload](docs/screenshots/03-upload.png)
+
+**Progress**: the 8 steps, with a live log. You can leave the page.
+
+![Progress](docs/screenshots/04-progress.png)
+
+**Summary**: quality control numbers, charts and the top candidates.
+
+![Summary](docs/screenshots/05-summary.png)
+
+**Variants**: ranked by research priority score. The panel shows how the score is made.
+
+![Variants](docs/screenshots/06-variants.png)
+
+**Genome view and sources**: the DNA around the variant, and claims with links to ClinVar and PubMed.
+
+![Genome view and sources](docs/screenshots/07-genome-view.png)
+
+**Chat**: answers from this job's data only, each with its source.
+
+![Chat](docs/screenshots/08-chat.png)
+
+**Report**: read it here, or download PDF, Markdown or CSV.
+
+![Report](docs/screenshots/09-report.png)
+
+**FASTA compare**: align two DNA sequences and list every difference.
+
+![FASTA compare](docs/screenshots/10-fasta.png)
+
 ## Quick start (after T-05)
 
 ```
