@@ -760,3 +760,112 @@ def test_max_retries_zero_and_refused_retry():
     assert _retry([GOOD, WRONG], max_retries=0)[0] == [GOOD.sentence]
     kept, feedback = _retry([GOOD, WRONG], [])
     assert kept == [GOOD.sentence] and len(feedback) == 2
+
+
+# T-37 H4: a real AI answer whose JSON broke. The ID and the words matched, so it was "verified".
+BROKEN_AI_CLAIM = (
+    "This TTN intronic variant is located in the titin gene, which is associated with "
+    "cardiomyopathies or arrhythmias and autosomal recessive neuromuscular diseases. "
+    "[PMID:39968638]]}]}<tool_call>ograph: fail to validate against environment: waitForSelector "
+    "timed out after 10000ms: Object was not found after polling for 10000ms. "
+    "WaitForSelector: '[data-testid='"
+)
+
+
+def test_real_claim_with_broken_model_output_rejected():
+    abstract = (
+        "TTN truncating variants in the titin gene are associated with cardiomyopathies or "
+        "arrhythmias and autosomal recessive neuromuscular diseases. " + BROKEN_AI_CLAIM
+    )
+    (result,) = verify(
+        [_claim("PMID:39968638", sentence=BROKEN_AI_CLAIM)],
+        {"PMID:39968638"},
+        {},
+        [{"pmid": "39968638", "abstract": abstract}],
+        gene="TTN",
+    )
+    assert not result.verified
+    assert result.reject_reason.startswith("UNSAFE_OR_INSTRUCTION_TEXT")
+
+
+@pytest.mark.parametrize(
+    "junk",
+    [
+        "<tool_call>", "</tool_call>", "</s>", "<div class=x>", "<think", "<|im_end|>",
+        "<\uff5ctool\u2581calls\uff5c>", "[/INST]", "to=functions.search", "<tool_call", "tool_calls", "]", "[", "][",
+        "[]", "]}", "}", "{", "```", "\\n", '"source_ids": ["x"]', "data-testid='x'", "&&",
+    ],
+)
+def test_each_kind_of_broken_output_rejected(junk):
+    result = _planted_claim(f"GENE1 is seen in families with breast tumours {junk}")
+    assert not result.verified
+    assert result.reject_reason.startswith("UNSAFE_OR_INSTRUCTION_TEXT")
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "GENE1 c.1A > G is seen in families with breast tumours.",
+        "GENE1 `c.1A>G` is seen in families with breast tumours.",
+        "GENE1 activity was <WT levels for c.1A>G in families with breast tumours.",
+        "GENE1 with MAF <gnomAD average and CADD >20 is seen in families with breast tumours.",
+        "GENE1 c.[1A>G];[1A>G] is seen in families with breast tumours.",
+        "GENE1 is seen in families with breast tumours [PMID:99999903].",
+        "GENE1 is seen in families with breast tumours (p<0.05, OR>2).",
+        "GENE1 is seen in families with breast tumours (p < 0.05, 95% CI [1.2-3.4]).",
+        "GENE1 is seen in: 1) families, 2) breast tumours.",
+        "GENE1 has review status criteria_provided,_single_submitter in families with tumours.",
+    ],
+)
+def test_brackets_and_signs_of_normal_prose_pass(sentence):
+    result = _planted_claim(sentence)
+    assert result.verified, result.reject_reason
+
+
+# M3 of FULL_CHECK: the chat showed these four as verified answers.
+CANCER = "BRCA1 and BRCA2 are tumor suppressor genes of hereditary breast and ovarian cancer."
+
+
+def _check_text(sentence, source_id, abstract=CANCER, hgvs="c.2971A>T"):
+    record = {"variation_id": "000266325", "clnsig": "Pathogenic",
+              "review_status": "reviewed_by_expert_panel", "gene": "BRCA1"}
+    papers = [{"pmid": "39510841", "title": "BRCA1 in McArdle disease", "abstract": abstract}]
+    claim = Claim(sentence=sentence, source_ids=[source_id], variant_key="17:43094560:T:A")
+    [checked] = verify([claim], ["VCV:000266325", "PMID:39510841"], [record], papers,
+                       gene="BRCA1", hgvs=hgvs)
+    return checked
+
+
+@pytest.mark.parametrize("sentence, source_id, hgvs", [
+    ("BRCA1 c.2971A>T EditionBox Function-classification Pathogenic", "VCV:000266325", "c.2971A>T"),
+    ("BRCA1 c.2487_2488ins EditionBox Function-classification Pathogenic", "VCV:000266325",
+     "c.2487_2488ins"),
+    ("BRCA1 BRCA2 EditionBox gene-cancer hereditary breast ovarian cancer", "PMID:39510841",
+     "c.2971A>T"),
+    ("BRCA1 EditionBox gene-breast cancer tumor suppressor hereditary breast ovarian cancer",
+     "PMID:39510841", "c.2971A>T"),
+    ("BRCA1 BRCA2 tumor suppressor genes hereditary breast ovarian cancer", "PMID:39510841",
+     "c.2971A>T"),
+    ("BRCA1 c.2971A>T \u09b6\u09cd\u09b0\u09c7\u09a3\u09c0 Function-classification Pathogenic", "VCV:000266325",
+     "c.2971A>T"),  # one Bangla word is no Bangla sentence
+    ("BRCA1 is an editionBox of hereditary breast cancer.", "PMID:39510841", "c.2971A>T"),
+    # Each of the two rules alone:
+    ("BRCA1 tumor suppressor hereditary breast ovarian cancer", "PMID:39510841", "c.2971A>T"),
+    ("BRCA1 is an EditionBox of hereditary breast cancer.", "PMID:39510841", "c.2971A>T"),
+])
+def test_nonsense_with_real_ids_is_rejected(sentence, source_id, hgvs):
+    checked = _check_text(sentence, source_id, hgvs=hgvs)
+    assert not checked.verified and checked.reject_reason.startswith("NOT_A_SENTENCE")
+
+
+@pytest.mark.parametrize("sentence, source_id, abstract", [
+    ("BRCA1 c.2971A>T is Pathogenic in ClinVar.", "VCV:000266325", CANCER),
+    ("BRCA1 deficiency in hereditary breast cancer.", "PMID:39510841", CANCER),
+    ("BRCA1 causes hereditary breast cancer.", "PMID:39510841", CANCER),
+    ("BRCA1 is a breast cancer gene, also in McArdle disease.", "PMID:39510841", CANCER),  # the title
+    ("The FlowCell assay found BRCA1 in breast cancer.", "PMID:39510841",
+     "The FlowCell assay found BRCA1 changes in breast cancer."),
+    ("ClinVar \u098f BRCA1 c.2971A>T \u09b9\u09b2\u09cb Pathogenic", "VCV:000266325", CANCER),  # Bangla
+])
+def test_a_real_sentence_is_not_called_nonsense(sentence, source_id, abstract):
+    assert _check_text(sentence, source_id, abstract).verified

@@ -100,9 +100,11 @@ def _consequence_points(consequence: str | None) -> int:
     return max(WEIGHTS["consequence"].get(term, 0) for term in terms)
 
 
-def _rarity_points(af: float | None, qual: float | None) -> int:
+def _rarity_points(af: float | None, qual: float | None, checked: bool) -> int:
     rule = WEIGHTS["rarity"]
     if af is None:
+        if not checked:
+            return 0  # nobody could look it up, so we do not know that it is rare
         return rule["not_in_gnomad"] if (qual or 0) >= rule["min_qual"] else 0
     return next((points for limit, points in rule["af_below"] if af < limit), rule["common"])
 
@@ -112,9 +114,10 @@ def score_variant(row: Mapping[str, Any]) -> Priority:
     af, cadd = row.get("gnomad_af"), row.get("cadd")
     sift, polyphen = row.get("sift"), row.get("polyphen")
     clinvar = normalize_clnsig(row.get("clinvar_sig"))
+    checked = row.get("gnomad_checked") is not False  # absent: a source answered
     breakdown = {
         "consequence": _consequence_points(row.get("consequence")),
-        "rarity": _rarity_points(af, row.get("qual")),
+        "rarity": _rarity_points(af, row.get("qual"), checked),
         "clinvar": WEIGHTS["clinvar"].get(clinvar, 0),
         "cadd": WEIGHTS["cadd"]["points"]
         if cadd is not None and cadd >= WEIGHTS["cadd"]["min"]
@@ -135,7 +138,7 @@ def score_variant(row: Mapping[str, Any]) -> Priority:
         if stars <= LOW_REVIEW_MAX_STARS:
             flags.append("low_review_stars")
     if af is None:
-        flags.append("missing_gnomad")
+        flags.append("missing_gnomad" if checked else "gnomad_not_checked")
     return Priority(sum(breakdown.values()), breakdown, flags)
 
 

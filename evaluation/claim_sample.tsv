@@ -1,0 +1,52 @@
+# 50 claims drawn at random (seed 34) from 166 distinct shown claims of jobs since 2026-12-26. Research use only.
+no	job_id	variant_key	source_ids	sentence
+1	06b97ed1-8838-46b2-b88c-34b378f51bed	6:64945863:C:A	VCV:002806527	The ClinVar record for this variant has the review status criteria_provided,_multiple_submitters,_no_conflicts.
+2	839af555-218b-46b5-94f1-68c93ebabc1d	2:178675596:T:G	PMID:37461109	TTN, FLNC, and LMNA were significantly enriched with rare protein-altering variants in patients with dilated cardiomyopathy undergoing heart transplantation.
+3	2338560b-f1bc-4f43-9701-1a069b6129ad	8:91080671:G:T	PMID:35430327	OTUD6B variants cause autosomal recessive severe intellectual disability syndrome and distal limb anomalies.
+4	839af555-218b-46b5-94f1-68c93ebabc1d	11:108346396:A:G	PMID:40580951	A functional assessment of all ATM SNVs identified critical residues and provides a framework for addressing variants of uncertain significance in the ATM gene.
+5	06b97ed1-8838-46b2-b88c-34b378f51bed	17:31201471:C:T	VCV:000404597	The ClinVar record VCV:000404597 reports significance as Pathogenic and review status as criteria_provided,_multiple_submitters,_no_conflicts.
+6	3311189b-2649-439e-ae80-5c9a9a32f266	Y:14951805:C:T	PMID:39742627	CRISPR‑Cas9 knockout of USP9Y in human embryonic stem cells retained pluripotency and normal differentiation potential, providing a model to study USP9Y function.
+7	bc890f5c-1414-4a6e-b73f-478d0db13107	2:47547394:T:A	PMID:23975159	KCNK12 showed upregulated expression as part of a prognostic gene signature in diffuse large B cell lymphoma.
+8	b5f62ef4-f86c-49d7-95f1-ffe84128471f	2:47445613:TC:T	VCV:000231037	This ClinVar record was reviewed with criteria_provided, multiple submitters, and no conflicts.
+9	2338560b-f1bc-4f43-9701-1a069b6129ad	15:42392720:G:T	PMID:41633215	CAPN3 c.1027G>T is a stop-gained variant reported as p.Glu343* in an Egyptian cohort study.
+10	6d0fdc91-4f7f-46f8-8681-10a83ba1b514	4:15586169:C:T	PMID:34435324, PMID:32989887, PMID:30267408, PMID:27959436, PMID:18513680	CC2D2A is associated with Joubert syndrome, nephronophthisis, focal segmental glomerulosclerosis, and Meckel syndrome.
+11	b5f62ef4-f86c-49d7-95f1-ffe84128471f	1:94103131:G:A	VCV:000099300	ABCA4 c.454C>T is classified as Pathogenic in ClinVar.
+12	839af555-218b-46b5-94f1-68c93ebabc1d	2:178675596:T:G	PMID:40195560	Exome-wide significant associations for heart failure were found with rare predicted loss-of-function variants in TTN.
+13	6d0fdc91-4f7f-46f8-8681-10a83ba1b514	15:42392720:G:T	VCV:000497182	This variant is reviewed by an expert panel.
+14	3311189b-2649-439e-ae80-5c9a9a32f266	Y:14951805:C:T	PMID:10581029	Deletion of USP9Y in the AZFa region of the Y chromosome has been associated with severe spermatogenic failure and infertility.
+15	06b97ed1-8838-46b2-b88c-34b378f51bed	6:64945863:C:A	PMID:32218477	Biallelic variants in the EYS gene are a major cause of autosomal recessive inherited retinal disease.
+16	2338560b-f1bc-4f43-9701-1a069b6129ad	16:16173283:C:A	VCV:000006560	ClinVar records the ABCC6 c.2787+1G>T variant as pathogenic with criteria provided, multiple submitters, no conflicts review status.
+17	afab3524-71bf-4ca1-b4d0-717720bb8ad4	9:123371419:G:A	PMID:27867342	CRB2 biallelic loss-of-function variants are associated with raised maternal serum and amniotic fluid alpha-fetoprotein levels, ventriculomegaly/hydrocephalus, and renal disease.
+18	afab3524-71bf-4ca1-b4d0-717720bb8ad4	17:50197757:C:A	VCV:000451155	COL1A1 c.671G>T is a missense variant classified as Pathogenic in ClinVar.
+19	839af555-218b-46b5-94f1-68c93ebabc1d	2:178675596:T:G	PMID:33769382	Mutations in TTN remain the most common identifiable cause of genetic dilated cardiomyopathy.
+20	2338560b-f1bc-4f43-9701-1a069b6129ad	10:87709289:C:T	VCV:000932064	ClinVar classifies this variant as Pathogenic.
+21	2338560b-f1bc-4f43-9701-1a069b6129ad	8:91080671:G:T	VCV:001029424	The variant in OTUD6B is Pathogenic with review status criteria_provided,_multiple_submitters,_no_conflicts.
+22	6d0fdc91-4f7f-46f8-8681-10a83ba1b514	6:64945863:C:A	PMID:35816039	PMID:35816039 describes EYS variants associated with autosomal recessive retinitis pigmentosa and pericentral-type RP.
+23	06b97ed1-8838-46b2-b88c-34b378f51bed	15:42392720:G:T	VCV:000497182	The variant c.1027G>T in CAPN3 is classified as Pathogenic.
+24	6d0fdc91-4f7f-46f8-8681-10a83ba1b514	15:42392720:G:T	VCV:000497182	CAPN3 c.1027G>T is a pathogenic stop-gained variant.
+25	839af555-218b-46b5-94f1-68c93ebabc1d	2:47547394:T:A	PMID:18676988	A high-density association screen of ion transport genes did not find a significant association of KCNK12 variants with common migraine.
+26	afab3524-71bf-4ca1-b4d0-717720bb8ad4	17:43092560:T:A	VCV:000266325	BRCA1 c.2971A>T is pathogenic.
+27	6d0fdc91-4f7f-46f8-8681-10a83ba1b514	7:107690220:A:C	PMID:29739340	Pathogenic variants in SLC26A4 are associated with Pendred syndrome and autosomal recessive non-syndromic deafness, including hearing loss and thyroid dysfunction.
+28	3311189b-2649-439e-ae80-5c9a9a32f266	Y:14883073:C:T	PMID:12895410	USP9Y is a Y‑linked gene associated with male infertility and spermatogenesis.
+29	06b97ed1-8838-46b2-b88c-34b378f51bed	16:16173283:C:A	PMID:16835894	The ABCC6 variant c.2787+1G>T is a splice site alteration identified in German patients with pseudoxanthoma elasticum (PXE).
+30	afab3524-71bf-4ca1-b4d0-717720bb8ad4	20:44413705:G:T	VCV:003068531	HNF4A c.397G>T is a pathogenic variant according to ClinVar, reviewed by an expert panel.
+31	afab3524-71bf-4ca1-b4d0-717720bb8ad4	19:11110685:G:C	VCV:000801200	The LDLR c.974G>C variant is classified as likely pathogenic in ClinVar.
+32	839af555-218b-46b5-94f1-68c93ebabc1d	2:47547394:T:A	PMID:21438024	KCNK12 promoter hypermethylation was observed in 41% of colorectal cancer patients.
+33	afab3524-71bf-4ca1-b4d0-717720bb8ad4	20:44413705:G:T	PMID:36504295	HNF4A variants were found in Japanese patients with suspected maturity-onset diabetes of the young.
+34	6d0fdc91-4f7f-46f8-8681-10a83ba1b514	17:31201471:C:T	VCV:000404597	NF1 c.1246C>T is classified as Pathogenic in ClinVar VCV:000404597 with review status criteria_provided,_multiple_submitters,_no_conflicts.
+35	06b97ed1-8838-46b2-b88c-34b378f51bed	17:31201471:C:T	PMID:36453957	NF1 c.1246C>T in exon 11 was found in child 2 with neurofibromatosis type 1 and nephrotic syndrome.
+36	06b97ed1-8838-46b2-b88c-34b378f51bed	4:15586169:C:T	PMID:34435324	CC2D2A mutations are linked to nephronophthisis and focal segmental glomerulosclerosis.
+37	06b97ed1-8838-46b2-b88c-34b378f51bed	16:16173283:C:A	PMID:29800625	The ABCC6 variant c.2787+1G>T was one of the four most common ABCC6 mutations accounting for half of all mutations identified in PXE patients from the Dutch population.
+38	2338560b-f1bc-4f43-9701-1a069b6129ad	15:89215119:G:A	PMID:36247817	RLBP1 pathogenic variants are associated with rod-cone dystrophy phenotypes including retinitis punctata albescens and Bothnia dystrophy.
+39	839af555-218b-46b5-94f1-68c93ebabc1d	2:47547394:T:A	PMID:18676988	KCNK12 was among ion transport genes showing promising nominal association in a Finnish migraine sample.
+40	afab3524-71bf-4ca1-b4d0-717720bb8ad4	17:44380911:C:T	VCV:000977127	ClinVar record VCV:000977127 reports ITGA2B c.1361G>A as Likely_pathogenic, reviewed_by_expert_panel.
+41	2338560b-f1bc-4f43-9701-1a069b6129ad	6:64945863:C:A	PMID:32218477, PMID:31074760	EYS variants are associated with retinitis pigmentosa, cone-rod dystrophy, Leber congenital amaurosis, and macular dystrophy.
+42	6d0fdc91-4f7f-46f8-8681-10a83ba1b514	15:89215119:G:A	PMID:21447491	Mutations in RLBP1, including nonsense variants, are responsible for fundus albipunctatus.
+43	06b97ed1-8838-46b2-b88c-34b378f51bed	15:89215119:G:A	PMID:21447491	Nonsense mutations in RLBP1 have been linked to fundus albipunctatus in consanguineous Pakistani families.
+44	afab3524-71bf-4ca1-b4d0-717720bb8ad4	9:123371419:G:A	PMID:25557780, PMID:27004616	CRB2 variants cause a syndrome with greatly elevated alpha-fetoprotein levels, cerebral ventriculomegaly, and renal findings similar to Finnish congenital nephrosis.
+45	839af555-218b-46b5-94f1-68c93ebabc1d	2:47547394:T:A	PMID:18676988	KCNK12 was selected for replication in a high-density association screen of 155 ion transport genes for involvement with common migraine.
+46	afab3524-71bf-4ca1-b4d0-717720bb8ad4	11:47335120:G:A	VCV:000037039	The c.2827C>T variant in MYBPC3 is classified as Pathogenic.
+47	3311189b-2649-439e-ae80-5c9a9a32f266	Y:14951805:C:T	PMID:12895410	The Y‑linked gene USP9Y has been implicated as a male infertility gene on the Y chromosome.
+48	839af555-218b-46b5-94f1-68c93ebabc1d	2:178656457:T:A	PMID:23975875	TTN truncating variants are also associated with congenital myopathies, including centronuclear myopathy, and lead to increased titin degradation in patient muscle.
+49	839af555-218b-46b5-94f1-68c93ebabc1d	2:47547394:T:A	PMID:23975159	KCNK12 expression provided prognostic indicators in diffuse large B cell lymphoma.
+50	839af555-218b-46b5-94f1-68c93ebabc1d	11:108346396:A:G	PMID:35716007	ATM loss-of-function variants are associated with a 2-fold increased breast cancer risk.

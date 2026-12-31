@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from app.api import jobs
 from app.core.config import settings
 from tests.api.conftest import UPLOAD
 from tests.helpers_vcf import COLS, HEADER_META, row
@@ -23,7 +24,14 @@ BOMBS = {
     ("/api/jobs/build-check", {}),
 ], ids=["upload", "upload-with-build", "build-check"])
 @pytest.mark.parametrize("limit", BOMBS)
-def test_gzip_bomb_is_refused_and_leaves_nothing_behind(user, db, route, limit, form):
+def test_gzip_bomb_is_refused_and_leaves_nothing_behind(
+    user, db, monkeypatch, route, limit, form
+):
+    def too_slow(*_args, **_kwargs):
+        pytest.fail("parsed before the size check: too slow, the website gives up waiting")
+
+    monkeypatch.setattr(jobs, "inspect_build", too_slow)
+    monkeypatch.setattr(jobs, "parse_vcf", too_slow)
     bomb = BOMBS[limit]
     assert len(bomb) < 1_000_000  # far below the 50 MB upload limit, so only the unpacked size counts
 
@@ -31,6 +39,6 @@ def test_gzip_bomb_is_refused_and_leaves_nothing_behind(user, db, route, limit, 
 
     error = r.json()["error"]
     assert (r.status_code, error["code"]) == (413, "FILE_TOO_LARGE")
-    assert f"{limit} after decompression" in error["message"]
+    assert f"{'MB' if limit == 'bytes' else limit} after decompression" in error["message"]
     assert db.execute("SELECT count(*) FROM jobs").fetchone()[0] == 0
     assert list(Path(settings.upload_dir).iterdir()) == []

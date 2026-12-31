@@ -97,8 +97,7 @@ def caveats(
     if min(job["cadd"], e01_cadd) < job["variants"]:
         notes.append(
             f"CADD is incomplete: {job['cadd']} of {job['variants']} variants in the pipeline job, "
-            f"{e01_cadd} in the E-01 rows. `cadd_only` is not a fair baseline yet, because mostly "
-            "coding variants have a value and that alone favours them. Fix planned in T-34."
+            f"{e01_cadd} in the E-01 rows, which `clinvar_off` and `cadd_only` use."
         )
     return notes
 

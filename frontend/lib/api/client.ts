@@ -1,6 +1,7 @@
 import createClient from "openapi-fetch";
 
 import { readEvents, type ChatEvent } from "@/lib/chat-stream";
+import type { FastaResult } from "@/lib/fasta";
 import { isOver } from "@/lib/job-cancel";
 import { isDeleted } from "@/lib/job-delete";
 
@@ -77,4 +78,15 @@ export function uploadJob(form: FormData, onProgress: (fraction: number) => void
 
 export function checkBuild(form: FormData, onProgress: (fraction: number) => void) {
   return sendVcf<BuildCheck>("/api/jobs/build-check", form, 200, onProgress);
+}
+
+/** Compare two FASTA files on the server. Plain fetch: openapi-fetch types files as strings. */
+export async function compareFasta(a: File, b: File): Promise<FastaResult> {
+  const form = new FormData();
+  form.append("file_a", a);
+  form.append("file_b", b);
+  const res = await fetch("/api/tools/fasta-compare", { method: "POST", body: form, credentials: "include" });
+  const body: unknown = await res.json().catch(() => null);
+  if (!res.ok || !body) throw toApiError(res.status, body);
+  return body as FastaResult;
 }

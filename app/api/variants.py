@@ -6,13 +6,16 @@ from collections import Counter
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Query, Response
+from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field
 
 from agents.state import EXPLAIN_TOP, QCParams
 from app.api.deps import Database, OwnedJob
 from app.api.jobs import report_filename
 from app.core.errors import ApiError, ErrorResponse
+from bio import reference
 from bio.keys import PRIMARY_CHROMS, normalize_chrom
+from tools import ucsc
 
 router = APIRouter(prefix="/jobs/{job_id}", tags=["variants"])
 FROM = "FROM variants v LEFT JOIN annotations a ON a.variant_id = v.id WHERE v.job_id = %s"
@@ -244,6 +247,62 @@ def get_variant(job: OwnedJob, db: Database, variant_id: uuid.UUID):
         (variant_id,),
     ).fetchall()
     return {**row, "papers": papers, "claims": _verified_claims(db, job["id"], variant_id)}
+
+
+class ReferenceDna(BaseModel):
+    """Positions are 1-based and both ends are included."""
+
+    genome_build: str
+    chrom: str
+    start: int
+    end: int
+    chrom_length: int
+    dna: str
+
+
+def _reference_dna(db: Database, place: reference.Window) -> str:
+    """From the demo file, else from api_cache, else from UCSC."""
+    if dna := reference.demo_sequence(place):
+        return dna
+    key = f"ucsc:{place.build}:{place.chrom}:{place.start}-{place.end}"
+    row = db.execute("SELECT response FROM api_cache WHERE key = %s", (key,)).fetchone()
+    if row:
+        return row["response"]["dna"]
+    try:
+        dna = ucsc.sequence(place.build, place.chrom, place.start, place.end)
+    except (OSError, ValueError) as exc:  # no internet, or not a DNA answer
+        raise ApiError(
+            503, "REFERENCE_UNAVAILABLE", "The reference DNA could not be loaded from UCSC."
+        ) from exc
+    # The reference genome of a build never changes, so this never expires.
+    db.execute(
+        "INSERT INTO api_cache (key, response) VALUES (%s, %s) ON CONFLICT (key) DO NOTHING",
+        (key, Jsonb({"dna": dna})),
+    )
+    return dna
+
+
+@router.get(
+    "/variants/{variant_id}/reference",
+    response_model=ReferenceDna,
+    responses={404: {"model": ErrorResponse}, 503: {"model": ErrorResponse}},
+)
+def get_reference(job: OwnedJob, db: Database, variant_id: uuid.UUID):
+    """The reference DNA 50 bp before and after a variant, for the genome view (FR-13)."""
+    v = db.execute(
+        "SELECT chrom, pos, ref FROM variants WHERE job_id = %s AND id = %s",
+        (job["id"], variant_id),
+    ).fetchone()
+    if v is None:
+        raise ApiError(404, "NOT_FOUND", "Variant not found in this job")
+    place = reference.window(job["genome_build"], v["chrom"], v["pos"])
+    if place is None:
+        raise ApiError(404, "NOT_FOUND", "There is no reference DNA for this position.")
+    dna = _reference_dna(db, place)
+    if not reference.matches(place, dna, v["pos"], v["ref"]):
+        # For example a file with the wrong build. Other DNA than the file's would mislead.
+        raise ApiError(404, "NOT_FOUND", "The reference DNA here does not match this variant.")
+    return {**place._asdict(), "genome_build": place.build, "dna": dna}
 
 
 class ChromosomeCount(BaseModel):

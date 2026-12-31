@@ -5,6 +5,7 @@ import { chatText, claimText, clinvarLabel, consequenceTerms, explainNote, flagL
 
 test("the score breakdown says when the variant is not in gnomAD", () => {
   assert.equal(scoreLabel("rarity", null), "rarity (not in gnomAD)");
+  assert.equal(scoreLabel("rarity", null, ["gnomad not checked"]), "rarity (gnomAD not checked)");
   assert.equal(scoreLabel("rarity", 0), "rarity");
   assert.equal(scoreLabel("consequence", null), "consequence");
 });

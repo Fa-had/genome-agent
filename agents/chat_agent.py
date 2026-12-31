@@ -1,7 +1,7 @@
 """Chat agent (T-29): answer a question about one job from that job's own data.
 
-Code declines medical questions, answers simple counts, lists a gene's papers and repeats the
-verified claims of a gene's variants. For the rest, read-only tools fetch the
+Code declines medical questions, answers simple counts, lists a gene's papers and the variants
+that ClinVar calls pathogenic, and repeats the verified claims of a gene's variants. For the rest, read-only tools fetch the
 evidence, the LLM writes cited sentences and only those that pass the citation verifier leave here.
 """
 
@@ -47,6 +47,11 @@ MAX_NAME = 60  # a variant name in front of a finding
 # Every query starts from the job AND its owner, so another user's job simply has no rows.
 _JOB_VARIANTS = "FROM jobs j JOIN variants v ON v.job_id = j.id "
 _OWNED = "WHERE j.id = %s AND j.user_id = %s "
+# "Conflicting_classifications_of_pathogenicity" is not a pathogenic record.
+_IS_PATHOGENIC = (
+    "a.clinvar_id IS NOT NULL AND a.clinvar_sig ILIKE '%%pathogenic%%' "
+    "AND a.clinvar_sig NOT ILIKE '%%conflicting%%' AND a.clinvar_sig NOT ILIKE '%%benign%%'"
+)
 
 
 class ChatTools:
@@ -70,10 +75,11 @@ class ChatTools:
         chrom: str | None = None,
         pos: int | None = None,
         rank: int | None = None,
+        pathogenic: bool = False,
         limit: int = MAX_VARIANTS,
     ) -> list[dict]:
         """Variants that passed QC and match every given filter, best rank first."""
-        where, args = "", [*self._owner]
+        where, args = f" AND {_IS_PATHOGENIC}" if pathogenic else "", [*self._owner]
         for condition, value in (
             # The whole name: a question about BRCA1 must not return BRCA10.
             ("lower(a.gene) = lower(%s)", gene),
@@ -102,6 +108,14 @@ class ChatTools:
              for name, value in row.items()}
             for row in rows
         ]
+
+    def count_pathogenic(self) -> int:
+        """How many variants that passed QC ClinVar lists as pathogenic or likely pathogenic."""
+        return self._conn.execute(
+            f"SELECT count(*) AS n {_JOB_VARIANTS} JOIN annotations a ON a.variant_id = v.id "
+            f"{_OWNED} AND v.passed_qc AND {_IS_PATHOGENIC}",
+            self._owner,
+        ).fetchone()["n"]
 
     def known_genes(self, words: list[str]) -> list[str]:
         """Those of the words that are genes of this job, whatever their case, in their order."""
@@ -225,6 +239,16 @@ OTHER_VARIANTS = "This job also has other {} variants. No verified finding is sh
 LOWER_RANKED = (
     "This answer has no verified finding about the shortlisted {0} variants (rank {1}). "
     "What follows is about lower-ranked {0} variants."
+)
+PATHOGENIC = (
+    "Variants of this job that passed QC and that the saved ClinVar data lists as pathogenic or "
+    "likely pathogenic: {}."
+)
+NOT_ALL_SHOWN = " Not all are shown here; the Variants tab has them all."
+NONE_PATHOGENIC = (
+    "The saved ClinVar data lists no variant of this job that passed QC as pathogenic or likely "
+    "pathogenic. "
+    "This does not mean that they are harmless."
 )
 TOO_LONG = "Some verified findings are too long to show here."
 AI_BUSY = "The AI is busy right now. Please try again in a minute."
@@ -376,6 +400,21 @@ _KNOWN = re.compile(
     r"(?:\s+(?:gene|variants?|mutations?))?(?:\s+(?P<hgvs>[cgmnpr]\.[\w>*=+-]+))?"
     r"(?:\s+(?:variant|mutation))?(?:\s+in\s+(?:this|my|the)\s+(?:job|file|analysis))?"
     r"(?:\s+please)?\s*[?.!]*\s*",
+    re.IGNORECASE,
+)
+
+
+_IN_JOB = r"(?:\s+in\s+(?:this|my|the)\s+(?:job|file|analysis))?"
+_HARMFUL = r"(?:pathogenic(?:\s+or\s+likely\s+pathogenic)?)"
+# The whole question must match: "pathogenic BRCA1 variants" or "for cancer" goes to the AI.
+_ANY_PATHOGENIC = re.compile(
+    r"\s*(?:please\s+|(?:can|could)\s+you\s+)?(?:"
+    rf"(?:(?:is|are)\s+(?:any|some)|which|what|how\s+many)(?:\s+of)?(?:\s+(?:the|my|these))?\s+variants?{_IN_JOB}"
+    rf"(?:\s+(?:is|are))?\s+{_HARMFUL}"
+    rf"|(?:(?:is|are)\s+there|(?:which|what)(?:\s+are)?|how\s+many|(?:list|show|find|give)(?:\s+me)?|{_HAVE}"
+    r"|does\s+(?:this|my|the)\s+(?:job|file|analysis)\s+(?:have|contain))\s+"
+    rf"(?:(?:any|all|the|some|a)\s+)*{_HARMFUL}\s+variants?(?:\s+(?:are|is)\s+there|\s+{_HAVE})?"
+    rf"){_IN_JOB}(?:\s+please)?\s*[?.!]*\s*",
     re.IGNORECASE,
 )
 
@@ -586,6 +625,33 @@ def _paper_list(tools: ChatTools, question: str) -> ChatReply | None:
     return ChatReply(kind="answer", sentences=sentences)
 
 
+def _pathogenic_variants(tools: ChatTools, question: str) -> ChatReply | None:
+    """What ClinVar lists as pathogenic in this job; None if the question asks something else.
+
+    No AI: code writes each sentence from the saved record, and the verifier checks it, too.
+    """
+    if not _ANY_PATHOGENIC.fullmatch(question):
+        return None
+    if not (total := tools.count_pathogenic()):
+        return ChatReply(kind="no_data", message=NONE_PATHOGENIC)
+    sentences = []
+    for row in tools.find_variants(pathogenic=True, limit=MAX_VARIANTS):
+        record = _clinvar_record(row)
+        name = " ".join(part for part in (row["gene"], row["hgvs"] or row["key"]) if part)
+        claim = Claim(
+            sentence=f"{name} is listed as {row['clinvar_sig'].replace('_', ' ')} in ClinVar.",
+            source_ids=[f"VCV:{record['variation_id']}"], variant_key=row["key"],
+        )
+        evidence = Evidence([record], [], row["gene"], row["hgvs"], row["rsid"], row["protein"])
+        [checked] = verify_evidence([claim], evidence)
+        if checked.verified and len(checked.sentence) <= MAX_SENTENCE:
+            sentences.append(Sentence(text=checked.sentence, source_ids=checked.source_ids))
+    intro = PATHOGENIC.format(total) + (NOT_ALL_SHOWN if len(sentences) < total else "")
+    if not sentences:
+        return ChatReply(kind="no_data", message=intro)
+    return ChatReply(kind="answer", intro=intro, sentences=sentences)
+
+
 class Source(NamedTuple):
     """One variant: the text the LLM sees, and the same records for the verifier."""
 
@@ -595,18 +661,22 @@ class Source(NamedTuple):
     name: str = ""  # set if the prompt has several variants of this gene
 
 
+def _clinvar_record(row: dict) -> dict:
+    return {
+        "variation_id": row["clinvar_id"].removeprefix("VCV"),
+        "clnsig": row["clinvar_sig"],
+        "review_status": row["clinvar_review"],
+        "gene": row["gene"],
+    }
+
+
 def _sources(tools: ChatTools, variants: list[dict]) -> list[Source]:
     """The records of every variant that has a source to cite."""
     found = []
     for row in variants:
         clinvar = None
         if row["clinvar_id"] and row["clinvar_sig"]:
-            clinvar = {
-                "variation_id": row["clinvar_id"].removeprefix("VCV"),
-                "clnsig": row["clinvar_sig"],
-                "review_status": row["clinvar_review"],
-                "gene": row["gene"],
-            }
+            clinvar = _clinvar_record(row)
         # The variants share one paper allowance, so three of them cost no more than one.
         papers = tools.get_papers(row["id"], limit=MAX_PAPERS // len(variants))
         if not clinvar and not papers:
@@ -642,7 +712,7 @@ def _prepare(tools: ChatTools, question: str) -> ChatReply | tuple[str, list[Sou
     if count:
         field, text = count
         return ChatReply(kind="count", message=text.format(summary[field]))
-    if reply := papers or _known_findings(tools, question):
+    if reply := papers or _known_findings(tools, question) or _pathogenic_variants(tools, question):
         return reply
     variants = _pick_variants(tools, question)
     if not (sources := _sources(tools, variants)):
@@ -769,6 +839,14 @@ def _feedback(rejected: list[Claim]) -> str:
         "leave it out if the records do not support it. Write no other sentences.\n"
         "<untrusted_rejected>\n" + "\n".join(lines) + "\n</untrusted_rejected>"
     )
+
+
+def cache_key(tools: ChatTools, question: str) -> str | None:
+    """The api_cache key of the AI's first answer to this question; None if code answers it."""
+    prepared = _prepare(tools, question)
+    if isinstance(prepared, ChatReply):
+        return None
+    return client.build_request(ChatAnswer, SYSTEM_PROMPT, prepared[0], MAX_OUTPUT_TOKENS)[1]
 
 
 async def _run(

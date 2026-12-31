@@ -15,4 +15,6 @@ trap clean_up EXIT
 trap 'exit 130' INT TERM # Ctrl+C removes the stack too
 
 $stack up -d --build --wait || exit 1
+# The offline demo job, for offline-demo.spec.ts (same password there)
+$stack exec -T -e DEMO_PASSWORD=offline-demo-e2e api python scripts/seed_demo.py || exit 1
 $stack run --build --rm playwright

@@ -24,6 +24,9 @@ from worker.store import JobLost, JobStore
 
 log = logging.getLogger("worker")
 HEARTBEAT_FILE = Path("/tmp/worker_heartbeat")  # read by the container healthcheck
+UNEXPECTED = (
+    "Something unexpected stopped the job. Please retry it. If it stops again, report the job ID."
+)
 _stop = threading.Event()
 
 
@@ -69,8 +72,9 @@ def execute(job: dict, store: JobStore, run_job: Callable) -> None:
         log.info("job %s was cancelled, deleted or claimed again; this run stopped", job["id"])
     except Exception as exc:
         log.exception("job %s failed", job["id"])
-        # errors with a user_message (VcfError, JobFailed) are written for the user; others are internal
-        message = getattr(exc, "user_message", None) or repr(exc)
+        # Errors with a user_message (JobFailed) are written for the user. The text of any
+        # other can hold SQL or rows of the file, so that stays in the log above.
+        message = getattr(exc, "user_message", None) or UNEXPECTED
         if store.fail(job["id"], message):
             store.add_event(job["id"], None, f"job failed: {message}", level="error")
     finally:

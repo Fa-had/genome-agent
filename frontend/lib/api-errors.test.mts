@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { canRetry, errorPageFor, pollAgain, retryingMessage, toApiError } from "./api/errors.ts";
+import nextConfig from "../next.config.ts";
+import { canRetry, describeError, errorPageFor, pollAgain, retryingMessage, toApiError } from "./api/errors.ts";
 import { runQuestion } from "./chat-ask.ts";
 
 test("the reason of a 429 is read from the API's answer and reaches the chat message", async () => {
@@ -40,4 +41,14 @@ test("only a failed connection is called a lost connection", () => {
   assert.match(retryingMessage(0), /^Connection lost, retrying\./);
   assert.match(retryingMessage(429), /^Too many requests, retrying\./);
   for (const status of [500, 502, 503]) assert.match(retryingMessage(status), /^The server has a problem, retrying\./);
+});
+
+test("a file that is too large after decompression is not called larger than 50 MB", () => {
+  const message = "The file has more than 5,000,000 lines after decompression";
+  const shown = describeError(toApiError(413, { error: { code: "FILE_TOO_LARGE", message } }));
+  assert.ok(shown.startsWith(`${message}. `) && !shown.includes("50 MB"), shown);
+});
+
+test("the website waits long enough for the check of a big file", () => {
+  assert.ok((nextConfig.experimental?.proxyTimeout ?? 30_000) >= 300_000);
 });
