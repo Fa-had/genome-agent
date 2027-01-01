@@ -373,4 +373,7 @@ def test_only_pathogenic_records_of_this_job_are_counted_and_found(db, mine, oth
     found = mine.tools.find_variants(pathogenic=True)
     assert [row["key"] for row in found] == ["17:200:A:G", "17:300:A:G", "17:400:A:G"]
     assert mine.tools.count_pathogenic() == 3
+    known, passed = mine.tools.count_clinvar()
+    assert known < passed == 8  # one has no significance; the one that failed QC is not counted
+    assert ChatTools(db, other.id, mine.user).count_clinvar() == (0, 0)
     assert ChatTools(db, other.id, mine.user).count_pathogenic() == 0
