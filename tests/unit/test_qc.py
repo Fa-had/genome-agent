@@ -172,3 +172,15 @@ def test_demo_file_has_90_passing_variants_as_the_truth_file_says():
             check=True,
         ).stdout.count("\n")
         assert n == 90
+
+
+@pytest.mark.parametrize("limits, passes", [
+    ({}, False),  # the default limits still fail missing values
+    ({"pass_only": False, "min_qual": 0, "min_dp": 0}, True),
+    ({"pass_only": True, "min_qual": 0, "min_dp": 0}, False),
+    ({"pass_only": False, "min_qual": 0}, False),
+    ({"pass_only": False, "min_dp": 0}, False),
+])
+def test_a_limit_of_0_switches_the_check_off_for_missing_values(tmp_path, limits, passes):
+    path = write_vcf(tmp_path / "x.vcf", [row(qual=".", flt=".", fmt="GT", sample="0/1")])
+    assert bool(qc_filter(parse_vcf(path).variants, **limits)[0]) is passes

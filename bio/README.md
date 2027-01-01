@@ -3,7 +3,7 @@
 | Module         | What it does                                                                    | Task |
 | -------------- | ------------------------------------------------------------------------------- | ---- |
 | `keys.py`    | Canonical variant key, trimming, MyVariant IDs                                  | T-08 |
-| `clinvar.py` | Parse and load ClinVar into `clinvar_local`                                   | T-08 |
+| `clinvar.py` | Parse and load ClinVar (main + PAR file) into `clinvar_local`                 | T-08 |
 | `demo.py`    | Build the 100-variant demo VCF from ClinVar                                     | T-08 |
 | `benchmark.py` | AF-matched benchmark VCF and truth TSV from ClinVar                           | T-26 |
 | `vcf.py`     | Safe VCF reading: errors with line numbers, gzip-bomb guard, multiallelic split | T-10 |
@@ -35,5 +35,7 @@ coordinates gets a warning about the different ClinVar reference.
 ## Rules
 
 - QC equals `bcftools view -f PASS -i 'QUAL>=30 && FMT/DP[0]>=10'`: a missing FILTER, QUAL or DP fails.
+  A QUAL or DP limit of 0 means "no check", so a missing value passes.
 - Only SNVs and small indels (up to 50 bases) are kept. Symbolic, spanning and `N` alleles are skipped and counted in `parsed.skipped`.
+- The pipeline also skips variants on contigs other than 1-22, X, Y and MT (`NT_`, `GL`, ...), with a warning.
 - `carries_alt` says whether the sample's genotype contains that alt allele (`0/0` and `./.` do not).

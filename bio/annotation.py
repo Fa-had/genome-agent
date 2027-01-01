@@ -230,6 +230,21 @@ def _annotate_batch(store, rows, build, timeouts, skipped, progress):
         }
 
 
+COVERAGE = """
+SELECT count(*) AS total, count(*) FILTER (WHERE a.raw->>'clinvar_source' = 'local') AS clinvar,
+       count(a.cadd) AS cadd, EXISTS (SELECT 1 FROM clinvar_local WHERE build = %s) AS has_table
+FROM variants v LEFT JOIN annotations a ON a.variant_id = v.id
+WHERE v.job_id = %s AND v.passed_qc
+"""
+
+
+def coverage(store, job_id: UUID, build: str) -> dict:
+    """After annotate_job: of how many variants (total) ClinVar and CADD knew something, and
+    whether clinvar_local holds this build at all."""
+    with store.connect() as conn:
+        return conn.execute(COVERAGE, (build, job_id)).fetchone()
+
+
 def annotate_job(
     store, job_id: UUID, build: str, *, legacy_mitochondria: bool = False
 ) -> tuple[int, int, int, int]:

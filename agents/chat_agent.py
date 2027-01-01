@@ -117,6 +117,15 @@ class ChatTools:
             self._owner,
         ).fetchone()["n"]
 
+    def count_clinvar(self) -> tuple[int, int]:
+        """How many variants that passed QC have a ClinVar significance, and how many there are."""
+        row = self._conn.execute(
+            f"SELECT count(a.clinvar_sig) AS known, count(*) AS total {_JOB_VARIANTS} "
+            f"LEFT JOIN annotations a ON a.variant_id = v.id {_OWNED} AND v.passed_qc",
+            self._owner,
+        ).fetchone()
+        return row["known"], row["total"]
+
     def known_genes(self, words: list[str]) -> list[str]:
         """Those of the words that are genes of this job, whatever their case, in their order."""
         order = [word.lower() for word in words]
@@ -250,6 +259,11 @@ NONE_PATHOGENIC = (
     "pathogenic. "
     "This does not mean that they are harmless."
 )
+NO_CLINVAR = (
+    "No ClinVar record found: none of the {} variants of this job that passed QC has a significance "
+    "in the saved ClinVar data. So I cannot tell whether any of them is pathogenic."
+)
+SOME_NO_CLINVAR = " No ClinVar record found with a significance for {} of the {} variants."
 TOO_LONG = "Some verified findings are too long to show here."
 AI_BUSY = "The AI is busy right now. Please try again in a minute."
 PARTIAL = "The AI stopped before the answer was complete. The sentences shown are verified."
@@ -633,7 +647,11 @@ def _pathogenic_variants(tools: ChatTools, question: str) -> ChatReply | None:
     if not _ANY_PATHOGENIC.fullmatch(question):
         return None
     if not (total := tools.count_pathogenic()):
-        return ChatReply(kind="no_data", message=NONE_PATHOGENIC)
+        known, passed = tools.count_clinvar()
+        if not known:
+            return ChatReply(kind="no_data", message=NO_CLINVAR.format(passed))
+        unknown = SOME_NO_CLINVAR.format(passed - known, passed) if known < passed else ""
+        return ChatReply(kind="no_data", message=NONE_PATHOGENIC + unknown)
     sentences = []
     for row in tools.find_variants(pathogenic=True, limit=MAX_VARIANTS):
         record = _clinvar_record(row)

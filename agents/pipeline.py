@@ -25,6 +25,7 @@ from agents.explain import MAX_PAPERS, explain_variant
 from agents.literature_agent import RECENCY_WEIGHT, find_papers
 from agents.state import (
     ANNOTATION_INCOMPLETE,
+    CLINVAR_MISSING,
     EXPLAIN_TOP,
     STEPS,
     Claim,
@@ -33,7 +34,7 @@ from agents.state import (
     QCParams,
 )
 from agents.steps import ingest, report
-from bio.annotation import annotate_job
+from bio.annotation import annotate_job, coverage
 from bio.prioritiser import rank_variants
 from bio.vcf import VcfError
 from llm.client import ANSWER_EVENT, CACHED_EVENT, LLMError
@@ -102,6 +103,22 @@ async def annotate(state: PipelineState, ctx: StepContext) -> str:
         ctx.event(
             "annotate", f"{what}. {unanswered} of {asked} variants were not checked in gnomAD, "
             "so they get no rarity points.", "warning",
+        )
+    found = await asyncio.to_thread(coverage, ctx.store, uuid.UUID(state.job_id), state.build)
+    state.clinvar_missing = found["clinvar"] * 100 < found["total"]
+    if state.clinvar_missing:
+        why = ""
+        if not found["has_table"]:
+            why = f" No ClinVar data for {state.build} is loaded on this server."
+            log.warning("clinvar_local has no %s rows, run scripts/load_clinvar.py", state.build)
+        ctx.event(
+            "annotate", f"{CLINVAR_MISSING}. {found['clinvar']} of {found['total']} variants "
+            f"were found.{why}", "warning",
+        )
+    if found["total"] and not found["cadd"]:
+        ctx.event(
+            "annotate", f"No CADD score was found for any of the {found['total']} variants, so "
+            "their research priority scores can be lower than in other jobs.", "warning",
         )
     await _pause()
     return f"Annotated {state.n_annotated} of {total} QC-passing variants with gene and consequence"

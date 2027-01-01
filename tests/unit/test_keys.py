@@ -82,3 +82,11 @@ def test_is_small_variant():
     assert is_small_variant("A", "G") and is_small_variant("ACT", "A")
     assert not is_small_variant("A", "<DEL>") and not is_small_variant("A" * 60, "A")
     assert not is_small_variant("N", "A")
+
+
+def test_refseq_chromosome_names_are_primary_chromosomes():
+    names = ["NC_000001.11", "NC_000022.10", "NC_000023.11", "nc_000024.9", "NC_012920.1"]
+    assert [normalize_chrom(name) for name in names] == ["1", "22", "X", "Y", "MT"]
+    # The Epstein-Barr virus and the old hg19 chrM are no human reference chromosomes here.
+    others = ["NC_007605.1", "NC_001807.4", "NC_000025.1", "NT_167222.1"]
+    assert [normalize_chrom(name) for name in others] == others

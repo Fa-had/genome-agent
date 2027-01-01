@@ -30,6 +30,7 @@ class FakeTools:
     job_id = "job"
     state = "done"
     pathogenic = 1
+    clinvar = (5, 5)  # with a significance, all
 
     def __init__(self, abstract=ABSTRACT, owner=True, rows=None):
         self.abstract, self.owner, self.filters = abstract, owner, []
@@ -53,6 +54,9 @@ class FakeTools:
 
     def count_pathogenic(self):
         return self.pathogenic
+
+    def count_clinvar(self):
+        return self.clinvar
 
     def get_papers(self, _variant_id, limit):
         return [{"pmid": "1", "title": "T", "abstract": self.abstract}]
@@ -814,6 +818,19 @@ def test_the_pathogenic_list_says_when_it_is_not_complete_or_empty(ask):
     reply, calls = ask("Which variants are pathogenic?", tools=tools)
     assert (reply.kind, reply.sentences, calls) == ("no_data", [], [])
     assert "does not mean that they are harmless" in reply.message
+    assert "No ClinVar record" not in reply.message
+
+
+@pytest.mark.parametrize("clinvar, said, implied", [
+    ((0, 7), "No ClinVar record found: none of the 7 variants", False),
+    ((2, 7), "No ClinVar record found with a significance for 5 of the 7 variants", True),
+])
+def test_no_clinvar_record_is_not_the_same_as_not_pathogenic(ask, clinvar, said, implied):
+    tools = FakeTools()
+    tools.pathogenic, tools.clinvar = 0, clinvar
+    reply, calls = ask("Which variants are pathogenic?", tools=tools)
+    assert (reply.kind, calls) == ("no_data", []) and said in reply.message
+    assert ("lists no variant" in reply.message) is implied
 
 
 @pytest.mark.parametrize("question", [

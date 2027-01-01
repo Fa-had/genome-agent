@@ -4,7 +4,7 @@ import uuid
 from collections import Counter
 from datetime import UTC, date, datetime
 
-from agents.state import ANNOTATION_INCOMPLETE, Claim, PipelineState
+from agents.state import Claim, PipelineState, result_warnings
 from app.report.builder import escape_md
 from llm.client import NOT_RECORDED
 
@@ -17,6 +17,8 @@ _REASONS = {
     "low_dp": "DP below the limit",
     "missing_dp": "DP missing",
 }
+
+_SKIPPED = {"other_contig": "on contigs other than chromosomes 1-22, X, Y and MT:"}
 
 
 CHECK_NOTE = (
@@ -180,7 +182,6 @@ def report_markdown(
     today: date | None = None,
 ) -> str:
     """The report. `shortlist` rows come in rank order (research priority score, best first)."""
-    q = state.qc
     build = f"{state.build} (assumed: the data could not tell)" if state.build_assumed else (
         f"{state.build} ({state.build_method}, {state.build_confidence} confidence)"
     )
@@ -189,7 +190,11 @@ def report_markdown(
         "",
         "# Variant research report",
         "",
-        *([f"> **{ANNOTATION_INCOMPLETE}.**", ""] if state.annotation_incomplete else []),
+        *(
+            line
+            for warning in result_warnings(state.annotation_incomplete, state.clinvar_missing)
+            for line in (f"> **{warning}.**", "")
+        ),
         "## File",
         f"- File: {escape_md(filename)}",
         f"- Genome build: {escape_md(build)}",
@@ -205,9 +210,8 @@ def report_markdown(
     ]
     for key, count in sorted(state.qc_fail_reasons.items()):
         lines.append(f"| - {_REASONS.get(key, key)} | {count} |")
-    rule = ("FILTER=PASS, " if q.pass_only else "") + f"QUAL >= {q.min_qual:g}, DP >= {q.min_dp}"
     if state.skipped:
-        skipped = ", ".join(f"{escape_md(k)} {v}" for k, v in sorted(state.skipped.items()))
+        skipped = ", ".join(f"{escape_md(_SKIPPED.get(k, k))} {v}" for k, v in sorted(state.skipped.items()))
         lines += ["", f"Skipped alleles (outside the project scope): {skipped}."]
     if shortlist:
         lines += ["", "## Shortlist (by research priority score)", ""]
@@ -215,7 +219,7 @@ def report_markdown(
         lines += _evidence_table(shortlist, claims)
     lines += _findings(claims, shortlist or [])
     lines += _methods(
-        state, rule, usage or {}, today or datetime.now(UTC).date(),
+        state, state.qc.rule, usage or {}, today or datetime.now(UTC).date(),
         has_findings=any(claim.verified for claim in claims),
     )
     return "\n".join(lines) + "\n"

@@ -312,6 +312,9 @@ class ChromosomeCount(BaseModel):
 
 class VariantStats(ResearchResult):
     total_variants: int
+    skipped_contigs: int = Field(
+        description="Variants that were skipped because they are not on chromosomes 1-22, X, Y or MT"
+    )
     passed_qc: int
     shortlisted: int
     transitions: int
@@ -373,6 +376,7 @@ def get_stats(job: OwnedJob, db: Database):
         short_chromosomes[row["chrom"]] += row["shortlisted"]
     return VariantStats(
         total_variants=sum(row["n"] for row in groups),
+        skipped_contigs=((job["state_json"] or {}).get("skipped") or {}).get("other_contig", 0),
         passed_qc=passed,
         shortlisted=shortlisted,
         transitions=transitions,

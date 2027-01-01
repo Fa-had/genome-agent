@@ -31,6 +31,23 @@ SourceId = Annotated[str, StringConstraints(pattern=r"^[A-Z][A-Z0-9_]*:[A-Za-z0-
 # Shown on the job and in its report when most variants got no answer (for example no internet).
 ANNOTATION_INCOMPLETE = "Annotation sources were unreachable, results are incomplete"
 
+# Shown in the same places when fewer than 1 in 100 variants are in clinvar_local.
+CLINVAR_MISSING = (
+    "Almost no variant was found in the saved ClinVar data, so pathogenic variants may be "
+    "missing from the top of the ranking"
+)
+
+
+def result_warnings(annotation_incomplete: bool, clinvar_missing: bool) -> list[str]:
+    """What the reader of the results must know, without a full stop."""
+    return [
+        text
+        for shown, text in (
+            (annotation_incomplete, ANNOTATION_INCOMPLETE), (clinvar_missing, CLINVAR_MISSING),
+        )
+        if shown
+    ]
+
 
 class JobFailed(Exception):
     """A failure the user should read: the job is marked failed and `user_message` is shown."""
@@ -63,8 +80,17 @@ class Claim(BaseModel):
 
 class QCParams(BaseModel):
     pass_only: bool = True
-    min_qual: float = 30
-    min_dp: int = 10
+    min_qual: float = 30  # 0: not checked
+    min_dp: int = 10  # 0: not checked
+
+    @property
+    def rule(self) -> str:
+        """'FILTER=PASS, QUAL >= 30, DP >= 10', for the job log and the report."""
+        return ", ".join((
+            "FILTER=PASS" if self.pass_only else "FILTER not checked",
+            f"QUAL >= {self.min_qual:g}" if self.min_qual else "QUAL not checked",
+            f"DP >= {self.min_dp}" if self.min_dp else "DP not checked",
+        ))
 
 
 class PipelineState(BaseModel):
@@ -75,7 +101,8 @@ class PipelineState(BaseModel):
     # read_vcf
     n_records: int = 0  # records in the file
     n_variants: int = 0  # variants stored (multiallelic records split, duplicates removed)
-    skipped: dict[str, int] = Field(default_factory=dict)  # unsupported alleles by reason
+    # alleles by reason: unsupported ones, and "other_contig"
+    skipped: dict[str, int] = Field(default_factory=dict)
     contigs: dict[str, int] = Field(default_factory=dict)  # from the VCF header
     reference: str | None = None
 
@@ -93,6 +120,7 @@ class PipelineState(BaseModel):
     # later steps
     n_annotated: int = 0
     annotation_incomplete: bool = False  # most variants got no answer from any source
+    clinvar_missing: bool = False  # almost no variant is in clinvar_local
     shortlist: list[str] = Field(default_factory=list)  # variant keys, best first
     n_papers: int = 0
     n_claims: int = 0  # all claims saved by explain, also the rejected ones (with reject_reason)

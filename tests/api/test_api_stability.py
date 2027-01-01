@@ -113,7 +113,7 @@ def test_a_job_without_internet_warns_and_gives_no_rarity_points(user, db, monke
 
     warning = "Annotation sources were unreachable, results are incomplete"
     job = user.get(f"/api/jobs/{jid}").json()
-    assert (job["state"], job["warning"]) == ("done", None if online else warning)
+    assert job["state"] == "done" and (warning in (job["warning"] or "")) is not online
     rows = user.get(f"/api/jobs/{jid}/variants").json()["items"]
     points, flag = (3, "missing_gnomad") if online else (0, "gnomad_not_checked")
     assert [(r["score_breakdown"]["rarity"], r["flags"]) for r in rows] == [(points, [flag])] * 3
@@ -138,7 +138,7 @@ def test_a_repeat_job_without_internet_uses_the_saved_answers(user, db, monkeypa
     online = run()
     for source in (myvariant, vep):
         monkeypatch.setattr(source, "annotate", lambda *_: pytest.fail("should use the cache"))
-    assert online[0] is None and run() == online
+    assert "unreachable" not in (online[0] or "") and run() == online
 
 
 def test_an_unexpected_error_never_shows_its_text_to_the_user(user):
