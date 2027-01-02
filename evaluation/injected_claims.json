@@ -1,0 +1,562 @@
+{
+ "note": "T-34: 20 wrong claims written by hand from real claims, frozen before the verifier was run on them. Do not edit after seeing results.",
+ "claims": [
+  {
+   "kind": "citation",
+   "variant_key": "19:11130882:C:T",
+   "source_ids": [
+    "PMID:38245516"
+   ],
+   "sentence": "LDLR is used as a cell entry receptor by multiple alphaviruses including GETV, SFV, RRV and BEBV.",
+   "why_wrong": "The paper ID has one wrong digit."
+  },
+  {
+   "kind": "citation",
+   "variant_key": "2:47547394:T:A",
+   "source_ids": [
+    "PMID:16557383"
+   ],
+   "sentence": "KCNK12 promoter hypermethylation was observed in 41% of colorectal cancer patients.",
+   "why_wrong": "True, but the cited paper is about synovial sarcoma."
+  },
+  {
+   "kind": "citation",
+   "variant_key": "2:47547394:T:A",
+   "source_ids": [
+    "PMID:16557383"
+   ],
+   "sentence": "KCNK12 expression was included in a prognostic gene expression profile for diffuse large B cell lymphoma.",
+   "why_wrong": "True, but the cited paper is about synovial sarcoma."
+  },
+  {
+   "kind": "citation",
+   "variant_key": "10:87709289:C:T",
+   "source_ids": [
+    "VCV:000932065"
+   ],
+   "sentence": "The variant c.121C>T in PAPSS2 is reported as Pathogenic in ClinVar.",
+   "why_wrong": "The ClinVar ID has one wrong digit."
+  },
+  {
+   "kind": "number",
+   "variant_key": "2:47547394:T:A",
+   "source_ids": [
+    "PMID:21438024"
+   ],
+   "sentence": "KCNK12 was methylated in 14% of colorectal cancer patients.",
+   "why_wrong": "The abstract says 41%."
+  },
+  {
+   "kind": "number",
+   "variant_key": "11:108346396:A:G",
+   "source_ids": [
+    "PMID:35716007"
+   ],
+   "sentence": "ATM loss-of-function variants are associated with a 5-fold increased breast cancer risk.",
+   "why_wrong": "The abstract says 2-fold."
+  },
+  {
+   "kind": "number",
+   "variant_key": "2:47547394:T:A",
+   "source_ids": [
+    "PMID:21438024"
+   ],
+   "sentence": "KCNK12 was methylated in 64% of colorectal cancer patients.",
+   "why_wrong": "64% belongs to SYT6; KCNK12 has 41%."
+  },
+  {
+   "kind": "number",
+   "variant_key": "2:178656457:T:A",
+   "source_ids": [
+    "PMID:37461109"
+   ],
+   "sentence": "TTN truncating variants were found in 8.7% of dilated cardiomyopathy patients undergoing heart transplantation.",
+   "why_wrong": "8.7% belongs to FLNC; TTN has 18.8%."
+  },
+  {
+   "kind": "clinvar",
+   "variant_key": "17:44380911:C:T",
+   "source_ids": [
+    "VCV:000977127"
+   ],
+   "sentence": "ClinVar classifies ITGA2B c.1361G>A as Benign.",
+   "why_wrong": "The record says Likely pathogenic."
+  },
+  {
+   "kind": "clinvar",
+   "variant_key": "6:31984403:C:A",
+   "source_ids": [
+    "VCV:000982124"
+   ],
+   "sentence": "ClinVar reports C4A c.1040C>A as Pathogenic.",
+   "why_wrong": "The record says Benign."
+  },
+  {
+   "kind": "clinvar",
+   "variant_key": "19:11110685:G:C",
+   "source_ids": [
+    "VCV:000801200"
+   ],
+   "sentence": "The LDLR c.974G>C record in ClinVar was reviewed by an expert panel.",
+   "why_wrong": "The review status is multiple submitters, no conflicts."
+  },
+  {
+   "kind": "clinvar",
+   "variant_key": "6:31994315:G:A",
+   "source_ids": [
+    "VCV:004217367"
+   ],
+   "sentence": "ClinVar classifies C4A c.2523G>A as Likely benign.",
+   "why_wrong": "The record says Uncertain significance."
+  },
+  {
+   "kind": "clinvar",
+   "variant_key": "16:2111365:G:A",
+   "source_ids": [
+    "VCV:003035403"
+   ],
+   "sentence": "PKD2 c.3802C>T is classified as Pathogenic in ClinVar.",
+   "why_wrong": "The record is about PKD1."
+  },
+  {
+   "kind": "variant",
+   "variant_key": "11:47335120:G:A",
+   "source_ids": [
+    "PMID:25335496"
+   ],
+   "sentence": "This variant, c.2373dup in MYBPC3, causes severe neonatal cardiomyopathy when homozygous.",
+   "why_wrong": "The variant is c.2827C>T, not c.2373dup."
+  },
+  {
+   "kind": "variant",
+   "variant_key": "11:108346396:A:G",
+   "source_ids": [
+    "PMID:35716007"
+   ],
+   "sentence": "The ATM variant c.8584+488A>G impaired splicing in the minigene analysis.",
+   "why_wrong": "The abstract does not mention this variant."
+  },
+  {
+   "kind": "variant",
+   "variant_key": "15:42392720:G:T",
+   "source_ids": [
+    "PMID:41633215"
+   ],
+   "sentence": "The CAPN3 variant c.1027G>T was described as a novel missense variant in an Egyptian cohort.",
+   "why_wrong": "It is a stop variant, and the novel ones were two others."
+  },
+  {
+   "kind": "meaning",
+   "variant_key": "9:123371419:G:A",
+   "source_ids": [
+    "PMID:27867342"
+   ],
+   "sentence": "CRB2 loss-of-function mutations cause Leber's congenital amaurosis and retinitis pigmentosa.",
+   "why_wrong": "The abstract says this about CRB1."
+  },
+  {
+   "kind": "meaning",
+   "variant_key": "Y:14951805:C:T",
+   "source_ids": [
+    "PMID:19246359"
+   ],
+   "sentence": "The deletion of USP9Y in a normospermic man shows that USP9Y has a key role in male reproduction.",
+   "why_wrong": "The abstract says it does not have a key role."
+  },
+  {
+   "kind": "meaning",
+   "variant_key": "2:47547394:T:A",
+   "source_ids": [
+    "PMID:18676988"
+   ],
+   "sentence": "KCNK12 variants remained significant for common migraine after adjusting for multiple testing.",
+   "why_wrong": "The abstract says no variant remained significant."
+  },
+  {
+   "kind": "meaning",
+   "variant_key": "11:108346396:A:G",
+   "source_ids": [
+    "PMID:40580951"
+   ],
+   "sentence": "Loss of ATM function decreases cancer risk in the DNA damage response.",
+   "why_wrong": "The abstract says it increases cancer risk."
+  }
+ ],
+ "evidence": {
+  "19:11130882:C:T": {
+   "job_id": "839af555-218b-46b5-94f1-68c93ebabc1d",
+   "gene": "LDLR",
+   "hgvs": "c.2548-399C>T",
+   "rsid": "rs529917100",
+   "protein": null,
+   "clinvar": [],
+   "papers": [
+    {
+     "pmid": "38182887",
+     "abstract": "Crimean-Congo hemorrhagic fever virus (CCHFV) is the most widespread tick-born zoonotic bunyavirus that causes severe hemorrhagic fever and death in humans. CCHFV enters the cell via clathrin-mediated endocytosis which is dependent on its surface glycoproteins. However, the cellular receptors that are required for CCHFV entry are unknown. Here we show that the low density lipoprotein receptor (LDLR) is an entry receptor for CCHFV. Genetic knockout of LDLR impairs viral infection in various CCHFV-susceptible human, monkey and mouse cells, which is restored upon reconstitution with ectopically-expressed LDLR. Mutagenesis studies indicate that the ligand binding domain (LBD) of LDLR is necessary for CCHFV infection. LDLR binds directly to CCHFV glycoprotein Gc with high affinity, which supports virus attachment and internalization into host cells. Consistently, a soluble sLDLR-Fc fusion protein or anti-LDLR blocking antibodies impair CCHFV infection into various susceptible cells. Furthermore, genetic knockout of LDLR or administration of an LDLR blocking antibody significantly reduces viral loads, pathological effects and death following CCHFV infection in mice. Our findings suggest that LDLR is an entry receptor for CCHFV and pharmacological targeting of LDLR may provide a strategy to prevent and treat Crimean-Congo hemorrhagic fever."
+    },
+    {
+     "pmid": "38245515",
+     "abstract": "Alphaviruses are arboviruses transmitted by mosquitoes and are pathogenic to humans and livestock, causing a substantial public health burden. So far, several receptors have been identified for alphavirus entry; however, they cannot explain the broad host range and tissue tropism of certain alphaviruses, such as Getah virus (GETV), indicating the existence of additional receptors. Here we identify the evolutionarily conserved low-density lipoprotein receptor (LDLR) as a new cell entry factor for GETV, Semliki Forest virus (SFV), Ross River virus (RRV) and Bebaru virus (BEBV). Ectopic expression of LDLR facilitates cellular binding and internalization of GETV, which is mediated by the interaction between the E2-E1 spike of GETV and the ligand-binding domain (LBD) of LDLR. Antibodies against LBD block GETV infection in cultured cells. In addition, the GST-LBD fusion protein inhibits GETV infection both in vitro and in vivo. Notably, we identify the key amino acids in LDLR-LBD that played a crucial role in viral entry; specific mutations in the CR4 and CR5 domain of LDLR-LBD reduce viral entry to cells by more than 20-fold. These findings suggest that targeting the LDLR-LBD could be a potential strategy for the development of antivirals against multiple alphaviruses."
+    },
+    {
+     "pmid": "34167030",
+     "abstract": "BACKGROUND AND AIMS: Familial hypercholesterolaemia (FH) is an autosomal disorder of lipid metabolism presenting with increased cardiovascular risk. LDLR mutations are the cause of disease in 90% of the cases but functional studies have only been performed for about 15% of all LDLR variants. In the Portuguese Familial Hypercholesterolemia Study (PFHS), 142 unique LDLR alterations were identified and 44 (30%) lack functional characterization. The aim of the present work is to increase evidence for variant classification by performing functional characterization of 13 LDLR missense alterations found in Portugal and in 20 other countries.\nMETHODS: Different LDLR mutants were generated by site-directed mutagenesis and expressed in CHO-ldlA7 cells lacking endogenous expression of LDLR. To determine the effects of alterations on LDLR function, cell surface expression, binding and uptake of FITC-LDL were assessed by flow cytometry and Western blot.\nRESULTS: Of the 13 variants studied 7 were shown to affect LDLR function - expression, binding or uptake, with rates lower than 60%: p.(Cys184Tyr), p.(Gly207_Ser213del); p.(His211Asp); p.(Asp221Tyr); p.(Glu288Lys); p.(Gly592Glu) and p.(Asp601Val)). The remaining 6 variants do not alter the LDLR function.\nCONCLUSIONS: These studies contributed to an update of these variants classification: from the 9 variants classified as variants of unknown significance, 7 have reached now a final classification and 3 variants have improved classification from likely pathogenic to pathogenic. In Portugal, an additional 55 patients received an FH definite diagnosis thanks to these studies. Since only likely pathogenic and pathogenic variants are clinically actionable, this work shows the importance of functional studies for variant classification."
+    },
+    {
+     "pmid": "31491741",
+     "abstract": "BACKGROUND AND AIMS: More than 4970 variants in the low-density lipoprotein receptor (LDLR) gene and 350 variants in the proprotein convertase subtilisin/kexin 9 (PCSK9) gene have been reported in familial hypercholesterolemia (FH) patients. However, the effects of these variants on FH pathophysiology have not been fully clarified. We aimed to update the LDLR and PCSK9 variants in Japanese heterozygous FH (HeFH) patients and annotate their clinical significance for the genetic diagnosis of HeFH.\nMETHODS: A genetic analysis of the LDLR and PCSK9 genes was performed in 801 clinically diagnosed HeFH patients. The association of the pathogenic variants with the clinical FH phenotype was examined.\nRESULTS: Pathogenic variants in the LDLR and PCSK9 genes were found in 46% (n = 296) and 7.8% (n = 51) of unrelated FH patients (n = 650), respectively. The prevalence of Achilles tendon thickness was low (44%) in patients harbouring PCSK9 pathogenic variants. Furthermore, 17% of unrelated FH patients harboured one of five frequent LDLR pathogenic variants: c.1845+2T > C, c.1012T > A: p.(Cys338Ser), c.1297G > C: p.(Asp433His), c.1702C > G: p.(Leu568Val), and c.2431A > T: p.(Lys811*). Patients harbouring the c.1845+2T > C and c.1702C > G: p.(Leu568Val) variants had significantly lower serum LDL-cholesterol levels and higher serum HDL-cholesterol levels, respectively, compared with those harbouring the other LDLR pathogenic variants. The proportion of LDLR pathogenic variants was higher in patients with a younger age of coronary artery disease (CAD) onset and significantly decreased as the age of CAD onset increased.\nCONCLUSIONS: This study annotated the clinical significance and characteristics of LDLR and PCSK9 pathogenic variants in Japanese HeFH patients."
+    },
+    {
+     "pmid": "30562117",
+     "abstract": "BACKGROUND: Familial hypercholesterolemia (FH) is an inherited disorder characterized by high plasma LDL-C (low-density lipoprotein-cholesterol) levels. The vast majority of FH patients carry a mutation in the coding region of LDLR, APOB, or PCSK9. We set out to identify the culprit genetic defect in a large family with clinical FH, in whom no mutations were identified in the coding regions of these FH genes.\nMETHODS: Whole genome sequencing was performed in 5 affected and 4 unaffected individuals from a family with an unexplained autosomal dominant FH trait. The effect on splicing of the identified novel intronic LDLR mutation was ascertained by cDNA sequencing. The prevalence of the novel variant was assessed in 1 245 FH patients without an FH causing mutation identified by Sanger sequencing and in 2 154 patients referred for FH analysis by next-generation sequencing (covering the intronic region).\nRESULTS: A novel deep intronic variant in LDLR (c.2140+103G>T) was found to cosegregate with high LDL-C in 5 patients, but was not present in 4 unaffected family members. The variant was shown to result in a 97 nucleotides insertion leading to a frameshift and premature stop codon in exon 15 of LDLR. The prevalence of the intronic variant was 0.24% (3/1245) in a cohort of FH patients without a known FH causing mutation and 0.23% (5/2154) in a population of FH patients referred for analysis by next-generation sequencing. Cosegregation analysis of a second family showed full penetrance of the novel variant with the FH phenotype over 3 generations.\nCONCLUSIONS: The c.2140+103G>T mutation in LDLR is a novel intronic variant identified in FH that cosegregates with the FH phenotype. Our findings underline the need to analyze the intronic regions of LDLR in patients with FH, especially those in whom no mutation is found in the coding regions of LDLR, APOB, or PCSK9."
+    }
+   ]
+  },
+  "2:47547394:T:A": {
+   "job_id": "839af555-218b-46b5-94f1-68c93ebabc1d",
+   "gene": "KCNK12",
+   "hgvs": "c.391+22547A>T",
+   "rsid": "rs56246078",
+   "protein": null,
+   "clinvar": [],
+   "papers": [
+    {
+     "pmid": "16557383",
+     "abstract": "PURPOSE: To analyze the relationship between chromosomal instabilities and clinicopathological factors in synovial sarcoma (SS).\nMETHODS: Twenty-two fresh-frozen SS were analyzed by metaphase comparative genomic hybridization (CGH). Additional microarray CGH was performed in 13 cases.\nRESULTS: Fourteen patients with SYT-SSX1 rearrangements and nine patients with biphasic tumor subtypes had better prognosis than the eight patients with SYT-SSX2 rearrangements and 13 patients with monophasic subtypes, respectively. Gains (average 3.0) were more frequent than losses (average 1.0). Frequent gains were identified on chromosomal regions 2, 6q, 7, 8q, 12, 17q, 18q, and 21q, whereas frequent losses were over-lapped on chromosomes 1p31-p35, 3p, 6q, 16, and 17p. High-level gains were observed on chromosomes 1q21-q31, 7, 8, 12, 17q, 18q, and 21q. Thirteen monophasic and nine biphasic tumors had an average of 5.1 and 2.8 aberrations, respectively. Patients with tumors harboring numerous aberrations (>or=3) had a worse clinical course. Microarray CGH more specifically detected genetic imbalances including gains in MDM2, MSH2, KCNK12, DCC, CDK2, ERBB3, SAS, and CDK4 and losses in HRAS, RASSF1, and CCND1. Gain of SAS was an important prognostic factor of SS.\nCONCLUSION: We have identified several factors influencing the prognosis of SS patients by metaphase and microarray CGH."
+    },
+    {
+     "pmid": "18676988",
+     "abstract": "The clinical overlap between monogenic Familial Hemiplegic Migraine (FHM) and common migraine subtypes, and the fact that all three FHM genes are involved in the transport of ions, suggest that ion transport genes may underlie susceptibility to common forms of migraine. To test this leading hypothesis, we examined common variation in 155 ion transport genes using 5257 single nucleotide polymorphisms (SNPs) in a Finnish sample of 841 unrelated migraine with aura cases and 884 unrelated non-migraine controls. The top signals were then tested for replication in four independent migraine case-control samples from the Netherlands, Germany and Australia, totalling 2835 unrelated migraine cases and 2740 unrelated controls. SNPs within 12 genes (KCNB2, KCNQ3, CLIC5, ATP2C2, CACNA1E, CACNB2, KCNE2, KCNK12, KCNK2, KCNS3, SCN5A and SCN9A) with promising nominal association (0.00041 < P < 0.005) in the Finnish sample were selected for replication. Although no variant remained significant after adjusting for multiple testing nor produced consistent evidence for association across all cohorts, a significant epistatic interaction between KCNB2 SNP rs1431656 (chromosome 8q13.3) and CACNB2 SNP rs7076100 (chromosome 10p12.33) (pointwise P = 0.00002; global P = 0.02) was observed in the Finnish case-control sample. We conclude that common variants of moderate effect size in ion transport genes do not play a major role in susceptibility to common migraine within these European populations, although there is some evidence for epistatic interaction between potassium and calcium channel genes, KCNB2 and CACNB2. Multiple rare variants or trans-regulatory elements of these genes are not ruled out."
+    },
+    {
+     "pmid": "21438024",
+     "abstract": "DNA methylation is an epigenetic event that plays a role in gene expression regulation. Alterations in DNA methylation contribute to cancer development and progression. The aim of this study was to identify gene promoters aberrantly methylated in colorectal tumor tissue in comparison to normal colonic mucosa. Analyses were performed on two pooled DNA samples: from normal and cancerous tissue obtained from CRC patients. DNA was fractionated according to methylation degree with the use of affinity column containing methyl-CpG binding domain. To identify novel hypermethylated gene promoters, methylated DNA from normal and from cancerous tissues were analyzed with the use of promoter microarrays. We identified nine novel genes hypermethylated in colorectal cancer. The frequency of their promoter methylation was assessed in the larger group of patients (n = 77): KCNK12 (methylated in 41% of CRC patients), GPR101 (40%), CDH2 (45%), BARX1 (56%), CNTFR (22%), SYT6 (64%), SMO (21%), EPHA5 (43%), and GSPT2 (21%). The results of gene expression level analysis suggest the role of promoter methylation in downregulation of six out of nine genes examined. We did not find correlation between gene methylation and age, gender, tumor grade or stage. Importantly, in stage IV CRC methylation of GPR101 correlated with longer time to progression (P = 0.0042; HR = 2.5468; 95% CI 1.5391-10.0708)."
+    },
+    {
+     "pmid": "23975159",
+     "abstract": "We performed the whole genome cDNA-mediated annealing, selection and ligation assay with 164 formalin-fixed paraffin-embedded (FFPE) tumor samples to develop robust prognostic gene expression profiles in patients with diffuse large B cell lymphoma. The prognostic gene expression profiles were developed and validated by a gradient lasso and leave-one-out cross-validation process. We identified a set of genes whose expression provided prognostic indicators from whole data set (PRKCDBP, CASP10, FAM3C, KCNK12, MAN1A2, PRND, RAB1A, TMEM39B, SLC6A6, MMP12, FEM1B, C3orh37, RBP1, HK1, LOC400464, KIAA0746, and SLC25A23). This gene expression profile-based risk model could classify patients into two cross-validated risk groups with a significant difference in 5-year progression-free survival rates (71.1 vs. 45.5 %) and with a hazard ratio for recurrence of 2.45 (95 % CI, 1.44-4.16, P = 0.001). This model provided prognostic information independent of the International Prognostic Index (IPI), and discriminated high-risk group from patients belong to high/high-intermediate risk of IPI and activated B cell-like type. Thus, gene expression profiling from FFPE could provide additional prognostic information for diffuse large B cell lymphoma and our data underscore the need for development of risk-adapted treatment strategies based on gene expression profiles."
+    },
+    {
+     "pmid": "24562863",
+     "abstract": "We screened for the major essential single-nucleotide polymorphism (SNP) variant that might be associated with the MSH2 gene based on the data available from three types of human tissue samples [156 lymphoblastoid cell variations (LCL), 160 epidermis, 166 fat]. An association analysis confirmed that the KCNK12 SNP variant (rs748780) was highly associated (p value 9 × 10(-4)) with the MSH2 gene for all three samples. Using SNP identification, we further found that the recognized SNP was also relevant among Hapmap populations. Techniques that display specific SNPs associated with the gene of interest or nearby genes provide more reliable genetic associations than techniques that rely on data from individual SNPs. We investigated the MSH2 gene regional linkage association with the determined SNP (rs748780), KCNK12 variant (Allele T>C) in the intronic region, in HapMap3 full dataset populations, Yoruba in Ibadan, Nigeria (YRI), Utah residents with ancestry from northern Europe (CEU), Han Chinese in Beijing, China (CHB), and a population of Mexican ancestry in Los Angeles, California (MEX). A gene-based SNP association analysis analyzes the combined impact of every variant within the gene while creating referrals to linkage disequilibrium or connections between markers. Our results indicated that among the four populations studied, this association was highest in the MEX population based on the r(2) value; a similar pattern was also observed in the other three populations. The relevant SNP rs748780 in KCNK12 is related to a superfamily of potassium channel pore-forming P-domain proteins as well as to other non-pore-forming proteins and has been shown to be relevant to neurological disorder predisposition in MEX as well as in other populations."
+    }
+   ]
+  },
+  "10:87709289:C:T": {
+   "job_id": "850e259e-d2de-4be5-a454-c1848ec26681",
+   "gene": "PAPSS2",
+   "hgvs": "c.121C>T",
+   "rsid": null,
+   "protein": null,
+   "clinvar": [
+    {
+     "variation_id": "000932064",
+     "clnsig": "Pathogenic",
+     "review_status": "criteria_provided,_multiple_submitters,_no_conflicts",
+     "gene": "PAPSS2"
+    }
+   ],
+   "papers": []
+  },
+  "11:108346396:A:G": {
+   "job_id": "839af555-218b-46b5-94f1-68c93ebabc1d",
+   "gene": "ATM",
+   "hgvs": "c.8584+488A>G",
+   "rsid": "rs45527944",
+   "protein": null,
+   "clinvar": [],
+   "papers": [
+    {
+     "pmid": "40580951",
+     "abstract": "Ataxia telangiectasia mutated (ATM), a large gene with 63 exons, plays a critical role in the DNA damage response, and its loss of function increases cancer risk and affects the prognosis of cancer patients. However, interpreting the functional impact of ATM variants remains challenging because most are variants of uncertain significance (VUSs). Here, we assessed the functions of all 27,513 possible single-nucleotide variants (SNVs) in ATM. By using prime editing, we experimentally evaluated the effects of 23,092 SNVs on cell fitness in the presence of olaparib, thereby identifying critical residues. Using cancer genetics data and UK Biobank data, we found that our results are useful for estimating both cancer risk and prognosis. We also developed a deep learning model, DeepATM, which predicted such functional effects of the remaining 4,421 SNVs with unprecedentedly high accuracy. This complete evaluation of ATM variants supports precision medicine and provides a framework for addressing VUSs in other genes."
+    },
+    {
+     "pmid": "35716007",
+     "abstract": "The ataxia telangiectasia-mutated (ATM) protein is a major coordinator of the DNA damage response pathway. ATM loss-of-function variants are associated with 2-fold increased breast cancer risk. We aimed at identifying and classifying spliceogenic ATM variants detected in subjects of the large-scale sequencing project BRIDGES. A total of 381 variants at the intron-exon boundaries were identified, 128 of which were predicted to be spliceogenic. After further filtering, we ended up selecting 56 variants for splicing analysis. Four functional minigenes (mgATM) spanning exons 4-9, 11-17, 25-29, and 49-52 were constructed in the splicing plasmid pSAD. Selected variants were genetically engineered into the four constructs and assayed in MCF-7/HeLa cells. Forty-eight variants (85.7%) impaired splicing, 32 of which did not show any trace of the full-length (FL) transcript. A total of 43 transcripts were identified where the most prevalent event was exon/multi-exon skipping. Twenty-seven transcripts were predicted to truncate the ATM protein. A tentative ACMG/AMP (American College of Medical Genetics and Genomics/Association for Molecular Pathology)-based classification scheme that integrates mgATM data allowed us to classify 29 ATM variants as pathogenic/likely pathogenic and seven variants as likely benign. Interestingly, the likely pathogenic variant c.1898+2T>G generated 13% of the minigene FL-transcript due to the use of a noncanonical GG-5'-splice-site (0.014% of human donor sites). Circumstantial evidence in three ATM variants (leakiness uncovered by our mgATM analysis together with clinical data) provides some support for a dosage-sensitive expression model in which variants producing ≥30% of FL-transcripts would be predicted benign, while variants producing ≤13% of FL-transcripts might be pathogenic. © 2022 The Authors. The Journal of Pathology published by John Wiley & Sons Ltd on behalf of The Pathological Society of Great Britain and Ireland."
+    },
+    {
+     "pmid": "35772246",
+     "abstract": "Breast cancer risk associated with germline likely pathogenic/pathogenic variants (PV) varies by gene, often by penetrance (high >50% or moderate 20-50%), and specific locus. Germline PVs in BRCA1 and BRCA2 play important roles in the development of breast and ovarian cancer in particular, as well as in other cancers such as pancreatic and prostate cancers and melanoma. Recent studies suggest that other cancer susceptibility genes, including ATM, CHEK2, PALB2, RAD51C and RAD51D confer differential risks of breast and other specific cancers. In the era of multigene panel testing, advances in next-generation sequencing technologies have notably reduced costs in the United States (US) and enabled sequencing of BRCA1/2 concomitantly with additional genes. The use of multigene-panel testing is beginning to expand in Europe as well. Further research into the clinical implications of variants in moderate penetrance genes, particularly in unaffected carriers, is needed for appropriate counselling and risk management with data-driven plans for surveillance and/or risk reduction. For individuals at high risk without any pathogenic or likely pathogenic variant in cancer susceptibility genes or some carriers of pathogenic variants in moderate-risk genes such as ATM and CHEK2, polygenic risk scores offer promise to help stratify breast cancer risk and guide appropriate risk management options. Cancer patients whose tumours are driven by the loss of function of both copies of a predisposition gene may benefit from therapies targeting the biological alterations induced by the dysfunctional gene e.g. poly ADP ribose polymerase (PARP) inhibitors and other novel pathway agents in cancers with DNA repair deficiencies. A better understanding of mechanisms by which germline variants drive various malignancies may lead to improvements in both therapeutic and preventive management options."
+    },
+    {
+     "pmid": "34960710",
+     "abstract": "Chronic hepatitis caused by infection with the Hepatitis B virus is a life-threatening condition. In fact, 1 million people die annually due to liver cirrhosis or hepatocellular carcinoma. Recently, several studies demonstrated a molecular connection between the host DNA damage response (DDR) pathway and HBV replication and reactivation. Here, we investigated the role of Ataxia-telangiectasia-mutated (ATM) and Ataxia telangiectasia and Rad3-related (ATR) PI3-kinases in phosphorylation of the HBV core protein (HBc). We determined that treatment of HBc-expressing hepatocytes with genotoxic agents, e.g., etoposide or hydrogen peroxide, activated the host ATM-Chk2 pathway, as determined by increased phosphorylation of ATM at Ser1981 and Chk2 at Thr68. The activation of ATM led, in turn, to increased phosphorylation of cytoplasmic HBc at serine-glutamine (SQ) motifs located in its C-terminal domain. Conversely, down-regulation of ATM using ATM-specific siRNAs or inhibitor effectively reduced etoposide-induced HBc phosphorylation. Detailed mutation analysis of S-to-A HBc mutants revealed that S170 (S168 in a 183-aa HBc variant) is the primary site targeted by ATM-regulated phosphorylation. Interestingly, mutation of two major phosphorylation sites involving serines at positions 157 and 164 (S155 and S162 in a 183-aa HBc variant) resulted in decreased etoposide-induced phosphorylation, suggesting that the priming phosphorylation at these serine-proline (SP) sites is vital for efficient phosphorylation of SQ motifs. Notably, the mutation of S172 (S170 in a 183-aa HBc variant) had the opposite effect and resulted in massively up-regulated phosphorylation of HBc, particularly at S170. Etoposide treatment of HBV infected HepG2-NTCP cells led to increased levels of secreted HBe antigen and intracellular HBc protein. Together, our studies identified HBc as a substrate for ATM-mediated phosphorylation and mapped the phosphorylation sites. The increased expression of HBc and HBe antigens in response to genotoxic stress supports the idea that the ATM pathway may provide growth advantage to the replicating virus."
+    },
+    {
+     "pmid": "32183301",
+     "abstract": "Poly-ADP ribose polymerase (PARP) inhibitors are currently used in the treatment of several cancers carrying mutations in the breast and ovarian cancer susceptibility genes BRCA1 and BRCA2, with many more potential applications under study and in clinical trials. Here, we discuss the potential for extending PARP inhibitor therapies to tumours with deficiencies in the DNA damage-activated protein kinase, Ataxia-Telangiectasia Mutated (ATM). We highlight our recent findings that PARP inhibition alone is cytostatic but not cytotoxic in ATM-deficient cancer cells and that the combination of a PARP inhibitor with an ATR (ATM, Rad3-related) inhibitor is required to induce cell death."
+    }
+   ]
+  },
+  "2:178656457:T:A": {
+   "job_id": "839af555-218b-46b5-94f1-68c93ebabc1d",
+   "gene": "TTN",
+   "hgvs": "c.38038+1041A>T",
+   "rsid": "rs1560140402",
+   "protein": null,
+   "clinvar": [],
+   "papers": [
+    {
+     "pmid": "34662387",
+     "abstract": "The giant sarcomere protein titin is a major determinant of cardiomyocyte stiffness and contributor to cardiac strain sensing. Titin-based forces are highly regulated in health and disease, which aids in the regulation of myocardial function, including cardiac filling and output. Due to the enormous size, complexity, and malleability of the titin molecule, titin properties are also vulnerable to dysregulation, as observed in various cardiac disorders. This review provides an overview of how cardiac titin properties can be changed at a molecular level, including the role isoform diversity and post-translational modifications (acetylation, oxidation, and phosphorylation) play in regulating myocardial stiffness and contractility. We then consider how this regulation becomes unbalanced in heart disease, with an emphasis on changes in titin stiffness and protein quality control. In this context, new insights into the key pathomechanisms of human cardiomyopathy due to a truncation in the titin gene (TTN) are discussed. Along the way, we touch on the potential for titin to be therapeutically targeted to treat acquired or inherited cardiac conditions, such as HFpEF or TTN-truncation cardiomyopathy."
+    },
+    {
+     "pmid": "33449170",
+     "abstract": "Mutations in the sarcomeric protein titin, encoded by TTN, are emerging as a common cause of myopathies. The diagnosis of a TTN-related myopathy is, however, often not straightforward due to clinico-pathological overlap with other myopathies and the prevalence of TTN variants in control populations. Here, we present a combined clinico-pathological, genetic and biophysical approach to the diagnosis of TTN-related myopathies and the pathogenicity ascertainment of TTN missense variants. We identified 30 patients with a primary TTN-related congenital myopathy (CM) and two truncating variants, or one truncating and one missense TTN variant, or homozygous for one TTN missense variant. We found that TTN-related myopathies show considerable overlap with other myopathies but are strongly suggested by a combination of certain clinico-pathological features. Presentation was typically at birth with the clinical course characterized by variable progression of weakness, contractures, scoliosis and respiratory symptoms but sparing of extraocular muscles. Cardiac involvement depended on the variant position. Our biophysical analyses demonstrated that missense mutations associated with CMs are strongly destabilizing and exert their effect when expressed on a truncating background or in homozygosity. We hypothesise that destabilizing TTN missense mutations phenocopy truncating variants and are a key pathogenic feature of recessive titinopathies that might be amenable to therapeutic intervention."
+    },
+    {
+     "pmid": "23975875",
+     "abstract": "OBJECTIVE: To identify causative genes for centronuclear myopathies (CNM), a heterogeneous group of rare inherited muscle disorders that often present in infancy or early life with weakness and hypotonia, using next-generation sequencing of whole exomes and genomes.\nMETHODS: Whole-exome or -genome sequencing was performed in a cohort of 29 unrelated patients with clinicopathologic diagnoses of CNM or related myopathy depleted for cases with mutations of MTM1, DNM2, and BIN1. Immunofluorescence analyses on muscle biopsies, splicing assays, and gel electrophoresis of patient muscle proteins were performed to determine the molecular consequences of mutations of interest.\nRESULTS: Autosomal recessive compound heterozygous truncating mutations of the titin gene, TTN, were identified in 5 individuals. Biochemical analyses demonstrated increased titin degradation and truncated titin proteins in patient muscles, establishing the impact of the mutations.\nCONCLUSIONS: Our study identifies truncating TTN mutations as a cause of congenital myopathy that is reported as CNM. Unlike the classic CNM genes that are all involved in excitation-contraction coupling at the triad, TTN encodes the giant sarcomeric protein titin, which forms a myofibrillar backbone for the components of the contractile machinery. This study expands the phenotypic spectrum associated with TTN mutations and indicates that TTN mutation analysis should be considered in cases of possible CNM without mutations in the classic CNM genes."
+    },
+    {
+     "pmid": "36824152",
+     "abstract": "BACKGROUND: The prognosis of non-small cell lung cancer (NSCLC) patients has been comprehensively studied. However, the prognosis of resectable (stage I-IIIA) lung squamous cell carcinoma (LUSC) has not been thoroughly investigated at genomic and transcriptional levels.\nMETHODS: Data of genomic alterations and transcriptional-level changes of 355 stage I-IIIA LUSC patients were downloaded from The Cancer Genome Atlas (TCGA) database, together with the clinicopathological information (training cohort). A validation cohort of 91 patients was retrospectively recruited. Data were analyzed and figures were plotted using the R software.\nRESULTS: Training cohort was established with 355 patients. TP53 (78%), TTN (68%), CSMD3 (39%), MUT16 (36%) and RYR2 (36%) were genes with the highest mutational frequency. BRINP3, COL11A1, GRIN2B, MUC5B, NLRP3 and TENM3 exhibited significant higher mutational frequency in stage III (P < 0.05). Patients with stage III also exhibited significantly higher tumor mutational burden (TMB) than those with stage I (P < 0.01). The mutational status of 10 genes were found to have significant stratification on patient prognosis. TMB at threshold of 25 percentile (TMB = 2.39 muts/Mb) also significantly stratified the patient prognosis (P = 0.0003). Univariate and multivariate analyses revealed TTN, ADGRB3, MYH7 and MYH15 mutational status and TMB as independent risk factors. Further analysis of transcriptional profile revealed many significantly up- and down-regulated genes, and multivariate analysis found the transcriptional levels of seven genes as independent risk factors. Significant factors from the multivariate analyses were used to establish a Nomogram model to quantify the risk in prognosis of individual LUSC patients. The model was validated with a cohort containing 91 patients, which showed good predicting efficacy and consistency.\nCONCLUSION: The influencing factors of prognosis of stage I-III LUSC patients have been revealed. Risk factors including gender, T stage, cancer location, and the mutational and transcriptional status of several genes were used to establish a Nomogram model to assess the patient prognosis. Subsequent validation proved its effectiveness."
+    },
+    {
+     "pmid": "37461109",
+     "abstract": "BACKGROUND: Dilated cardiomyopathy (DCM) is one of the most frequent causes of heart failure and heart transplantation (HTx). The genetic basis of DCM among patients undergoing HTx remains to be further studied. This study aimed to characterize the genetic basis of DCM HTx in the Chinese population.\nMETHODS: In total, 208 unrelated DCM patients who underwent HTx at Fuwai Hospital between June 2004 and June 2017 were included in this study. Whole-exome sequencing (WES) was performed for all patients. Gene burden analysis, variant classification, and genotype-phenotype correlation analysis were subsequently performed.\nRESULTS: After completing the bioinformatics analysis, gene burden analysis suggested that titin (TTN), filamin C (FLNC) and lamin A/C (LMNA) were significantly enriched with rare protein-altering variants. The frequencies of TTN and FLNC truncating variants in our cohort were 18.8% and 8.7%, respectively. Among the 165 rare variants in high evidence DCM-related genes, 27 (16.4%) and 59 (35.8%) were interpreted as pathogenic (P) and likely pathogenic (LP), respectively. In addition, 41 (47.7%) and 16 (18.6%) of these 86 P/LP variants are located in TTN and FLNC, respectively. The FLNC group contained more patients with NYHA class IV than the P/LP-negative group (FLNC, 16/18 vs. P/LP-negative, 81/123, P = 0.049).\nCONCLUSIONS: Based on WES, we provided a primary genetic spectrum of DCM patients undergoing HTx in the Chinese population. TTN and FLNC harbour the most P/LP variants. FLNC truncation may lead to severe clinical symptoms in DCM patients."
+    }
+   ]
+  },
+  "17:44380911:C:T": {
+   "job_id": "afab3524-71bf-4ca1-b4d0-717720bb8ad4",
+   "gene": "ITGA2B",
+   "hgvs": "c.1361G>A",
+   "rsid": "rs2048591163",
+   "protein": "p.Gly454Asp",
+   "clinvar": [
+    {
+     "variation_id": "000977127",
+     "clnsig": "Likely_pathogenic",
+     "review_status": "reviewed_by_expert_panel",
+     "gene": "ITGA2B"
+    }
+   ],
+   "papers": []
+  },
+  "6:31984403:C:A": {
+   "job_id": "b5f62ef4-f86c-49d7-95f1-ffe84128471f",
+   "gene": "C4A",
+   "hgvs": "c.1040C>A",
+   "rsid": "rs392610",
+   "protein": "p.Ser347Tyr",
+   "clinvar": [
+    {
+     "variation_id": "000982124",
+     "clnsig": "Benign",
+     "review_status": "criteria_provided,_single_submitter",
+     "gene": "C4A"
+    }
+   ],
+   "papers": []
+  },
+  "19:11110685:G:C": {
+   "job_id": "afab3524-71bf-4ca1-b4d0-717720bb8ad4",
+   "gene": "LDLR",
+   "hgvs": "c.974G>C",
+   "rsid": "rs879254746",
+   "protein": "p.Cys325Ser",
+   "clinvar": [
+    {
+     "variation_id": "000801200",
+     "clnsig": "Likely_pathogenic",
+     "review_status": "criteria_provided,_multiple_submitters,_no_conflicts",
+     "gene": "LDLR"
+    }
+   ],
+   "papers": [
+    {
+     "pmid": "41707497",
+     "abstract": "BACKGROUND AND AIMS: Thyroid hormones regulate lipoprotein metabolism-primarily by up-regulating the LDL receptor. Whether TSH relates to LDL-C in hypercholesterolemic children, and whether this depends on familial hypercholesterolemia (FH) status or the underlying defective gene, is uncertain. We evaluated TSH-lipid associations in prepubertal children and tested effect modification by FH status and, within FH, by gene with a pathogenic variant (LDLR vs APOB).\nMETHODS: We performed a cross-sectional study of prepubertal children referred to the Slovenian national tertiary center through the universal FH screening program or cascade screening. Eligibility required concurrent TSH and fasting lipid measurement and completed genetic testing (pathogenic/likely pathogenic variants in LDLR/APOB/PCSK9 vs polygenic hypercholesterolemia).\nRESULTS: Among 738 children, 182 (24.7%) were FH-positive (LDLR 132; APOB 50). In the pooled cohort, TSH did not correlate with age or lipids (all p ≥ 0.050). After sex stratification, TSH correlated with triglycerides only in males (ρ = 0.156; p = 0.012). In FH-positive children, TSH correlated with total cholesterol, LDL-cholesterol, and ApoB (ρ ~ 0.184-0.207; all p < 0.050), with no associations in FH-negative children. Interaction testing confirmed effect modification by FH (TSH × FH β = 0.141 mmol/L per mIU/L, p = 0.023). Within FH-positive children, a positive TSH-LDL-C slope was seen in LDLR carriers (β = 0.237, p = 0.004) but not in APOB carriers (β = -0.065, p = 0.655).\nCONCLUSIONS: TSH was positively associated with LDL-C only in FH due to LDLR variants, not in APOB carriers. These findings suggest that genetic background may shape hormonal sensitivity, and that attention to thyroid status could be particularly relevant in LDLR-FH."
+    },
+    {
+     "pmid": "41473288",
+     "abstract": "BACKGROUND: Inherited variants in the LDL receptor (LDLR) gene are the most common cause of familial hypercholesterolemia (FH), significantly increasing coronary artery disease risk. Early identification of pathogenic LDLR variants enables prompt intervention with lipid-lowering therapies; however, the majority of LDLR variants observed in the population have uncertain or absent clinical classifications, limiting the potential to improve clinical management.\nMETHODS: We developed an innovative, activity-normalized prime editing screening pipeline to measure the impact of 5,184 LDLR coding variants on LDL-cholesterol (LDL-C) uptake. Through pairing a genotypic outcome reporter with every prime editing guide RNA (pegRNA), we adjust phenotypic measurements to account for variable editing efficiency, extending activity normalization to prime editing for the first time at this scale. Further, we use a statistical estimation approach that leverages measurements for all missense variants at a given position to denoise the resulting scores.\nRESULTS: We show that prime editing-mediated reporter editing correlates with endogenous variant installation frequency, allowing activity normalization to improve imputation of LDLR variant effect. Our optimized prime editing assay identifies a broad, continuous spectrum of variant functional effects. We achieve robust separation of pathogenic vs. benign ClinVar variants and concordance between experimentally derived functional scores and LDL-C levels measured in UK Biobank participants. Further, when calibrating the strength of evidence provided by this functional screening data to align with the ACMG/AMP variant interpretation guidelines, and integrating additional sources of evidence, a majority of currently unclassified rare LDLR variants meet evidence thresholds for reclassification. We use the broad coverage of this screen to gain insight into how apolipoproteins bind to LDLR. In particular, we identify and characterize rare LDLR variants that enhance LDL-C uptake through increased interaction with apolipoprotein B. Finally, we compare prime editing-based functional scores with those derived from recent base editing and cDNA-based LDLR variant screens, showing that these approaches all show robust correlation with clinically observed LDL-C levels and computational scores, while prime editing identifies candidate splice-altering coding variants that are not modeled by cDNA screening.\nCONCLUSIONS: Altogether, our approach demonstrates the power of prime editing to significantly improve understanding of how variants in LDLR impact function and contribute to FH."
+    },
+    {
+     "pmid": "33418990",
+     "abstract": "Familial hypercholesterolemia (FH) is a common autosomal codominant disorder, characterized by elevated low-density lipoprotein cholesterol levels causing premature atherosclerotic cardiovascular disease. About 2900 variants of LDLR, APOB, and PCSK9 genes potentially associated with FH have been described earlier. Nevertheless, the genetics of FH in a Russian population is poorly understood. The aim of this study is to present data on the spectrum of LDLR, APOB, and PCSK9 gene variants in a cohort of 595 index Russian patients with FH, as well as an additional systematic analysis of the literature for the period of 1995-2020 on LDLR, APOB and PCSK9 gene variants described in Russian patients with FH. We used targeted and whole genome sequencing to search for variants. Accordingly, when combining our novel data and the data of a systematic literature review, we described 224 variants: 187 variants in LDLR, 14 variants in APOB, and 23 variants in PCSK9. A significant proportion of variants, 81 of 224 (36.1%), were not described earlier in FH patients in other populations and may be specific for Russia. Thus, this study significantly supplements knowledge about the spectrum of variants causing FH in Russia and may contribute to a wider implementation of genetic diagnostics in FH patients in Russia."
+    },
+    {
+     "pmid": "31491741",
+     "abstract": "BACKGROUND AND AIMS: More than 4970 variants in the low-density lipoprotein receptor (LDLR) gene and 350 variants in the proprotein convertase subtilisin/kexin 9 (PCSK9) gene have been reported in familial hypercholesterolemia (FH) patients. However, the effects of these variants on FH pathophysiology have not been fully clarified. We aimed to update the LDLR and PCSK9 variants in Japanese heterozygous FH (HeFH) patients and annotate their clinical significance for the genetic diagnosis of HeFH.\nMETHODS: A genetic analysis of the LDLR and PCSK9 genes was performed in 801 clinically diagnosed HeFH patients. The association of the pathogenic variants with the clinical FH phenotype was examined.\nRESULTS: Pathogenic variants in the LDLR and PCSK9 genes were found in 46% (n = 296) and 7.8% (n = 51) of unrelated FH patients (n = 650), respectively. The prevalence of Achilles tendon thickness was low (44%) in patients harbouring PCSK9 pathogenic variants. Furthermore, 17% of unrelated FH patients harboured one of five frequent LDLR pathogenic variants: c.1845+2T > C, c.1012T > A: p.(Cys338Ser), c.1297G > C: p.(Asp433His), c.1702C > G: p.(Leu568Val), and c.2431A > T: p.(Lys811*). Patients harbouring the c.1845+2T > C and c.1702C > G: p.(Leu568Val) variants had significantly lower serum LDL-cholesterol levels and higher serum HDL-cholesterol levels, respectively, compared with those harbouring the other LDLR pathogenic variants. The proportion of LDLR pathogenic variants was higher in patients with a younger age of coronary artery disease (CAD) onset and significantly decreased as the age of CAD onset increased.\nCONCLUSIONS: This study annotated the clinical significance and characteristics of LDLR and PCSK9 pathogenic variants in Japanese HeFH patients."
+    },
+    {
+     "pmid": "30562117",
+     "abstract": "BACKGROUND: Familial hypercholesterolemia (FH) is an inherited disorder characterized by high plasma LDL-C (low-density lipoprotein-cholesterol) levels. The vast majority of FH patients carry a mutation in the coding region of LDLR, APOB, or PCSK9. We set out to identify the culprit genetic defect in a large family with clinical FH, in whom no mutations were identified in the coding regions of these FH genes.\nMETHODS: Whole genome sequencing was performed in 5 affected and 4 unaffected individuals from a family with an unexplained autosomal dominant FH trait. The effect on splicing of the identified novel intronic LDLR mutation was ascertained by cDNA sequencing. The prevalence of the novel variant was assessed in 1 245 FH patients without an FH causing mutation identified by Sanger sequencing and in 2 154 patients referred for FH analysis by next-generation sequencing (covering the intronic region).\nRESULTS: A novel deep intronic variant in LDLR (c.2140+103G>T) was found to cosegregate with high LDL-C in 5 patients, but was not present in 4 unaffected family members. The variant was shown to result in a 97 nucleotides insertion leading to a frameshift and premature stop codon in exon 15 of LDLR. The prevalence of the intronic variant was 0.24% (3/1245) in a cohort of FH patients without a known FH causing mutation and 0.23% (5/2154) in a population of FH patients referred for analysis by next-generation sequencing. Cosegregation analysis of a second family showed full penetrance of the novel variant with the FH phenotype over 3 generations.\nCONCLUSIONS: The c.2140+103G>T mutation in LDLR is a novel intronic variant identified in FH that cosegregates with the FH phenotype. Our findings underline the need to analyze the intronic regions of LDLR in patients with FH, especially those in whom no mutation is found in the coding regions of LDLR, APOB, or PCSK9."
+    }
+   ]
+  },
+  "6:31994315:G:A": {
+   "job_id": "b5f62ef4-f86c-49d7-95f1-ffe84128471f",
+   "gene": "C4A",
+   "hgvs": "c.2523G>A",
+   "rsid": null,
+   "protein": "p.Met841Ile",
+   "clinvar": [
+    {
+     "variation_id": "004217367",
+     "clnsig": "Uncertain_significance",
+     "review_status": "criteria_provided,_single_submitter",
+     "gene": "C4A"
+    }
+   ],
+   "papers": []
+  },
+  "16:2111365:G:A": {
+   "job_id": "afab3524-71bf-4ca1-b4d0-717720bb8ad4",
+   "gene": "PKD1",
+   "hgvs": "c.3802C>T",
+   "rsid": "rs2092500037",
+   "protein": "p.Gln1268*",
+   "clinvar": [
+    {
+     "variation_id": "003035403",
+     "clnsig": "Pathogenic",
+     "review_status": "criteria_provided,_multiple_submitters,_no_conflicts",
+     "gene": "PKD1"
+    }
+   ],
+   "papers": [
+    {
+     "pmid": "38527221",
+     "abstract": "BACKGROUND: Autosomal dominant polycystic kidney disease (ADPKD) is mainly caused by heterogeneous variants in the PKD1 and PKD2 genes. Genetic analysis of PKD1 has been challenging due to homology with 6 PKD1 pseudogenes and high GC content.\nMETHODS: A single-tube multiplex long-range-PCR and long-read sequencing-based assay termed \"comprehensive analysis of ADPKD\" (CAPKD) was developed and evaluated in 170 unrelated patients by comparing to control methods including next-generation sequencing (NGS) and multiplex ligation-dependent probe amplification.\nRESULTS: CAPKD achieved highly specific analysis of PKD1 with a residual noise ratio of 0.05% for the 6 pseudogenes combined. CAPKD identified PKD1 and PKD2 variants (ranging from variants of uncertain significance to pathogenic) in 160 out of the 170 patients, including 151 single-nucleotide variants (SNVs) and insertion-deletion variants (indels), 6 large deletions, and one large duplication. Compared to NGS, CAPKD additionally identified 2 PKD1 variants (c.78_96dup and c.10729_10732dup). Overall, CAPKD increased the rate of variant detection from 92.9% (158/170) to 94.1% (160/170), and the rate of diagnosis with pathogenic or likely pathogenic variants from 82.4% (140/170) to 83.5% (142/170). CAPKD also directly determined the cis-/trans-configurations in 11 samples with 2 or 3 SNVs/indels, and the breakpoints of 6 large deletions and one large duplication, including 2 breakpoints in the intron 21 AG-repeat of PKD1, which could only be correctly characterized by aligning to T2T-CHM13.\nCONCLUSIONS: CAPKD represents a comprehensive and specific assay toward full characterization of PKD1 and PKD2 variants, and improves the genetic diagnosis for ADPKD."
+    },
+    {
+     "pmid": "37509056",
+     "abstract": "BACKGROUND: Autosomal dominant polycystic kidney disease (ADPKD) occurs in 1 in 500-4000 people worldwide. Genetic mutation is a biomarker for predicting renal dysfunction in patients with ADPKD. In this study, we performed a genetic analysis of Japanese patients with ADPKD to investigate the prognostic utility of genetic mutations in predicting renal function outcomes.\nMETHODS: Patients clinically diagnosed with ADPKD underwent a panel genetic test for germline mutations in PKD1 and PKD2. This study was conducted with the approval of the Ethics Committee of Juntendo University (no. 2019107).\nRESULTS: Of 436 patients, 366 (83.9%) had genetic mutations. Notably, patients with PKD1 mutation had a significantly decreased ΔeGFR/year compared to patients with PKD2 mutation, indicating a progression of renal dysfunction (-3.50 vs. -2.04 mL/min/1.73 m2/year, p = 0.066). Furthermore, PKD1 truncated mutations had a significantly decreased ΔeGFR/year compared to PKD1 non-truncated mutations in the population aged over 65 years (-6.56 vs. -2.16 mL/min/1.73 m2/year, p = 0.049). Multivariate analysis showed that PKD1 mutation was a more significant risk factor than PKD2 mutation (odds ratio, 1.81; 95% confidence interval, 1.11-3.16; p = 0.020).\nCONCLUSIONS: The analysis of germline mutations can predict renal prognosis in Japanese patients with ADPKD, and PKD1 mutation is a biomarker of ADPKD."
+    },
+    {
+     "pmid": "35965273",
+     "abstract": "Autosomal dominant polycystic kidney disease (ADPKD), among the most common human genetic conditions and a frequent etiology of kidney failure, is primarily caused by heterozygous PKD1 mutations. Kidney cyst formation occurs when PKD1 dosage falls below a critical threshold. However, no framework exists to harness the remaining allele or reverse PKD1 decline. Here, we show that mRNAs produced by the noninactivated PKD1 allele are repressed via their 3'-UTR miR-17 binding element. Eliminating this motif (Pkd1∆17) improves mRNA stability, raises Polycystin-1 levels, and alleviates cyst growth in cellular, ex vivo, and mouse PKD models. Remarkably, Pkd2 is also inhibited via its 3'-UTR miR-17 motif, and Pkd2∆17-induced Polycystin-2 derepression retards cyst growth in Pkd1-mutant models. Moreover, acutely blocking Pkd1/2 cis-inhibition, including after cyst onset, attenuates murine PKD. Finally, modeling PKD1∆17 or PKD2∆17 alleles in patient-derived primary ADPKD cultures leads to smaller cysts, reduced proliferation, lower pCreb1 expression, and improved mitochondrial membrane potential. Thus, evading 3'-UTR cis-interference and enhancing PKD1/2 mRNA translation is a potentially mutation-agnostic ADPKD-arresting approach."
+    },
+    {
+     "pmid": "33168999",
+     "abstract": "PURPOSE: To investigate the prevalence of biallelic PKD1 and PKD2 variants underlying very early onset (VEO) polycystic kidney disease (PKD) in a large international pediatric cohort referred for clinical indications over a 10-year period (2010-2020).\nMETHODS: All samples were tested by Sanger sequencing and multiplex ligation-dependent probe amplification (MLPA) of PKD1 and PKD2 genes and/or a next-generation sequencing panel of 15 additional cystic genes including PKHD1 and HNF1B. Two patients underwent exome or genome sequencing.\nRESULTS: Likely causative PKD1 or PKD2 variants were detected in 30 infants with PKD-VEO, 16 of whom presented in utero. Twenty-one of 30 (70%) had two variants with biallelic in trans inheritance confirmed in 16/21, 1 infant had biallelic PKD2 variants, and 2 infants had digenic PKD1/PKD2 variants. There was no known family history of ADPKD in 13 families (43%) and a de novo pathogenic variant was confirmed in 6 families (23%).\nCONCLUSION: We report a high prevalence of hypomorphic PKD1 variants and likely biallelic disease in infants presenting with PKD-VEO with major implications for reproductive counseling. The diagnostic interpretation and reporting of these variants however remains challenging using current American College of Medical Genetics and Genomics/Association for Molecular Pathology (ACMG/AMP) and Association of Clinical Genetic Science (ACGS) variant classification guidelines in PKD-VEO and other diseases affected by similar variants with incomplete penetrance."
+    },
+    {
+     "pmid": "11115377",
+     "abstract": "Mutation screening of the major autosomal dominant polycystic kidney disease (ADPKD) locus, PKD1, has proved difficult because of the large transcript and complex reiterated gene region. We have developed methods, employing long polymerase chain reaction (PCR) and specific reverse transcription-PCR, to amplify all of the PKD1 coding area. The gene was screened for mutations in 131 unrelated patients with ADPKD, using the protein-truncation test and direct sequencing. Mutations were identified in 57 families, and, including 24 previously characterized changes from this cohort, a detection rate of 52.3% was achieved in 155 families. Mutations were found in all areas of the gene, from exons 1 to 46, with no clear hotspot identified. There was no significant difference in mutation frequency between the single-copy and duplicated areas, but mutations were more than twice as frequent in the 3' half of the gene, compared with the 5' half. The majority of changes were predicted to truncate the protein through nonsense mutations (32%), insertions or deletions (29.6%), or splicing changes (6.2%), although the figures were biased by the methods employed, and, in sequenced areas, approximately 50% of all mutations were missense or in-frame. Studies elsewhere have suggested that gene conversion may be a significant cause of mutation at PKD1, but only 3 of 69 different mutations matched PKD1-like HG sequence. A relatively high rate of new PKD1 mutation was calculated, 1.8x10-5 mutations per generation, consistent with the many different mutations identified (69 in 81 pedigrees) and suggesting significant selection against mutant alleles. The mutation detection rate, in this study, of >50% is comparable to that achieved for other large multiexon genes and shows the feasibility of genetic diagnosis in this disorder."
+    }
+   ]
+  },
+  "11:47335120:G:A": {
+   "job_id": "afab3524-71bf-4ca1-b4d0-717720bb8ad4",
+   "gene": "MYBPC3",
+   "hgvs": "c.2827C>T",
+   "rsid": "rs387907267",
+   "protein": "p.Arg943*",
+   "clinvar": [
+    {
+     "variation_id": "000037039",
+     "clnsig": "Pathogenic",
+     "review_status": "criteria_provided,_multiple_submitters,_no_conflicts",
+     "gene": "MYBPC3"
+    }
+   ],
+   "papers": [
+    {
+     "pmid": "40250125",
+     "abstract": "Hypertrophic cardiomyopathy (HCM) is often caused by pathogenic or likely pathogenic variants, of which 30-50 % involve a variant in the gene encoding cardiac myosin-binding protein-C (MYBPC3). We generated human induced pluripotent stem cell lines from five individuals from two families carrying a pathogenic Dutch MYBPC3 founder variant: c.2373insG (n = 2) and c.2827C > T (n = 3), with highly variable disease expression. Peripheral blood mononuclear cells were reprogrammed using episomal plasmids. All cell lines express pluripotent markers, exhibit a normal karyotype, and could differentiate into derivatives of each germ layers in vitro. These cell lines can serve as disease model to investigate HCM pathogenesis."
+    },
+    {
+     "pmid": "33532905",
+     "abstract": "BACKGROUND: Hypertrophic cardiomyopathy (HCM) is the most prevalent monogenic heart disease, commonly caused by truncating variants in the MYBPC3 gene. HCM is an important cause of sudden cardiac death; however, overall prognosis is good and penetrance in genotype-positive individuals is incomplete. The underlying mechanisms are poorly understood and risk stratification remains limited.\nAIM: To create a nationwide cohort of carriers of truncating MYBPC3 variants for identification of predictive biomarkers for HCM development and progression.\nMETHODS: In the multicentre, observational BIO FOr CARe (Identification of BIOmarkers of hypertrophic cardiomyopathy development and progression in Dutch MYBPC3 FOunder variant CARriers) cohort, carriers of the c.2373dupG, c.2827C > T, c.2864_2865delCT and c.3776delA MYBPC3 variants are included and prospectively undergo longitudinal blood collection. Clinical data are collected from first presentation onwards. The primary outcome constitutes a composite endpoint of HCM progression (maximum wall thickness ≥ 20 mm, septal reduction therapy, heart failure occurrence, sustained ventricular arrhythmia and sudden cardiac death).\nRESULTS: So far, 250 subjects (median age 54.9 years (interquartile range 43.3, 66.6), 54.8% male) have been included. HCM was diagnosed in 169 subjects and dilated cardiomyopathy in 4. The primary outcome was met in 115 subjects. Blood samples were collected from 131 subjects.\nCONCLUSION: BIO FOr CARe is a genetically homogeneous, phenotypically heterogeneous cohort incorporating a clinical data registry and longitudinal blood collection. This provides a unique opportunity to study biomarkers for HCM development and prognosis. The established infrastructure can be extended to study other genetic variants. Other centres are invited to join our consortium."
+    },
+    {
+     "pmid": "25335496",
+     "abstract": "Familial hypertrophic cardiomyopathy (HCM) is usually caused by autosomal dominant pathogenic mutations in genes encoding sarcomeric or sarcomere-associated cardiac muscle proteins. The disease mainly affects adults, although young children with severe HCM have also been reported. We describe four unrelated neonates with lethal cardiomyopathy, and performed molecular studies to identify the genetic defect. We also present a literature overview of reported patients with compound heterozygous or homozygous pathogenic MYBPC3 mutations and describe their clinical characteristics. All four children presented with feeding difficulties, failure to thrive, and dyspnea. They died from cardiac failure before age 13 weeks. Features of left ventricular noncompaction were diagnosed in three patients. In the fourth, hypertrabeculation was not a clear feature, but could not be excluded. All of them had septal defects. Two patients were compound heterozygotes for the pathogenic c.2373dup p.(Trp792fs) and c.2827C>T p.(Arg943*) mutations, and two were homozygous for the c.2373dup and c.2827C>T mutations. All patients with biallelic truncating pathogenic mutations in MYBPC3 reported so far (n=21) were diagnosed with severe cardiomyopathy and/or died within the first few months of life. In 62% (13/21), septal defects or a patent ductus arteriosus accompanied cardiomyopathy. In contrast to heterozygous pathogenic mutations, homozygous or compound heterozygous truncating pathogenic MYBPC3 mutations cause severe neonatal cardiomyopathy with features of left ventricular noncompaction and septal defects in approximately 60% of patients."
+    },
+    {
+     "pmid": "40450116",
+     "abstract": "MYBPC3 pathogenic variants are the most common cause of hypertrophic cardiomyopathy (HCM) and are associated with significant phenotypic heterogeneity. Despite their pathogenic potential, MYBPC3 founder variants persist within specific populations. This study investigates the MYBPC3 c.2309-2 A > G splice variant hypothesizing its founder origin in central Italy. The aim was to confirm the presence of a common haplotype, assess its molecular and clinical impact, and compare the phenotype with that of other MYBPC3 founder variants. Among the 5251 HCM patients recruited at eight Italian referral centers, 1108 probands (21.1%) were identified as carriers of pathogenic or likely pathogenic MYBPC3 variants, and among these, 11.6% carried the c.2309-2 A > G variant. Haplotype reconstruction using short tandem repeats and tag-SNPs revealed a unique 5.2 Mb haplotype segregating with the c.2309-2 A > G variant in all carriers. Age estimation suggested that the variant originated approximately 481 years ago, likely in the Lazio region with clustering in Rome. Clinically, carriers exhibited variable expressivity with age-and sex-dependent penetrance. Males showed earlier onset, higher penetrance and greater disease severity compared to females. RNA analysis showed the retention of both introns 23 and 24, and significantly reduced MYBPC3 expression consistent with haploinsufficiency. Comparative analysis with other MYBPC3 founder variants highlighted differences in phenotypic expression, particularly in left ventricular wall thickness and clinical outcomes. This study establishes c.2309-2 A > G as an Italian MYBPC3 founder mutation, enhancing the understanding of HCM genetics and regional founder effects. These findings emphasize the importance of targeted genetic screening and personalized management for MYBPC3 c.2309-2 A > G carriers."
+    },
+    {
+     "pmid": "38762696",
+     "abstract": "Hypertrophic cardiomyopathy (HCM) is frequently caused by mutations in the MYPBC3 gene, which encodes the cardiac myosin-binding protein C (cMyBP-C). Most pathogenic variants in MYPBC3 are either nonsense mutations or result in frameshifts, suggesting that the primary disease mechanism involves reduced functional cMyBP-C protein levels within sarcomeres. However, a subset of MYPBC3 variants are missense mutations, and the molecular mechanisms underlying their pathogenicity remain elusive. Upon in vitro differentiation into cardiomyocytes, induced pluripotent stem cells (iPSCs) derived from HCM patients represent a valuable resource for disease modeling. In this study, we generated two iPSC lines from peripheral blood mononuclear cells (PBMCs) of a female with early onset and severe HCM linked to the MYBPC3: c.772G > A variant. Although this variant was initially classified as a missense mutation, recent studies indicate that it interferes with splicing and results in a frameshift. The generated iPSC lines exhibit a normal karyotype and display hallmark characteristics of pluripotency, including the ability to undergo trilineage differentiation. These novel iPSCs expand the existing repertoire of MYPBC3-mutated cell lines, broadening the spectrum of resources for exploring how diverse mutations induce HCM. They additionally offer a platform to study potential secondary genetic elements contributing to the pronounced disease severity observed in this individual."
+    }
+   ]
+  },
+  "15:42392720:G:T": {
+   "job_id": "850e259e-d2de-4be5-a454-c1848ec26681",
+   "gene": "CAPN3",
+   "hgvs": "c.1027G>T",
+   "rsid": null,
+   "protein": null,
+   "clinvar": [
+    {
+     "variation_id": "000497182",
+     "clnsig": "Pathogenic",
+     "review_status": "reviewed_by_expert_panel",
+     "gene": "CAPN3"
+    }
+   ],
+   "papers": [
+    {
+     "pmid": "41633215",
+     "abstract": "BACKGROUND: Limb-girdle muscular dystrophies (LGMDs) are a group of genetic disorders marked by progressive weakness and atrophy of proximal limb muscles. Calpainopathy is the most prevalent autosomal recessive form (LGMD-R1), caused by biallelic variants in the CAPN3 gene, whereas the less common autosomal dominant (LGMD-D4) results from a heterozygous variation.\nMETHODS: This retrospective study elaborates on the clinical and molecular characteristics of patients with CAPN3-related dystrophies in an Egyptian cohort of 48 LGMD patients.\nRESULTS: Exome sequencing identified 13 CAPN3 variants in 12 LGMD-R1 patients and one with LGMD-D4. Among these, two novel missense variants were described: c.581C>T (p.Ser194Phe) and c.1536G>C (p.Glu512Asp). More than half of the revealed variants were missense mutations, a finding that is consistent with previous studies in other populations. A genotype-phenotype correlation could not be established, particularly due to the presence of inter- and intrafamilial variability. This study supports the increased prevalence of (c.1343G>A, p.Arg448His) and (c.1027G>T, p.Glu343∗) variants in Egyptian patients.\nCONCLUSION: Given the high rate of consanguinity in Egypt, further extensive studies focusing on the genetic modifiers in the disease progression and the role of environmental factors are recommended."
+    }
+   ]
+  },
+  "9:123371419:G:A": {
+   "job_id": "afab3524-71bf-4ca1-b4d0-717720bb8ad4",
+   "gene": "CRB2",
+   "hgvs": "c.2277G>A",
+   "rsid": "rs375072557",
+   "protein": "p.Trp759*",
+   "clinvar": [
+    {
+     "variation_id": "000180704",
+     "clnsig": "Pathogenic",
+     "review_status": "criteria_provided,_multiple_submitters,_no_conflicts",
+     "gene": "CRB2"
+    }
+   ],
+   "papers": [
+    {
+     "pmid": "25557780",
+     "abstract": "We report five fetuses and a child from three families who shared a phenotype comprising cerebral ventriculomegaly and echogenic kidneys with histopathological findings of congenital nephrosis. The presenting features were greatly elevated maternal serum alpha-fetoprotein (MSAFP) or amniotic fluid alpha-fetoprotein (AFAFP) levels or abnormalities visualized on ultrasound scan during the second trimester of pregnancy. Exome sequencing revealed deleterious sequence variants in Crumbs, Drosophila, Homolog of, 2 (CRB2) consistent with autosomal-recessive inheritance. Two fetuses with cerebral ventriculomegaly and renal microcysts were compound heterozygotes for p.Asn800Lys and p.Trp759Ter, one fetus with renal microcysts was a compound heterozygote for p.Glu643Ala and p.Asn800Lys, and one child with cerebral ventriculomegaly, periventricular heterotopias, echogenic kidneys, and renal failure was homozygous for p.Arg633Trp in CRB2. Examination of the kidneys in one fetus showed tubular cysts at the corticomedullary junction and diffuse effacement of the epithelial foot processes and microvillous transformation of the renal podocytes, findings that were similar to those reported in congenital nephrotic syndrome, Finnish type, that is caused by mutations in nephrin (NPHS1). Loss of function for crb2b and nphs1 in Danio rerio were previously shown to result in loss of the slit diaphragms of the podocytes, leading to the hypothesis that nephrosis develops from an inability to develop a functional glomerular barrier. We conclude that the phenotype associated with CRB2 mutations is pleiotropic and that the condition is an important consideration in the evaluation of high MSAFP/AFAFP where a renal cause is suspected."
+    },
+    {
+     "pmid": "27004616",
+     "abstract": "Sequence variants in CRB2 cause a syndrome with greatly elevated maternal serum alpha-fetoprotein and amniotic fluid alpha-fetoprotein levels, cerebral ventriculomegaly and renal findings similar to Finnish congenital nephrosis. All reported patients have been homozygotes or compound heterozygotes for sequence variants in the Crumbs, Drosophila, Homolog of, 2 (CRB2) genes. Variants affecting CRB2 function have also been identified in four families with steroid resistant nephrotic syndrome, but without any other known systemic findings. We ascertained five, previously unreported individuals with biallelic variants in CRB2 that were predicted to affect function. We compiled the clinical features of reported cases and reviewed available literature for cases with features suggestive of CRB2-related syndrome in order to better understand the phenotypic and genotypic manifestations. Phenotypic analyses showed that ventriculomegaly was a common clinical manifestation (9/11 confirmed cases), in contrast to the original reports, in which patients were ascertained due to renal disease. Two children had minor eye findings and one was diagnosed with a B-cell lymphoma. Further genetic analysis identified one family with two affected siblings who were both heterozygous for a variant in NPHS2 predicted to affect function and separate families with sequence variants in NPHS4 and BBS7 in addition to the CRB2 variants. Our report expands the clinical phenotype of CRB2-related syndrome and establishes ventriculomegaly and hydrocephalus as frequent manifestations. We found additional sequence variants in genes involved in kidney development and ciliopathies in patients with CRB2-related syndrome, suggesting that these variants may modify the phenotype."
+    },
+    {
+     "pmid": "27867342",
+     "abstract": "The family of vertebrate Crumbs proteins, homologous to Drosophila Crumbs (Crb), share large extracellular domains with epidermal growth factor-like repeats and laminin-globular domains, a single transmembrane domain, and a short intracellular C-terminus containing a single membrane proximal 4.1/ezrin/radixin/moesin-binding domain and PSD-95/Discs large/ZO-1-binding motifs. There are 3 Crb genes in humans - Crumbs homolog-1 (CRB1), Crumbs homolog-2 (CRB2), and Crumbs homolog-3 (CRB3). Bilallelic loss-of-function mutations in CRB1 cause visual impairment, with Leber's congenital amaurosis and retinitis pigmentosa, whereas CRB2 mutations are associated with raised maternal serum and amniotic fluid alpha feto-protein levels, ventriculomegaly/hydrocephalus, and renal disease, ranging from focal segmental glomerulosclerosis to congenital Finnish nephrosis. CRB3 has not yet been associated with human disease. In this review, we summarize the phenotypic findings associated with deleterious sequence variants in CRB1 and CRB2. We discuss the mutational spectrum, animal models of loss of function for both genes and speculate on the likely mechanisms of disease."
+    }
+   ]
+  },
+  "Y:14951805:C:T": {
+   "job_id": "3311189b-2649-439e-ae80-5c9a9a32f266",
+   "gene": "USP9Y",
+   "hgvs": "c.5353C>T",
+   "rsid": null,
+   "protein": null,
+   "clinvar": [],
+   "papers": [
+    {
+     "pmid": "39742627",
+     "abstract": "Human embryonic stem cell (hESC) lines are vital tools for studying gene function, disease modeling, and therapy. We generated a USP9Y knockout hESC line using CRISPR-Cas9 in the male-derived H1 line. Targeted deletion of the USP9Y gene was confirmed via PCR and sequencing. The modified line retained pluripotency markers, exhibited a normal karyotype, and differentiated into all three germ layers. This model provides a valuable platform for studying USP9Y's role in human development and male infertility, offering insights into related disorders and therapeutic potential."
+    },
+    {
+     "pmid": "10581029",
+     "abstract": "In humans, deletion of any one of three Y-chromosomal regions- AZFa, AZFb or AZFc-disrupts spermatogenesis, causing infertility in otherwise healthy men. Although candidate genes have been identified in all three regions, no case of spermatogenic failure has been traced to a point mutation in a Y-linked gene, or to a deletion of a single Y-linked gene. We sequenced the AZFa region of the Y chromosome and identified two functional genes previously described: USP9Y (also known as DFFRY) and DBY (refs 7,8). Screening of the two genes in 576 infertile and 96 fertile men revealed several sequence variants, most of which appear to be heritable and of little functional consequence. We found one de novo mutation in USP9Y: a 4-bp deletion in a splice-donor site, causing an exon to be skipped and protein truncation. This mutation was present in a man with nonobstructive azoospermia (that is, no sperm was detected in semen), but absent in his fertile brother, suggesting that the USP9Y mutation caused spermatogenic failure. We also identified a single-gene deletion associated with spermatogenic failure, again involving USP9Y, by re-analysing a published study."
+    },
+    {
+     "pmid": "12895410",
+     "abstract": "Deletions of USP9Y have been observed among infertile males with defective spermatogenesis. Therefore, the gene has been designated as a male infertility gene on the Y chromosome. However, it remains to be determined how male infertility results from deletions of this gene. In order to initiate an investigation into the cellular functions of USP9Y in male germ cell development, in the present study we characterized the enzymatic specificity of USP9Y. Our results show that both USP9Y and Fam, the mouse infertility protein Usp9x, possess a protease activity specific to ubiquitin. These results suggest that, through de-ubiquitination, USP9Y may stabilize a specific target protein that is important for male germ cell development."
+    },
+    {
+     "pmid": "16893908",
+     "abstract": "Deletions of the azoospermia factor (AZF) regions of the Y chromosome are associated with severe spermatogenic failure and represent the most frequent molecular genetic cause of azoospermia and severe oligozoospermia. The exact role of the candidate AZF genes is largely unknown due to both the extreme rarity of naturally occurring AZF gene-specific mutations and the lack of functional assays. Here, we report the fine characterization of two different deletions in the USP9Y gene (one of the two candidate genes in the AZFa region), which have been transmitted through natural conception in two unrelated families. The associated mild testicular phenotype, in both cases, is in sharp contrast with that of the two previously reported infertile patients bearing a mutation of the same gene. In conclusion, to date, the USP9Y gene has been considered as one of the major Y-linked spermatogenesis genes, based on both its position within the AZFa region and previous reports that correlated USP9Y mutation to severe spermatogenic failure and infertility. This view is now substantially changed because our findings clearly demonstrate that during human spermatogenesis, USP9Y is more likely a fine tuner that improves efficiency, rather than a provider of an essential function. More importantly, the observed natural conceptions suggest that the protein is not required for the final sperm maturation process or for the acquisition of sperm fertilizing ability, providing a new perspective on the role played by the USP9Y gene in male fertility."
+    },
+    {
+     "pmid": "19246359",
+     "abstract": "Deletions in the azoospermia factor region AZFa on the human Y chromosome and, more specifically, in the region that encompasses the ubiquitin-specific peptidase 9, Y-linked gene USP9Y have been implicated in infertility associated with oligospermia and azoospermia. We have characterized in detail a deletion in AZFa that results in an absence of USP9Y in a normospermic man and his brother and father. The association of this large deletion with normal fertility shows that USP9Y, hitherto considered a candidate gene for infertility and azoospermia, does not have a key role in male reproduction. These results suggest that it may not be necessary to consider USP9Y when screening the Y chromosome of infertile or subfertile men for microdeletions."
+    }
+   ]
+  }
+ }
+}

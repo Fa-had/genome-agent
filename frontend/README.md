@@ -9,7 +9,7 @@ npm ci
 npm run dev          # http://localhost:3000, /api/* is forwarded to http://localhost:8000
 npm run typecheck    # generates route types, then tsc
 npm run lint
-npm run test:unit    # Node's built-in runner: lib/*.test.mts (the FASTA aligner)
+npm run test:unit    # Node's built-in runner: lib/*.test.mts
 npm run gen:types    # regenerate lib/api/types.ts from the running API (http://localhost:8000/api/openapi.json)
 ```
 Run `gen:types` after every API change and commit `lib/api/types.ts`. Never edit it by hand.
@@ -20,12 +20,12 @@ Run `gen:types` after every API change and commit `lib/api/types.ts`. Never edit
 | `/login`, `/register` | Auth (split layout) | real API |
 | `/` | Dashboard, empty state, "Run demo job" | real API |
 | `/analyses/new` | Upload with progress, QC settings, privacy checkbox, upload errors | real API |
-| `/jobs/[id]` | Queued, running (live pipeline + log), failed (retry) | real API, polls `/events` every 2 s |
+| `/jobs/[id]` | Queued, running (live pipeline + log, cancel), failed (retry) | real API, polls `/events` every 2 s |
 | `/jobs/[id]/summary` | Stats, charts, top candidates | job counts real, rest **preview** |
-| `/jobs/[id]/variants` | Table, filters, detail drawer | **preview** |
+| `/jobs/[id]/variants` | Table, filters, detail drawer with genome view (IGV.js, DNA from our API only) | real API |
 | `/jobs/[id]/chat` | Chat | real API, answers are streamed |
 | `/jobs/[id]/report` | Report | real report, Markdown and PDF download |
-| `/fasta` | FASTA compare | runs in the browser (preview aligner, up to 2,000 bp) |
+| `/fasta` | FASTA compare | real API (Biopython on the server, up to 10,000 bp per sequence) |
 
 ## Rules
 - Call the API only through `lib/api/client.ts` (typed, same-origin, sends the httpOnly cookie).

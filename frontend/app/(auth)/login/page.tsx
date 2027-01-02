@@ -5,11 +5,12 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { AuthSplit } from "@/components/shell/auth-split";
-import { safeNext, useSession } from "@/components/shell/session";
+import { useSession } from "@/components/shell/session";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
 import { api, unwrap } from "@/lib/api/client";
 import { describeError } from "@/lib/api/errors";
+import { safeNext } from "@/lib/safe-next";
 
 export default function LoginPage() {
   const router = useRouter();

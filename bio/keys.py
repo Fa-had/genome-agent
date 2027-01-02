@@ -10,14 +10,19 @@ the same indel at different positions can still differ (edge cases: T-21).
 import re
 
 PRIMARY_CHROMS = [*(str(i) for i in range(1, 23)), "X", "Y", "MT"]
+# RefSeq names of the human chromosomes, e.g. NC_000023.11 (the version depends on the build).
+_REFSEQ = re.compile(r"^NC_(?:0000(0[1-9]|1\d|2[0-4])|(012920))(?:\.\d+)?$", re.IGNORECASE)
 _BASES = re.compile(r"^[ACGT]+$")
 
 
 def normalize_chrom(chrom: str) -> str:
-    """'chr1' -> '1', 'chrM'/'M'/'MT' -> 'MT', 'chrx' -> 'X'. Other names are kept as given."""
+    """'chr1' -> '1', 'chrM'/'M'/'MT' -> 'MT', 'chrx' -> 'X', 'NC_000023.11' -> 'X'.
+    Other names are kept as given."""
     c = chrom.strip()
     if c.lower().startswith("chr"):
         c = c[3:]
+    if match := _REFSEQ.match(c):
+        return "MT" if match[2] else PRIMARY_CHROMS[int(match[1]) - 1]
     up = c.upper()
     if up in ("M", "MT"):
         return "MT"

@@ -23,11 +23,18 @@ test("a missing file name falls back to a default", async () => {
   assert.equal((await fetchDownload("job-1", "pdf", answer(200))).filename, "job-report.pdf");
 });
 
+test("the Markdown report uses the same request and messages", async () => {
+  const { blob, filename } = await fetchDownload("job-1", "md", async () => new Response("# R"));
+  assert.deepEqual([await blob.text(), filename], ["# R", "job-report.md"]);
+  await assert.rejects(fetchDownload("job-1", "md", answer(500)), /Markdown file could not be created/);
+});
+
 test("each PDF failure gives a clear message", async () => {
   await assert.rejects(fetchDownload("job-1", "pdf", answer(404, "The report is not ready yet")), /not ready yet/);
   await assert.rejects(fetchDownload("job-1", "pdf", answer(404, "Job not found")), /This job no longer exists/);
   await assert.rejects(fetchDownload("job-1", "pdf", answer(403)), /do not have access/);
   await assert.rejects(fetchDownload("job-1", "pdf", answer(401)), /Log in again/);
+  await assert.rejects(fetchDownload("job-1", "pdf", answer(401)), { status: 401 }); // the page then opens the login page
   await assert.rejects(fetchDownload("job-1", "pdf", answer(500)), /could not be created/);
   const offline = async () => {
     throw new TypeError("Failed to fetch");

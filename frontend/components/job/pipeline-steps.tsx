@@ -2,6 +2,7 @@ import { Check } from "lucide-react";
 
 import { Card, CardTitle } from "@/components/ui/card";
 import type { Job, JobEvent } from "@/lib/api/client";
+import { stoppedDetail } from "@/lib/job-cancel";
 import { PIPELINE } from "@/lib/pipeline";
 import { cn } from "@/lib/utils";
 
@@ -44,7 +45,7 @@ export function PipelineSteps({
 
           let detail: string = step.detail;
           if (s === "done") detail = messages[step.key] ?? step.detail;
-          else if (s === "failed") detail = `Failed: ${error ?? "see the log"}`;
+          else if (s === "failed") detail = stoppedDetail(error);
           else if (s === "current") detail = messages[step.key] ?? step.detail;
           else if (state === "failed" || waiting) detail = "Not started";
 

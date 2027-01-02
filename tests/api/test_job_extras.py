@@ -1,9 +1,13 @@
-"""Job name, counts, queue position, the demo job and retry (needed by the frontend)."""
+"""Job name, counts, queue position, the demo job, retry and cancel (needed by the frontend)."""
+
+import uuid
+
+import pytest
 
 from agents import pipeline
 from app.core.config import settings
 from tests.api.conftest import UPLOAD, make_client, upload, vcf_bytes
-from worker.main import process_one
+from worker.main import UNEXPECTED, process_one
 from worker.store import JobStore
 
 
@@ -88,7 +92,7 @@ def test_a_failed_job_can_be_retried_and_resumes_from_its_saved_step(user, db, m
     process_one(JobStore(settings.database_url), pipeline.run_job)
     failed = user.get(f"/api/jobs/{jid}").json()
     assert (
-        failed["state"] == "failed" and failed["step"] == "qc_filter" and "503" in failed["error"]
+        failed["state"] == "failed" and failed["step"] == "qc_filter" and failed["error"] == UNEXPECTED
     )
 
     monkeypatch.setitem(pipeline.STEP_FUNCS, "annotate", real)  # the API is back
@@ -114,3 +118,38 @@ def test_retry_rules(user, db):
     db.execute("UPDATE jobs SET file_path = '/gone.vcf' WHERE id = %s", (jid,))
     r = user.post(f"/api/jobs/{jid}/retry")
     assert r.status_code == 410 and r.json()["error"]["code"] == "FILE_DELETED"
+
+
+@pytest.mark.parametrize("state", ["queued", "running"])
+def test_cancel_fails_an_active_job_and_retry_still_works(user, db, state):
+    jid = upload(user, vcf_bytes()).json()["id"]
+    db.execute("UPDATE jobs SET state = %s, locked_by = 'w1' WHERE id = %s", (state, jid))
+    r = user.post(f"/api/jobs/{jid}/cancel")
+    assert r.status_code == 200
+    assert r.json()["state"] == "failed" and r.json()["error"] == "Cancelled by you"
+    assert r.json()["finished_at"] and r.json()["queue_position"] is None
+    events = user.get(f"/api/jobs/{jid}/events?after=0").json()["events"]
+    assert events[-1]["message"] == "Cancelled by you"
+    assert JobStore(settings.database_url).claim_next() is None  # the worker leaves it alone
+
+    r = user.post(f"/api/jobs/{jid}/retry")
+    assert r.status_code == 200 and r.json()["state"] == "queued" and r.json()["error"] is None
+
+
+@pytest.mark.parametrize("state", ["done", "failed"])
+def test_cancel_of_a_finished_job_is_409_and_changes_nothing(user, db, state):
+    jid = upload(user, vcf_bytes()).json()["id"]
+    db.execute("UPDATE jobs SET state = %s, error = 'old' WHERE id = %s", (state, jid))
+    r = user.post(f"/api/jobs/{jid}/cancel")
+    assert r.status_code == 409 and r.json()["error"]["code"] == "INVALID_STATE"
+    job = user.get(f"/api/jobs/{jid}").json()
+    assert job["state"] == state and job["error"] == "old"
+
+
+def test_cancel_checks_the_job_id_and_the_owner(user):
+    r = user.post(f"/api/jobs/{uuid.uuid4()}/cancel")
+    assert r.status_code == 404 and r.json()["error"]["code"] == "NOT_FOUND"
+    jid = upload(user, vcf_bytes()).json()["id"]
+    r = make_client("other@example.com").post(f"/api/jobs/{jid}/cancel")
+    assert r.status_code == 403 and r.json()["error"]["code"] == "NOT_OWNER"
+    assert user.get(f"/api/jobs/{jid}").json()["state"] == "queued"

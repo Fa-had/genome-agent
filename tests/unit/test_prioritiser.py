@@ -134,6 +134,7 @@ def test_prediction_points(tool, value, expected):
         ({"clinvar_sig": "Pathogenic", "clinvar_review": None}, ["low_review_stars"]),
         ({}, []),  # not in ClinVar: nothing to say about its review status
         ({"gnomad_af": None}, ["missing_gnomad"]),
+        ({"gnomad_af": None, "gnomad_checked": False}, ["gnomad_not_checked"]),
     ],
 )
 def test_uncertainty_flags(values, flags):
@@ -196,3 +197,9 @@ def test_spiked_pathogenic_variant_is_in_the_top_20_in_any_input_order():
     for seed in range(5):
         random.Random(seed).shuffle(rows)
         assert rank_variants(rows) == expected
+
+
+@pytest.mark.parametrize("checked, points", [(False, 0), (None, 3)])  # None: a source answered
+def test_no_rarity_points_when_gnomad_was_never_checked(checked, points):
+    result = score_variant(variant(gnomad_af=None, qual=50, gnomad_checked=checked))
+    assert result.breakdown["rarity"] == points

@@ -11,7 +11,7 @@ import psycopg
 from fastapi import APIRouter, File, Form, Query, Response, UploadFile
 from pydantic import BaseModel
 
-from agents.state import STEPS
+from agents.state import STEPS, result_warnings
 from app.api.deps import CurrentUser, Database, OwnedJob
 from app.core.config import settings
 from app.core.errors import ApiError, ErrorResponse
@@ -53,6 +53,7 @@ class JobOut(BaseModel):
     n_passed_qc: int | None  # variants that passed QC, once step 3 is done
     queue_position: int | None  # 1 = next to start; only while state is queued
     error: str | None
+    warning: str | None  # the results can be read, but something was missing while they were made
     llm_requests: int
     tokens_in: int
     tokens_out: int
@@ -120,6 +121,9 @@ def job_out(job: dict, queue_position: int | None = None) -> JobOut:
         n_variants=state_json.get("n_variants"),
         n_passed_qc=state_json.get("n_passed_qc"),
         queue_position=queue_position,
+        warning=". ".join(result_warnings(
+            state_json.get("annotation_incomplete", False), state_json.get("clinvar_missing", False)
+        )) or None,
         steps_done=_steps_done(job),
         steps_total=len(STEPS),
         cost_usd=float(cost) if isinstance(cost, Decimal) else cost,
@@ -336,6 +340,32 @@ def retry_job(job: OwnedJob, db: Database):
         (job["id"], f"retry requested; the job resumes{resume}" if resume else "retry requested"),
     )
     return job_out(row, _queue_position(db, row))
+
+
+@router.post(
+    "/{job_id}/cancel",
+    response_model=JobOut,
+    responses={**_JOB_ERRORS, 409: {"model": ErrorResponse}},
+)
+def cancel_job(job: OwnedJob, db: Database):
+    """Cancel a queued or running job. It becomes failed, so it can be retried or deleted."""
+    with db.transaction():
+        # The state is checked in the UPDATE itself: the job may have finished after it was loaded.
+        # Without locked_by the worker's next heartbeat reports that it lost the job.
+        row = db.execute(
+            "UPDATE jobs SET state = 'failed', error = 'Cancelled by you', finished_at = now(), "
+            "locked_by = NULL, updated_at = now() "
+            "WHERE id = %s AND state IN ('queued', 'running') RETURNING *",
+            (job["id"],),
+        ).fetchone()
+        if row is None:
+            raise ApiError(409, "INVALID_STATE", "Only a queued or running job can be cancelled")
+        db.execute(
+            "INSERT INTO job_events (job_id, step, level, message) "
+            "VALUES (%s, NULL, 'info', 'Cancelled by you')",
+            (job["id"],),
+        )
+    return job_out(row)
 
 
 @router.get("/{job_id}/events", response_model=EventsOut, responses=_JOB_ERRORS)

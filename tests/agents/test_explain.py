@@ -126,14 +126,14 @@ def test_retry_prompt_has_the_rejected_claims_and_the_budget_to_keep(fake_llm):
     for feedback in ([], [rejected]):
         asyncio.run(explain_variant(
             "store", "job", VARIANT, ANNOTATION, CLINVAR, [paper()],
-            feedback=feedback, keep_requests=3, keep_tokens=9,
+            feedback=feedback, keep_requests=3, keep_tokens=9, json_retries=1,
         ))
     first, retry = calls
     assert "<rejected>" not in first["prompt"]
     assert retry["prompt"].startswith(first["prompt"])  # the same evidence again
     assert "Reason: PMID:1001 has no abstract to check" in retry["prompt"]
     assert retry["prompt"].count("</rejected>") == 1  # the sentence cannot close the tag
-    assert (retry["keep_requests"], retry["keep_tokens"]) == (3, 9)
+    assert (retry["keep_requests"], retry["keep_tokens"], retry["json_retries"]) == (3, 9, 1)
 
 
 def test_no_sources_means_no_llm_call(fake_llm):

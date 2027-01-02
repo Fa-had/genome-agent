@@ -22,7 +22,8 @@ export function toExchange(
     question,
     notice: reply.message !== "" && reply.kind !== "count" && reply.kind !== "no_data",
     message: reply.message,
-    sentences: reply.sentences ?? [],
+    // While the answer streams, the intro is its first sentence too.
+    sentences: [...(reply.intro ? [{ text: reply.intro, source_ids: [] }] : []), ...(reply.sentences ?? [])],
     dropped,
   };
 }

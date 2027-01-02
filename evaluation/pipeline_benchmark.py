@@ -47,7 +47,8 @@ SELECT j.state, j.finished_at - j.started_at AS job_time, j.llm_requests, j.toke
   (SELECT max(created_at) - min(created_at) FROM job_events
      WHERE job_id = j.id AND step = 'annotate') AS annotate_time,
   EXISTS (SELECT 1 FROM job_events WHERE job_id = j.id AND step = 'explain'
-     AND message LIKE 'Stopped explaining at%%') AS ai_stopped
+     AND (message LIKE 'Could not explain%%' OR message LIKE 'Stopped explaining at%%')
+  ) AS ai_stopped
 FROM jobs j WHERE j.id = %s
 """
 
@@ -96,8 +97,7 @@ def caveats(
     if min(job["cadd"], e01_cadd) < job["variants"]:
         notes.append(
             f"CADD is incomplete: {job['cadd']} of {job['variants']} variants in the pipeline job, "
-            f"{e01_cadd} in the E-01 rows. `cadd_only` is not a fair baseline yet, because mostly "
-            "coding variants have a value and that alone favours them. Fix planned in T-34."
+            f"{e01_cadd} in the E-01 rows, which `clinvar_off` and `cadd_only` use."
         )
     return notes
 
@@ -137,7 +137,7 @@ def render(job_id: str, job: Mapping[str, Any], table: Table, notes: list[str]) 
         (
             f"- {job['explained']} of {job['shortlist']} shortlisted variants have accepted claims, "
             f"after {job['llm_requests']} AI requests."
-            + (" The AI step stopped early (A-02)." if job["ai_stopped"] else "")
+            + (" The AI gave no answer for some variants (A-02)." if job["ai_stopped"] else "")
         ),
         "",
     ]

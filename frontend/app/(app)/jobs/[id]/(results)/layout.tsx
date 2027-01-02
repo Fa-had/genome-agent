@@ -7,11 +7,14 @@ import { useEffect, useState } from "react";
 
 import { ErrorPage } from "@/components/error-page";
 import { JobContext } from "@/components/job/job-context";
+import { useDownload } from "@/components/job/use-download";
+import { Banner } from "@/components/ui/banner";
 import { Breadcrumb } from "@/components/ui/breadcrumb";
-import { buttonClass } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { api, unwrap } from "@/lib/api/client";
-import { formatDuration, formatNumber } from "@/lib/format";
+import { canRetry, describeError, retryingMessage } from "@/lib/api/errors";
+import { countVariants, formatDuration } from "@/lib/format";
 import { ANNOTATION_STEPS_DONE } from "@/lib/pipeline";
 import { useQuery } from "@/lib/use-query";
 import { cn } from "@/lib/utils";
@@ -31,7 +34,10 @@ export default function ResultsLayout({
   const { id } = useParams<{ id: string }>();
   const pathname = usePathname();
   const router = useRouter();
+  // The Report tab has its own download buttons.
+  const reportTab = pathname === `/jobs/${id}/report`;
   const variantsTab = pathname === `/jobs/${id}/variants`;
+  const { busy, error: downloadError, download } = useDownload(id);
   const [retrying, setRetrying] = useState(false);
   const { data: job, error, reload } = useQuery(
     async () =>
@@ -60,25 +66,28 @@ export default function ResultsLayout({
     }
   }
 
-  if (error && !retrying) {
-    return (
-      <ErrorPage
-        status={error.status}
-        onRetry={error.status === 0 || error.status >= 500 ? retry : undefined}
-      />
-    );
+  // A failed refresh keeps the page, with its filters and selected variant.
+  if (error && !retrying && (!job || !canRetry(error.status))) {
+    return <ErrorPage status={error.status} onRetry={canRetry(error.status) ? retry : undefined} />;
   }
+  const refreshFailed = error && (
+    <Banner tone="warning" className="mt-4">
+      {waitingForAnnotation ? retryingMessage(error.status) : describeError(error)}{" "}
+      {!waitingForAnnotation && <Button size="sm" variant="outline" onClick={() => void reload()}>Retry</Button>}
+    </Banner>
+  );
   if (!job || (job.state !== "done" && !variantsReady) || retrying) {
     const summaryTab = pathname === `/jobs/${id}/summary`;
     return (
       <main className="mx-auto w-full max-w-336 px-8 py-10" aria-busy="true">
         <Spinner label={waitingForAnnotation ? "Waiting for annotation" : variantsTab ? "Loading variants" : "Loading results"} />
+        {!retrying && refreshFailed}
         {(variantsTab || summaryTab) && (
           <div
             aria-hidden="true"
             className={cn(
               "mt-6 grid gap-6",
-              variantsTab ? "lg:grid-cols-[minmax(0,1fr)_400px]" : "lg:grid-cols-3",
+              variantsTab ? "lg:grid-cols-[minmax(0,1fr)_360px]" : "lg:grid-cols-3",
             )}
           >
             <div className="h-52 rounded-xl border border-slate-200 bg-slate-50" />
@@ -97,7 +106,7 @@ export default function ResultsLayout({
     job.genome_build,
     job.filename,
     job.n_passed_qc != null
-      ? `${formatNumber(job.n_passed_qc)} variants passed QC`
+      ? `${countVariants(job.n_passed_qc)} passed QC`
       : null,
     job.state === "running" ? "Analysis in progress" : took ? `Done in ${took}` : null,
   ]
@@ -120,14 +129,16 @@ export default function ResultsLayout({
                 {meta}
               </p>
             </div>
-            {job.state === "done" ? <a
-              href={`/api/jobs/${job.id}/report?format=md`}
-              download={`${job.name}.md`}
-              className={buttonClass({})}
-            >
-              <Download className="size-4" aria-hidden /> Download report
-            </a> : <Link href={`/jobs/${id}`}>View progress</Link>}
+            {job.state !== "done" && <Link href={`/jobs/${id}`}>View progress</Link>}
+            {job.state === "done" && !reportTab && (
+              <Button disabled={busy !== null} onClick={() => download("pdf")}>
+                <Download className="size-4" aria-hidden /> {busy === "pdf" ? "Preparing PDF…" : "Download PDF"}
+              </Button>
+            )}
           </div>
+          {refreshFailed}
+          {job.warning && <Banner tone="warning" className="mt-4">{job.warning}.</Banner>}
+          {downloadError && !reportTab && <Banner tone="error" className="mt-4">{downloadError}</Banner>}
           <nav aria-label="Results" className="mt-5 flex gap-1">
             {TABS.filter((t) => job.state === "done" || t.slug === "variants").map((t) => {
               const href = `/jobs/${id}/${t.slug}`;

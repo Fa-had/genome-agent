@@ -18,7 +18,8 @@ import {
   tooLargeMessage,
 } from "@/lib/api/errors";
 import { formatBytes, stripExtension } from "@/lib/format";
-import { WHAT_HAPPENS_NEXT } from "@/lib/pipeline";
+import { nameForFile, settingsProblem } from "@/lib/new-analysis";
+import { PIPELINE } from "@/lib/pipeline";
 import { cn } from "@/lib/utils";
 
 type Problem = { title: string; lines: string[]; hint?: string };
@@ -50,6 +51,7 @@ export default function NewAnalysisPage() {
   const [problem, setProblem] = useState<Problem | null>(null);
 
   const [name, setName] = useState("");
+  const [nameFromFile, setNameFromFile] = useState("");
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [minQual, setMinQual] = useState("30");
   const [minDp, setMinDp] = useState("10");
@@ -85,12 +87,19 @@ export default function NewAnalysisPage() {
       return;
     }
     setFile(f);
-    setName((n) => n || stripExtension(f.name));
+    setName(nameForFile(name, nameFromFile, f.name));
+    setNameFromFile(stripExtension(f.name));
   }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!file || !confirmed || uploading || (buildCheck && !build)) return;
+    const wrong = settingsProblem({ minQual, minDp, shortlist });
+    if (wrong) {
+      setShowAdvanced(true); // the field may be hidden
+      setProblem({ title: "Check the Advanced QC settings", lines: [wrong] });
+      return;
+    }
     const form = new FormData();
     form.set("file", file);
     form.set("no_patient_data", "true");
@@ -261,6 +270,7 @@ export default function NewAnalysisPage() {
                       id="qual"
                       type="number"
                       min={0}
+                      step="any"
                       value={minQual}
                       onChange={(e) => setMinQual(e.target.value)}
                     />
@@ -285,6 +295,10 @@ export default function NewAnalysisPage() {
                     />
                   </Field>
                 </div>
+                <p className="m-0 mt-2 text-xs text-slate-600">
+                  0 switches the QUAL or depth check off, also for variants without a value. An empty
+                  field uses the default (30 and 10).
+                </p>
                 <Checkbox
                   id="pass"
                   className="mt-4"
@@ -315,8 +329,11 @@ export default function NewAnalysisPage() {
                 model providers.
               </p>
               <p className="m-0">
-                Uploads are stored on the server. Automatic deletion after
-                seven days is planned.
+                The genome view fetches reference DNA from UCSC by position.
+              </p>
+              <p className="m-0">
+                After 7 days, only the uploaded VCF file is deleted. The job,
+                its results, report and chat stay.
               </p>
             </div>
           </Card>
@@ -377,7 +394,7 @@ export default function NewAnalysisPage() {
         <Card className="p-6">
           <CardTitle className="mb-4">What happens next</CardTitle>
           <ol className="m-0 flex list-none flex-col gap-4 p-0">
-            {WHAT_HAPPENS_NEXT.map((s, i) => (
+            {PIPELINE.map((s, i) => (
               <li key={s.title} className="flex gap-3">
                 <span className="flex size-6 flex-none items-center justify-center rounded-full bg-teal-50 text-xs font-semibold text-teal-700">
                   {i + 1}

@@ -1,6 +1,8 @@
 import createClient from "openapi-fetch";
 
 import { readEvents, type ChatEvent } from "@/lib/chat-stream";
+import type { FastaResult } from "@/lib/fasta";
+import { isOver } from "@/lib/job-cancel";
 import { isDeleted } from "@/lib/job-delete";
 
 import { toApiError } from "./errors";
@@ -27,6 +29,12 @@ export function unwrap<T>(res: { data?: T; error?: unknown; response: Response }
 export async function deleteJob(id: string): Promise<void> {
   const { error, response } = await api.DELETE("/api/jobs/{job_id}", { params: { path: { job_id: id } } });
   if (!isDeleted(response.status)) throw toApiError(response.status, error);
+}
+
+/** Cancel a queued or running job. A job that is already over is not an error. */
+export async function cancelJob(id: string): Promise<void> {
+  const { error, response } = await api.POST("/api/jobs/{job_id}/cancel", { params: { path: { job_id: id } } });
+  if (!isOver(response.status)) throw toApiError(response.status, error);
 }
 
 /** Ask a question about a job. Yields the events of the answer as they arrive. */
@@ -70,4 +78,15 @@ export function uploadJob(form: FormData, onProgress: (fraction: number) => void
 
 export function checkBuild(form: FormData, onProgress: (fraction: number) => void) {
   return sendVcf<BuildCheck>("/api/jobs/build-check", form, 200, onProgress);
+}
+
+/** Compare two FASTA files on the server. Plain fetch: openapi-fetch types files as strings. */
+export async function compareFasta(a: File, b: File): Promise<FastaResult> {
+  const form = new FormData();
+  form.append("file_a", a);
+  form.append("file_b", b);
+  const res = await fetch("/api/tools/fasta-compare", { method: "POST", body: form, credentials: "include" });
+  const body: unknown = await res.json().catch(() => null);
+  if (!res.ok || !body) throw toApiError(res.status, body);
+  return body as FastaResult;
 }

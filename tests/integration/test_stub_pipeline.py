@@ -101,7 +101,7 @@ def test_fake_job_goes_from_queued_to_done_through_all_steps(db, tmp_path, monke
     ).fetchone()[0]
     assert process_one(JobStore(URL), pipeline.run_job) is True
     assert db.execute(query, (repeat_id,)).fetchall() == expected
-    assert pipeline.annotate_job(JobStore(URL), jid, "GRCh38") == (2, 2)
+    assert pipeline.annotate_job(JobStore(URL), jid, "GRCh38") == (2, 2, 2, 0)
     assert db.execute(query, (jid,)).fetchall() == expected
     steps_with_events = {
         r[0] for r in db.execute("SELECT step FROM job_events WHERE step IS NOT NULL")
@@ -117,7 +117,7 @@ def test_provider_retry_after_does_not_cache_failure(db):
     store = JobStore(URL)
     with pytest.raises(HTTPError):
         cached_call(store, provider, ["A"], "GRCh38")
-    assert db.execute("SELECT count(*) FROM api_cache WHERE key LIKE 'annotation:v1:%'").fetchone() == (0,)
+    assert db.execute("SELECT count(*) FROM api_cache WHERE key LIKE 'annotation:v2:%'").fetchone() == (0,)
     provider.annotate = lambda *_args: {"A": {}}
     with pytest.raises(OSError, match="rate limit"):
         cached_call(store, provider, ["B"], "GRCh38")

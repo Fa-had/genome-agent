@@ -1,4 +1,7 @@
+import { ApiClientError } from "./api/errors.ts";
+
 const DOWNLOADS = {
+  md: { path: "report?format=md", what: "report", file: "Markdown file", fallback: "job-report.md" },
   pdf: { path: "report?format=pdf", what: "report", file: "PDF", fallback: "job-report.pdf" },
   csv: { path: "variants.csv", what: "variant table", file: "CSV", fallback: "job-variants.csv" },
 };
@@ -16,7 +19,7 @@ function failureMessage(kind: DownloadKind, status: number, body: string): strin
 }
 
 /**
- * Fetch the PDF report or the variant table CSV with the login cookie, like the Markdown report.
+ * Fetch the report (Markdown or PDF) or the variant table CSV with the login cookie.
  * Throws an Error whose message can be shown to the user as it is.
  */
 export async function fetchDownload(
@@ -33,7 +36,7 @@ export async function fetchDownload(
   } catch {
     throw new Error("Could not reach the server. Check your connection and try again.");
   }
-  if (!res.ok) throw new Error(failureMessage(kind, res.status, await blob.text()));
+  if (!res.ok) throw new ApiClientError(res.status, "DOWNLOAD_FAILED", failureMessage(kind, res.status, await blob.text()));
   // The API builds a safe file name from the job name.
   const header = res.headers.get("Content-Disposition") ?? "";
   return { blob, filename: /filename="([^"]+)"/.exec(header)?.[1] ?? fallback };

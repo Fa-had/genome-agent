@@ -13,7 +13,7 @@ import { Pill } from "@/components/ui/pill";
 import { Spinner } from "@/components/ui/spinner";
 import { api, unwrap } from "@/lib/api/client";
 import { describeError } from "@/lib/api/errors";
-import { formatNumber } from "@/lib/format";
+import { countVariants, formatNumber, qcLimits } from "@/lib/format";
 import { afRows, chromRows, consequenceRows, OTHER_CONTIGS } from "@/lib/summary-stats";
 import { useQuery } from "@/lib/use-query";
 import { annotationLabel } from "@/lib/variant-display";
@@ -41,7 +41,7 @@ function Stat({
 function ChartNote({ total, children }: { total: number; children: React.ReactNode }) {
   return (
     <p className="m-0 mt-4 text-xs text-slate-600">
-      Total: {formatNumber(total)} variants that passed QC. {children}
+      Total: {countVariants(total)} that passed QC. {children}
     </p>
   );
 }
@@ -82,6 +82,12 @@ export default function SummaryPage() {
 
   return (
     <main className="mx-auto w-full max-w-336 px-8 py-8">
+      {stats.skipped_contigs > 0 && (
+        <Banner tone="warning" className="mb-5">
+          {countVariants(stats.skipped_contigs)} on contigs other than chromosomes 1–22, X, Y and MT
+          (such as NT_) {stats.skipped_contigs === 1 ? "was" : "were"} skipped and not ranked.
+        </Banner>
+      )}
       <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
         <Stat
           label="Total variants"
@@ -91,7 +97,7 @@ export default function SummaryPage() {
         <Stat
           label="Passed QC"
           value={formatNumber(stats.passed_qc)}
-          note="PASS · QUAL ≥ 30 · DP ≥ 10"
+          note={qcLimits(stats.qc)}
         />
         <Stat
           label="Ti/Tv ratio"
@@ -125,7 +131,7 @@ export default function SummaryPage() {
             <CardTitle className="mb-5">gnomAD allele frequency</CardTitle>
             <Columns rows={afRows(stats.by_af)} />
             <ChartNote total={stats.passed_qc}>
-              Teal marks rare variants (AF below 1%). Unknown means no gnomAD frequency was found.
+              Teal marks rare variants (AF below 1%). Unknown means no gnomAD frequency was found, or gnomAD was not checked.
             </ChartNote>
           </Card>
           <Card className="p-6">
@@ -142,12 +148,14 @@ export default function SummaryPage() {
 
       <div className="mb-3 mt-8 flex items-baseline justify-between">
         <h2 className="m-0 text-xl font-semibold">Top candidates</h2>
-        <Link
-          href={`/jobs/${id}/variants`}
-          className="text-sm font-semibold underline"
-        >
-          Browse all variants →
-        </Link>
+        {stats.passed_qc > 0 && (
+          <Link
+            href={`/jobs/${id}/variants`}
+            className="text-sm font-semibold underline"
+          >
+            Browse all variants →
+          </Link>
+        )}
       </div>
       {top.length === 0 && (
         <Card className="p-6">
